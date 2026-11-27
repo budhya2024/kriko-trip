@@ -74,12 +74,12 @@ export default function RequestCallbackWidget() {
       isLoggedIn && user
         ? {
             name: user.name || "",
-            phone: user.phone?.replace(/^\+\d+\s*/, "") || "",
+            phone: user.phoneNumber,
             email: user.email || "",
           }
         : {};
     setFormData({ ...EMPTY_CALLBACK_FORM, ...signedInDetails });
-    setCountryCode(user?.phone?.match(/^\+\d+/)?.[0] ?? DEFAULT_COUNTRY_CODE);
+    setCountryCode(isLoggedIn && user ? user.phoneCountryCode : DEFAULT_COUNTRY_CODE);
     setFieldErrors({});
     setHasAttemptedSubmit(false);
     setIsSubmitted(false);

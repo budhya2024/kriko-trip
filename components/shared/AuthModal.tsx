@@ -2,15 +2,16 @@
 
 import React from 'react'
 import { X } from 'lucide-react'
-import AuthFlow from './AuthFlow'
+import AuthFlow, { type AuthFlowStep } from './AuthFlow'
 
 interface AuthModalProps {
   isOpen: boolean
   onClose: () => void
   defaultMode?: 'login' | 'register'
+  initialStep?: Extract<AuthFlowStep, 'input' | 'profile'>
 }
 
-export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
+export default function AuthModal({ isOpen, onClose, initialStep = 'input' }: AuthModalProps) {
   if (!isOpen) {
     return null
   }
@@ -31,7 +32,7 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
           <X className="w-5 h-5" />
         </button>
         <div className="p-6 sm:p-8">
-          <AuthFlow isModal onSuccess={onClose} />
+          <AuthFlow isModal onSuccess={onClose} initialStep={initialStep} />
         </div>
       </div>
     </div>

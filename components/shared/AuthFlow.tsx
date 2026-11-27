@@ -16,12 +16,17 @@ import {
   User,
 } from 'lucide-react'
 import { useAuth } from './AuthContext'
+import { profileFormSchema } from '@/lib/validation/forms'
+import { validateForm } from '@/lib/validation/field-errors'
 import CountryPhoneSelect from './CountryPhoneSelect'
+
+export type AuthFlowStep = 'input' | 'otp' | 'profile'
 
 interface AuthFlowProps {
   onSuccess?: () => void
   redirectTo?: string
   isModal?: boolean
+  initialStep?: Extract<AuthFlowStep, 'input' | 'profile'>
 }
 
 function GoogleIcon() {
@@ -47,10 +52,16 @@ function GoogleIcon() {
   )
 }
 
-export default function AuthFlow({ onSuccess, redirectTo = '/', isModal = false }: AuthFlowProps) {
+export default function AuthFlow({
+  onSuccess,
+  redirectTo = '/',
+  isModal = false,
+  initialStep = 'input',
+}: AuthFlowProps) {
   const router = useRouter()
   const {
     isLoggedIn,
+    user,
     sendEmailOtp,
     verifyEmailOtp,
     signInWithGoogle,
@@ -58,16 +69,16 @@ export default function AuthFlow({ onSuccess, redirectTo = '/', isModal = false 
   } = useAuth()
 
   const [activeTab, setActiveTab] = useState<'email' | 'mobile'>('email')
-  const [step, setStep] = useState<'input' | 'otp' | 'profile'>('input')
+  const [step, setStep] = useState<AuthFlowStep>(initialStep)
 
-  const [emailInput, setEmailInput] = useState('')
+  const [emailInput, setEmailInput] = useState(user?.email ?? '')
   const [otp, setOtp] = useState<string[]>(['', '', '', '', '', ''])
   const [timer, setTimer] = useState(30)
   const [isResendActive, setIsResendActive] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
   const [isLoading, setIsLoading] = useState(false)
 
-  const [fullName, setFullName] = useState('')
+  const [fullName, setFullName] = useState(user?.name ?? '')
   const [phoneCountryCode, setPhoneCountryCode] = useState('+91')
   const [phone, setPhone] = useState('')
   const [location, setLocation] = useState('')
@@ -220,22 +231,25 @@ export default function AuthFlow({ onSuccess, redirectTo = '/', isModal = false 
 
   const handleCompleteProfileSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!fullName.trim()) {
-      setErrorMessage('Please enter your full name')
-      return
-    }
-    if (!phone.trim()) {
-      setErrorMessage('Please enter your mobile number')
+    const validation = validateForm(profileFormSchema, {
+      name: fullName,
+      countryCode: phoneCountryCode,
+      phone,
+      location,
+      bio: '',
+    })
+    if (!validation.success) {
+      setErrorMessage(Object.values(validation.errors)[0] ?? 'Please check your details')
       return
     }
 
     setErrorMessage('')
     setIsLoading(true)
     const result = await completeProfile({
-      name: fullName.trim(),
-      phoneCountryCode,
-      phone: phone.trim(),
-      location: location.trim(),
+      name: validation.data.name,
+      phoneCountryCode: validation.data.countryCode,
+      phone: validation.data.phone,
+      location: validation.data.location,
     })
     setIsLoading(false)
 

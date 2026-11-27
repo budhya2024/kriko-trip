@@ -10,6 +10,7 @@ import { getAllDestinations } from "@/lib/api/server/destinations";
 import { getTravelThemes } from "@/lib/api/server/themes";
 import { toNavDestination, toNavTheme } from "@/lib/navigation";
 import RequestCallbackWidget from "@/components/shared/RequestCallbackWidget";
+import ProfileCompletionPrompt from "@/components/shared/ProfileCompletionPrompt";
 
 const poppins = Poppins({
   variable: "--font-poppins",
@@ -50,6 +51,9 @@ export default async function RootLayout({
               {children}
               <Suspense fallback={null}>
                 <RequestCallbackWidget />
+              </Suspense>
+              <Suspense fallback={null}>
+                <ProfileCompletionPrompt />
               </Suspense>
             </SiteNavigationProvider>
           </SettingsProvider>

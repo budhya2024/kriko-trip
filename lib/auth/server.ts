@@ -1,13 +1,22 @@
+import { randomBytes } from 'node:crypto'
 import { createNeonAuth } from '@neon/auth/next/server'
 import { env } from '../env'
 
+const requireAuthSetting = (name: string, value: string | undefined): string | undefined => {
+  if (!value && process.env.NODE_ENV === 'production') {
+    throw new Error(`${name} must be set in production`)
+  }
+  return value
+}
+
+const authBaseUrl = requireAuthSetting('NEON_AUTH_BASE_URL', env.NEON_AUTH_BASE_URL)
+const cookieSecret =
+  requireAuthSetting('NEON_AUTH_COOKIE_SECRET', env.NEON_AUTH_COOKIE_SECRET) ??
+  randomBytes(32).toString('base64')
+
 export const auth = createNeonAuth({
-  baseUrl:
-    env.NEON_AUTH_BASE_URL ||
-    'https://ep-proud-band-bd4sb5ve.neonauth.c-8.us-east-2.aws.neon.tech/neondb/auth',
+  baseUrl: authBaseUrl ?? '',
   cookies: {
-    secret:
-      env.NEON_AUTH_COOKIE_SECRET ||
-      'zK1XZ0bPGtDa8epTwWUWZ4duUpwv0gCTm0OP+Ie1W4k=',
+    secret: cookieSecret,
   },
 })

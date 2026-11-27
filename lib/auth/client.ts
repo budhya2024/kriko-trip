@@ -1,10 +1,9 @@
 import { createAuthClient } from '@neon/auth/next'
 
-export interface AuthTokenResponse {
-  data?: {
-    token: string
-  } | null
-  error?: unknown
+export interface AuthClientError {
+  message?: string
+  status?: number
+  code?: string
 }
 
 export interface SendVerificationOtpInput {
@@ -34,7 +33,7 @@ export interface ClientNeonAuth {
   signIn: {
     email: (params: { email: string; password?: string }) => Promise<{
       data?: AuthSessionData | null
-      error?: { message?: string } | null
+      error?: AuthClientError | null
     }>
     social: (params: {
       provider: 'google' | 'github'
@@ -42,7 +41,7 @@ export interface ClientNeonAuth {
     }) => Promise<void>
     emailOtp: (params: SignInEmailOtpInput) => Promise<{
       data?: AuthSessionData | null
-      error?: { message?: string } | null
+      error?: AuthClientError | null
     }>
   }
   signOut: () => Promise<void>
@@ -51,16 +50,15 @@ export interface ClientNeonAuth {
     isPending: boolean
     error: unknown
   }
-  token: () => Promise<AuthTokenResponse>
   emailOtp: {
     sendVerificationOtp: (params: SendVerificationOtpInput) => Promise<{
       data?: unknown
-      error?: { message?: string } | null
+      error?: AuthClientError | null
     }>
   }
   updateUser: (params: { name?: string }) => Promise<{
     data?: unknown
-    error?: { message?: string } | null
+    error?: AuthClientError | null
   }>
 }
 
@@ -84,6 +82,23 @@ function parseTokenExpiry(token: string): number {
   }
 }
 
+const isJwt = (value: unknown): value is string =>
+  typeof value === 'string' && value.split('.').length === 3
+
+const AUTH_TOKEN_PATH = '/api/auth/token'
+
+const readTokenField = (body: unknown): unknown =>
+  typeof body === 'object' && body !== null && 'token' in body ? body.token : undefined
+
+async function readSessionJwt(): Promise<string | null> {
+  const response = await fetch(AUTH_TOKEN_PATH, { credentials: 'same-origin', cache: 'no-store' })
+  if (!response.ok) {
+    return null
+  }
+  const token = readTokenField(await response.json())
+  return isJwt(token) ? token : null
+}
+
 export async function getAccessToken(forceRefresh = false): Promise<string | null> {
   if (typeof window === 'undefined') {
     return null
@@ -95,16 +110,10 @@ export async function getAccessToken(forceRefresh = false): Promise<string | nul
   }
 
   try {
-    const res = await authClient.token()
-    const token = res?.data?.token
-    if (typeof token === 'string' && token.length > 0) {
-      cachedToken = token
-      cachedExp = parseTokenExpiry(token)
-      return token
-    }
-    cachedToken = null
-    cachedExp = 0
-    return null
+    const token = await readSessionJwt()
+    cachedToken = token
+    cachedExp = token ? parseTokenExpiry(token) : 0
+    return token
   } catch {
     cachedToken = null
     cachedExp = 0
@@ -115,4 +124,29 @@ export async function getAccessToken(forceRefresh = false): Promise<string | nul
 export function clearAccessToken(): void {
   cachedToken = null
   cachedExp = 0
+}
+
+export const readAuthError = (error: unknown): AuthClientError | null => {
+  if (typeof error !== 'object' || error === null || !('status' in error) || typeof error.status !== 'number') {
+    return null
+  }
+  return {
+    status: error.status,
+    ...('message' in error && typeof error.message === 'string' ? { message: error.message } : {}),
+    ...('code' in error && typeof error.code === 'string' ? { code: error.code } : {}),
+  }
+}
+
+export async function runAuthCall<T>(
+  call: () => Promise<T>,
+): Promise<T | { data: null; error: AuthClientError }> {
+  try {
+    return await call()
+  } catch (error: unknown) {
+    const authError = readAuthError(error)
+    if (authError) {
+      return { data: null, error: authError }
+    }
+    throw error
+  }
 }

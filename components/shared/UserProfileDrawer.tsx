@@ -40,6 +40,10 @@ import {
 } from "@/lib/api/customer";
 import { fetchMyBookings, fetchMyBookingDetail } from "@/lib/api/enquiries";
 import { useAuth, TripHistoryItem } from "./AuthContext";
+import CountryPhoneSelect from "./CountryPhoneSelect";
+import { profileFormSchema } from "@/lib/validation/forms";
+import { validateForm } from "@/lib/validation/field-errors";
+import { toUserMessage } from "@/lib/api/errors";
 
 function getStatusBadgeClass(status: string): string {
   switch (status) {
@@ -176,7 +180,8 @@ export default function UserProfileDrawer() {
   }
 
   const [editName, setEditName] = useState(user?.name || "");
-  const [editPhone, setEditPhone] = useState(user?.phone || "");
+  const [editCountryCode, setEditCountryCode] = useState(user?.phoneCountryCode || "+91");
+  const [editPhone, setEditPhone] = useState(user?.phoneNumber || "");
   const [editLocation, setEditLocation] = useState(user?.location || "");
   const [editBio, setEditBio] = useState(user?.bio || "");
   const [profileMessage, setProfileMessage] = useState<string | null>(null);
@@ -188,7 +193,8 @@ export default function UserProfileDrawer() {
     setPrevUser(user);
     if (user) {
       setEditName(user.name || "");
-      setEditPhone(user.phone || "");
+      setEditCountryCode(user.phoneCountryCode);
+      setEditPhone(user.phoneNumber);
       setEditLocation(user.location || "");
       setEditBio(user.bio || "");
     }
@@ -251,23 +257,31 @@ export default function UserProfileDrawer() {
     setProfileError(null);
     setProfileMessage(null);
 
-    if (!editName.trim()) {
-      setProfileError("Full name is required.");
+    const result = validateForm(profileFormSchema, {
+      name: editName,
+      countryCode: editCountryCode,
+      phone: editPhone,
+      location: editLocation,
+      bio: editBio,
+    });
+    if (!result.success) {
+      setProfileError(Object.values(result.errors)[0] ?? "Please check your details.");
       return;
     }
 
     setIsSavingProfile(true);
     try {
       await updateProfile({
-        name: editName.trim(),
-        phone: editPhone.trim(),
-        location: editLocation.trim(),
-        bio: editBio.trim(),
+        name: result.data.name,
+        phoneCountryCode: result.data.countryCode,
+        phoneNumber: result.data.phone,
+        location: result.data.location,
+        bio: result.data.bio,
       });
       setProfileMessage("Personal profile details saved successfully!");
       setTimeout(() => setProfileMessage(null), 3000);
-    } catch {
-      setProfileError("Failed to save profile changes. Please try again.");
+    } catch (err: unknown) {
+      setProfileError(toUserMessage(err));
     } finally {
       setIsSavingProfile(false);
     }
@@ -565,15 +579,20 @@ export default function UserProfileDrawer() {
                   <label className="block text-xs font-semibold text-gray-700 mb-1">
                     Phone Number
                   </label>
-                  <div className="flex items-center gap-2 px-3 py-2.5 rounded-lg bg-white border border-gray-200/90 focus-within:border-[#1877F2] transition-colors">
-                    <Phone className="w-4 h-4 text-gray-400 shrink-0" />
+                  <div className="flex items-center rounded-lg bg-white border border-gray-200/90 focus-within:border-[#1877F2] transition-colors">
+                    <CountryPhoneSelect
+                      value={editCountryCode}
+                      onChange={setEditCountryCode}
+                      buttonClassName="rounded-l-lg"
+                    />
                     <input
                       type="tel"
-                      required
+                      inputMode="tel"
+                      autoComplete="tel-national"
                       value={editPhone}
                       onChange={(e) => setEditPhone(e.target.value)}
                       placeholder="Enter phone number"
-                      className="w-full text-xs sm:text-sm text-gray-900 bg-transparent outline-none focus:outline-none ring-0 focus:ring-0 font-normal"
+                      className="w-full min-w-0 px-3 py-2.5 text-xs sm:text-sm text-gray-900 bg-transparent outline-none focus:outline-none ring-0 focus:ring-0 font-normal"
                     />
                   </div>
                 </div>

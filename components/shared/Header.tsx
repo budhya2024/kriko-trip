@@ -56,6 +56,7 @@ const navItems = [
 ];
 
 import AuthModal from "./AuthModal";
+import BodyPortal from "./BodyPortal";
 import SearchModal from "./SearchModal";
 import UserProfileDrawer from "./UserProfileDrawer";
 import { useAuth } from "./AuthContext";
@@ -749,18 +750,18 @@ export default function Header({ settings }: HeaderProps = {}) {
         </div>
       </aside>
 
-      <AuthModal
-        isOpen={isAuthModalOpen}
-        onClose={() => setIsAuthModalOpen(false)}
-        defaultMode={authModalMode}
-      />
-
-      <SearchModal
-        isOpen={isSearchModalOpen}
-        onClose={() => setIsSearchModalOpen(false)}
-      />
-
-      <UserProfileDrawer />
+      <BodyPortal>
+        <AuthModal
+          isOpen={isAuthModalOpen}
+          onClose={() => setIsAuthModalOpen(false)}
+          defaultMode={authModalMode}
+        />
+        <SearchModal
+          isOpen={isSearchModalOpen}
+          onClose={() => setIsSearchModalOpen(false)}
+        />
+        <UserProfileDrawer />
+      </BodyPortal>
     </header>
   );
 }

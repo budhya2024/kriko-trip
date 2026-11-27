@@ -14,7 +14,7 @@ import {
   type CustomerProfileData,
   type UpdateCustomerProfilePayload,
 } from '@/lib/api/customer'
-import { authClient, clearAccessToken } from '@/lib/auth/client'
+import { authClient, clearAccessToken, runAuthCall } from '@/lib/auth/client'
 
 export interface TripHistoryItem {
   id: string
@@ -47,12 +47,22 @@ export interface UserProfile {
   name: string
   email: string
   phone: string
+  phoneCountryCode: string
+  phoneNumber: string
   avatar: string
   location?: string
   bio?: string
   loyaltyPoints: number
   tier: 'Silver Explorer' | 'Gold Explorer' | 'Platinum Elite'
   trips: TripHistoryItem[]
+}
+
+export interface ProfileUpdate {
+  name?: string
+  phoneCountryCode?: string
+  phoneNumber?: string
+  location?: string
+  bio?: string
 }
 
 interface CompleteProfileInput {
@@ -83,7 +93,7 @@ interface AuthContextType {
   verifyEmailOtp: (email: string, otp: string) => Promise<VerifyOtpResult>
   signInWithGoogle: (callbackPath?: string) => Promise<void>
   completeProfile: (input: CompleteProfileInput) => Promise<AuthResult>
-  updateProfile: (updates: Partial<UserProfile>) => Promise<void>
+  updateProfile: (updates: ProfileUpdate) => Promise<void>
   updateAvatar: (avatarDataUrl: string) => void
   logout: () => Promise<void>
   refreshMe: () => Promise<void>
@@ -104,12 +114,16 @@ function formatTier(
   }
 }
 
+const DEFAULT_PHONE_COUNTRY_CODE = '+91'
+
 function mapProfileToUser(data: CustomerProfileData): UserProfile {
   const fullPhone = [data.phoneCountryCode, data.phone].filter(Boolean).join(' ')
   return {
     name: data.name,
     email: data.email,
     phone: fullPhone,
+    phoneCountryCode: data.phoneCountryCode || DEFAULT_PHONE_COUNTRY_CODE,
+    phoneNumber: data.phone || '',
     avatar: data.avatarUrl || '',
     location: data.location || '',
     bio: data.bio || '',
@@ -198,10 +212,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const sendEmailOtp = useCallback(async (email: string): Promise<AuthResult> => {
     try {
-      const res = await authClient.emailOtp.sendVerificationOtp({
-        email,
-        type: 'sign-in',
-      })
+      const res = await runAuthCall(() =>
+        authClient.emailOtp.sendVerificationOtp({
+          email,
+          type: 'sign-in',
+        }),
+      )
       if (res?.error) {
         return { success: false, error: res.error.message || 'Failed to send verification code.' }
       }
@@ -214,7 +230,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const verifyEmailOtp = useCallback(
     async (email: string, otp: string): Promise<VerifyOtpResult> => {
       try {
-        const res = await authClient.signIn.emailOtp({ email, otp })
+        const res = await runAuthCall(() => authClient.signIn.emailOtp({ email, otp }))
         if (res?.error) {
           const msg = res.error.message?.toLowerCase() ?? ''
           if (msg.includes('invalid') || msg.includes('otp') || msg.includes('code')) {
@@ -270,14 +286,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [],
   )
 
-  const updateProfile = useCallback(async (updates: Partial<UserProfile>): Promise<void> => {
+  const updateProfile = useCallback(async (updates: ProfileUpdate): Promise<void> => {
     try {
       const payload: UpdateCustomerProfilePayload = {}
       if (updates.name !== undefined) {
         payload.name = updates.name
       }
-      if (updates.phone !== undefined) {
-        payload.phone = updates.phone
+      if (updates.phoneNumber !== undefined) {
+        payload.phone = updates.phoneNumber
+      }
+      if (updates.phoneCountryCode !== undefined) {
+        payload.phoneCountryCode = updates.phoneCountryCode
       }
       if (updates.location !== undefined) {
         payload.location = updates.location

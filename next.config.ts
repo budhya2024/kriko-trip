@@ -32,10 +32,11 @@ const nextConfig: NextConfig = {
     ];
   },
   images: {
+    dangerouslyAllowLocalIP: process.env.NODE_ENV !== "production",
     remotePatterns: [
       {
         protocol: "https",
-        hostname: "br-dawn-dust-bdv2bs7b.storage.c-8.us-east-2.aws.neon.tech",
+        hostname: "**.aws.neon.tech",
         pathname: "/krikotrip-public/**",
       },
       {

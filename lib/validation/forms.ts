@@ -96,3 +96,15 @@ export const enquiryFormSchema = z
   .superRefine(refinePhoneForCountry)
 
 export type EnquiryFormField = keyof z.input<typeof enquiryFormSchema>
+
+export const profileFormSchema = z
+  .object({
+    name: personNameRule,
+    countryCode: countryCodeRule,
+    phone: phoneRule,
+    location: z.string().trim().max(100, 'Location must be 100 characters or fewer.'),
+    bio: z.string().trim().max(500, 'Bio must be 500 characters or fewer.'),
+  })
+  .superRefine(refinePhoneForCountry)
+
+export type ProfileFormField = keyof z.input<typeof profileFormSchema>
