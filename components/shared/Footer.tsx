@@ -78,6 +78,7 @@ export default function Footer({ settings }: FooterProps = {}) {
               <p className="font-bold text-white text-[15px]">
                 {agencyName}
               </p>
+              {currentSettings.tagline && <p className="text-white/70">{currentSettings.tagline}</p>}
               <p>{address}</p>
               <p className="pt-1.5 flex items-center gap-2 text-white/90">
                 <Phone className="w-3.5 h-3.5 text-[#03ADFF] shrink-0" />

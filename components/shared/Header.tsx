@@ -14,6 +14,14 @@ import {
   Menu,
 } from "lucide-react";
 
+function WhatsAppIcon({ className, fill = "currentColor" }: { className?: string; fill?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill={fill} className={className} aria-hidden="true">
+      <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91C2.13 13.66 2.59 15.36 3.45 16.86L2.05 22L7.3 20.62C8.75 21.41 10.38 21.83 12.04 21.83C17.5 21.83 21.95 17.38 21.95 11.92C21.95 9.27 20.92 6.78 19.05 4.91C17.18 3.03 14.69 2 12.04 2ZM12.05 20.15C10.56 20.15 9.11 19.75 7.85 19L7.55 18.82L4.43 19.64L5.26 16.59L5.07 16.29C4.24 14.97 3.81 13.46 3.81 11.91C3.81 7.37 7.5 3.69 12.05 3.69C14.25 3.69 16.32 4.55 17.88 6.11C19.44 7.67 20.3 9.74 20.3 11.94C20.3 16.48 16.6 20.15 12.05 20.15ZM16.57 14.33C16.32 14.2 15.1 13.6 14.87 13.52C14.65 13.43 14.48 13.39 14.32 13.64C14.15 13.89 13.68 14.45 13.53 14.62C13.39 14.78 13.24 14.81 12.99 14.68C12.74 14.56 11.94 14.29 10.99 13.44C10.25 12.78 9.75 11.96 9.61 11.71C9.46 11.46 9.59 11.33 9.72 11.2C9.83 11.09 9.97 10.91 10.09 10.76C10.22 10.62 10.26 10.51 10.34 10.35C10.42 10.18 10.38 10.04 10.32 9.91C10.26 9.79 9.77 8.58 9.56 8.08C9.36 7.59 9.16 7.66 9.01 7.65C8.87 7.64 8.71 7.64 8.54 7.64C8.38 7.64 8.11 7.7 7.89 7.95C7.66 8.19 7.03 8.78 7.03 9.99C7.03 11.2 7.91 12.37 8.03 12.53C8.16 12.7 9.76 15.17 12.22 16.23C12.8 16.48 13.26 16.63 13.61 16.74C14.2 16.93 14.74 16.9 15.16 16.84C15.63 16.77 16.61 16.25 16.81 15.68C17.02 15.11 17.02 14.62 16.96 14.52C16.89 14.41 16.74 14.34 16.57 14.22V14.33Z" />
+    </svg>
+  );
+}
+
 const navItems = [
   {
     name: "Home",
@@ -344,13 +352,7 @@ export default function Header({ settings }: HeaderProps = {}) {
                 className="flex items-center gap-3 px-1 py-1.5 cursor-pointer bg-transparent hover:bg-transparent text-left outline-none border-0"
               >
                 <div className="w-9 h-9 rounded-full bg-white shadow-xs border border-gray-100 flex items-center justify-center shrink-0">
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="#25D366"
-                    className="w-5 h-5"
-                  >
-                    <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91C2.13 13.66 2.59 15.36 3.45 16.86L2.05 22L7.3 20.62C8.75 21.41 10.38 21.83 12.04 21.83C17.5 21.83 21.95 17.38 21.95 11.92C21.95 9.27 20.92 6.78 19.05 4.91C17.18 3.03 14.69 2 12.04 2ZM12.05 20.15C10.56 20.15 9.11 19.75 7.85 19L7.55 18.82L4.43 19.64L5.26 16.59L5.07 16.29C4.24 14.97 3.81 13.46 3.81 11.91C3.81 7.37 7.5 3.69 12.05 3.69C14.25 3.69 16.32 4.55 17.88 6.11C19.44 7.67 20.3 9.74 20.3 11.94C20.3 16.48 16.6 20.15 12.05 20.15ZM16.57 14.33C16.32 14.2 15.1 13.6 14.87 13.52C14.65 13.43 14.48 13.39 14.32 13.64C14.15 13.89 13.68 14.45 13.53 14.62C13.39 14.78 13.24 14.81 12.99 14.68C12.74 14.56 11.94 14.29 10.99 13.44C10.25 12.78 9.75 11.96 9.61 11.71C9.46 11.46 9.59 11.33 9.72 11.2C9.83 11.09 9.97 10.91 10.09 10.76C10.22 10.62 10.26 10.51 10.34 10.35C10.42 10.18 10.38 10.04 10.32 9.91C10.26 9.79 9.77 8.58 9.56 8.08C9.36 7.59 9.16 7.66 9.01 7.65C8.87 7.64 8.71 7.64 8.54 7.64C8.38 7.64 8.11 7.7 7.89 7.95C7.66 8.19 7.03 8.78 7.03 9.99C7.03 11.2 7.91 12.37 8.03 12.53C8.16 12.7 9.76 15.17 12.22 16.23C12.8 16.48 13.26 16.63 13.61 16.74C14.2 16.93 14.74 16.9 15.16 16.84C15.63 16.77 16.61 16.25 16.81 15.68C17.02 15.11 17.02 14.62 16.96 14.52C16.89 14.41 16.74 14.34 16.57 14.22V14.33Z" />
-                  </svg>
+                  <WhatsAppIcon className="w-5 h-5" fill="#25D366" />
                 </div>
 
                 <div className="flex flex-col text-left">
@@ -359,7 +361,7 @@ export default function Header({ settings }: HeaderProps = {}) {
                   </span>
                   <div className="flex items-center gap-1.5 mt-0.5">
                     <span className="text-[15px] font-bold text-gray-900 leading-tight tracking-tight">
-                      {supportPhone}
+                      {whatsappNumber}
                     </span>
                     <svg
                       viewBox="0 0 10 6"
@@ -380,6 +382,25 @@ export default function Header({ settings }: HeaderProps = {}) {
                   }`}
               >
                 <div className="w-[280px] bg-white rounded-none shadow-[0_15px_35px_rgba(0,0,0,0.14)] border border-gray-100 p-4 flex flex-col gap-3.5">
+                  <a
+                    href={whatsappHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-3.5 p-1 rounded-none hover:bg-gray-50/80 transition-colors group"
+                  >
+                    <div className="w-11 h-11 rounded-full bg-white shadow-xs border border-gray-100 flex items-center justify-center shrink-0">
+                      <WhatsAppIcon className="w-6 h-6" fill="#25D366" />
+                    </div>
+                    <div className="flex flex-col text-left">
+                      <span className="text-[13px] font-medium text-gray-500 leading-none">
+                        WhatsApp Chat
+                      </span>
+                      <span className="text-[15px] font-bold text-gray-900 group-hover:text-emerald-600 transition-colors mt-1">
+                        {whatsappNumber}
+                      </span>
+                    </div>
+                  </a>
+
                   <a
                     href={mailHref}
                     className="flex items-center gap-3.5 p-1 rounded-none hover:bg-gray-50/80 transition-colors group"
@@ -640,16 +661,14 @@ export default function Header({ settings }: HeaderProps = {}) {
           >
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-full bg-white shadow-xs border border-gray-100 flex items-center justify-center shrink-0">
-                <svg viewBox="0 0 24 24" fill="#25D366" className="w-5 h-5">
-                  <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91C2.13 13.66 2.59 15.36 3.45 16.86L2.05 22L7.3 20.62C8.75 21.41 10.38 21.83 12.04 21.83C17.5 21.83 21.95 17.38 21.95 11.92C21.95 9.27 20.92 6.78 19.05 4.91C17.18 3.03 14.69 2 12.04 2ZM12.05 20.15C10.56 20.15 9.11 19.75 7.85 19L7.55 18.82L4.43 19.64L5.26 16.59L5.07 16.29C4.24 14.97 3.81 13.46 3.81 11.91C3.81 7.37 7.5 3.69 12.05 3.69C14.25 3.69 16.32 4.55 17.88 6.11C19.44 7.67 20.3 9.74 20.3 11.94C20.3 16.48 16.6 20.15 12.05 20.15ZM16.57 14.33C16.32 14.2 15.1 13.6 14.87 13.52C14.65 13.43 14.48 13.39 14.32 13.64C14.15 13.89 13.68 14.45 13.53 14.62C13.39 14.78 13.24 14.81 12.99 14.68C12.74 14.56 11.94 14.29 10.99 13.44C10.25 12.78 9.75 11.96 9.61 11.71C9.46 11.46 9.59 11.33 9.72 11.2C9.83 11.09 9.97 10.91 10.09 10.76C10.22 10.62 10.26 10.51 10.34 10.35C10.42 10.18 10.38 10.04 10.32 9.91C10.26 9.79 9.77 8.58 9.56 8.08C9.36 7.59 9.16 7.66 9.01 7.65C8.87 7.64 8.71 7.64 8.54 7.64C8.38 7.64 8.11 7.7 7.89 7.95C7.66 8.19 7.03 8.78 7.03 9.99C7.03 11.2 7.91 12.37 8.03 12.53C8.16 12.7 9.76 15.17 12.22 16.23C12.8 16.48 13.26 16.63 13.61 16.74C14.2 16.93 14.74 16.9 15.16 16.84C15.63 16.77 16.61 16.25 16.81 15.68C17.02 15.11 17.02 14.62 16.96 14.52C16.89 14.41 16.74 14.34 16.57 14.22V14.33Z" />
-                </svg>
+                <WhatsAppIcon className="w-5 h-5" fill="#25D366" />
               </div>
               <div className="flex flex-col text-left">
                 <span className="text-[12px] font-medium text-gray-500 leading-none">
                   WhatsApp Support
                 </span>
                 <span className="text-[15px] font-bold text-gray-900 leading-tight mt-0.5">
-                  {supportPhone}
+                  {whatsappNumber}
                 </span>
               </div>
             </div>
@@ -673,9 +692,7 @@ export default function Header({ settings }: HeaderProps = {}) {
                 className="flex items-center gap-3 p-2 rounded-md hover:bg-emerald-50/60 transition-colors group"
               >
                 <div className="w-9 h-9 rounded-full bg-emerald-50 border border-emerald-100 flex items-center justify-center shrink-0">
-                  <svg viewBox="0 0 24 24" fill="#25D366" className="w-5 h-5">
-                    <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91C2.13 13.66 2.59 15.36 3.45 16.86L2.05 22L7.3 20.62C8.75 21.41 10.38 21.83 12.04 21.83C17.5 21.83 21.95 17.38 21.95 11.92C21.95 9.27 20.92 6.78 19.05 4.91C17.18 3.03 14.69 2 12.04 2ZM12.05 20.15C10.56 20.15 9.11 19.75 7.85 19L7.55 18.82L4.43 19.64L5.26 16.59L5.07 16.29C4.24 14.97 3.81 13.46 3.81 11.91C3.81 7.37 7.5 3.69 12.05 3.69C14.25 3.69 16.32 4.55 17.88 6.11C19.44 7.67 20.3 9.74 20.3 11.94C20.3 16.48 16.6 20.15 12.05 20.15ZM16.57 14.33C16.32 14.2 15.1 13.6 14.87 13.52C14.65 13.43 14.48 13.39 14.32 13.64C14.15 13.89 13.68 14.45 13.53 14.62C13.39 14.78 13.24 14.81 12.99 14.68C12.74 14.56 11.94 14.29 10.99 13.44C10.25 12.78 9.75 11.96 9.61 11.71C9.46 11.46 9.59 11.33 9.72 11.2C9.83 11.09 9.97 10.91 10.09 10.76C10.22 10.62 10.26 10.51 10.34 10.35C10.42 10.18 10.38 10.04 10.32 9.91C10.26 9.79 9.77 8.58 9.56 8.08C9.36 7.59 9.16 7.66 9.01 7.65C8.87 7.64 8.71 7.64 8.54 7.64C8.38 7.64 8.11 7.7 7.89 7.95C7.66 8.19 7.03 8.78 7.03 9.99C7.03 11.2 7.91 12.37 8.03 12.53C8.16 12.7 9.76 15.17 12.22 16.23C12.8 16.48 13.26 16.63 13.61 16.74C14.2 16.93 14.74 16.9 15.16 16.84C15.63 16.77 16.61 16.25 16.81 15.68C17.02 15.11 17.02 14.62 16.96 14.52C16.89 14.41 16.74 14.34 16.57 14.22V14.33Z" />
-                  </svg>
+                  <WhatsAppIcon className="w-5 h-5" fill="#25D366" />
                 </div>
                 <div className="flex flex-col text-left">
                   <span className="text-[11px] font-medium text-gray-500 leading-none">

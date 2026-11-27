@@ -18,11 +18,11 @@ export default function StatsBar() {
       ? settings.homeStats
       : DEFAULT_SITE_SETTINGS.homeStats;
 
-  const stats: StatItem[] = [
+  const statSlots: StatItem[] = [
     {
       id: "tours",
-      number: homeStats[0]?.value || homeStats[0]?.number || "1000+",
-      label: homeStats[0]?.label || "Tour Completed",
+      number: homeStats[0]?.value || homeStats[0]?.number || "",
+      label: homeStats[0]?.label || "",
       icon: (
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -39,8 +39,8 @@ export default function StatsBar() {
     },
     {
       id: "experience",
-      number: homeStats[1]?.value || homeStats[1]?.number || "10+",
-      label: homeStats[1]?.label || "Travel Experience",
+      number: homeStats[1]?.value || homeStats[1]?.number || "",
+      label: homeStats[1]?.label || "",
       icon: (
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -67,8 +67,8 @@ export default function StatsBar() {
     },
     {
       id: "travelers",
-      number: homeStats[2]?.value || homeStats[2]?.number || "1+",
-      label: homeStats[2]?.label || "Happy Traveler",
+      number: homeStats[2]?.value || homeStats[2]?.number || "",
+      label: homeStats[2]?.label || "",
       icon: (
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -94,8 +94,8 @@ export default function StatsBar() {
     },
     {
       id: "retention",
-      number: homeStats[3]?.value || homeStats[3]?.number || "98%",
-      label: homeStats[3]?.label || "Retention Rate",
+      number: homeStats[3]?.value || homeStats[3]?.number || "",
+      label: homeStats[3]?.label || "",
       icon: (
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -124,6 +124,11 @@ export default function StatsBar() {
       ),
     },
   ];
+  const stats = statSlots.filter((stat) => stat.number && stat.label);
+
+  if (stats.length === 0) {
+    return null;
+  }
 
   return (
     <section className="w-full bg-[#f4f5f8] pt-14 sm:pt-24 md:pt-32 lg:pt-36 pb-8 sm:pb-12 border-b border-gray-200/60">
