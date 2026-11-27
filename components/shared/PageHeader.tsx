@@ -20,7 +20,6 @@ export default function PageHeader({
 
   return (
     <section className="relative w-full overflow-hidden bg-black h-[240px] sm:h-[280px] lg:h-[350px] flex items-center">
-      {/* Background Image */}
       <Image
         src={bgImage}
         alt={title}
@@ -30,26 +29,21 @@ export default function PageHeader({
         className="object-cover object-center scale-105"
       />
 
-      {/* Black Layer Above Image */}
       <div className="absolute inset-0 bg-black/60 z-10" />
 
 
 
-      {/* Content Container (Left-Aligned) */}
       <div className="container relative z-20 text-left px-6 sm:px-10 lg:px-12">
-        {/* Page Title */}
         <h1 className="text-2xl sm:text-3xl lg:text-4xl xl:text-5xl font-bold text-white tracking-tight leading-tight">
           {title}
         </h1>
 
-        {/* Optional Subtitle */}
         {subtitle && (
           <p className="text-sm sm:text-base text-gray-200 mt-2.5 max-w-2xl font-normal leading-relaxed">
             {subtitle}
           </p>
         )}
 
-        {/* Left-Aligned Breadcrumbs */}
         <nav
           aria-label="Breadcrumb"
           className="mt-4 flex items-center gap-2 text-xs sm:text-sm font-medium"

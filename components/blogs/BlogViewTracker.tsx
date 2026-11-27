@@ -14,7 +14,7 @@ export default function BlogViewTracker({ slug }: BlogViewTrackerProps) {
   useEffect(() => {
     if (recordedRef.current) return
     recordedRef.current = true
-    apiSend<BlogViewPingResponse>(`/api/v1/blogs/${encodeURIComponent(slug)}/views`, 'POST').catch(() => null)
+    apiSend<BlogViewPingResponse>(`/blogs/${encodeURIComponent(slug)}/views`, 'POST').catch(() => null)
   }, [slug])
 
   return null

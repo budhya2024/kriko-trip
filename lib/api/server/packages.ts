@@ -76,7 +76,7 @@ export async function getPackages(
   if (filters.limit) queryParams.set('limit', String(filters.limit))
 
   const queryString = queryParams.toString()
-  const path = queryString ? `/api/v1/packages?${queryString}` : '/api/v1/packages'
+  const path = queryString ? `/packages?${queryString}` : '/packages'
 
   try {
     const res = await apiGetEnvelope<PackageListItem[]>(path)
@@ -108,7 +108,7 @@ export async function getPackage(slug: string): Promise<PackageDetail | null> {
   cacheTag('packages', `package:${slug}`)
 
   try {
-    return await apiGet<PackageDetail>(`/api/v1/packages/${encodeURIComponent(slug)}`)
+    return await apiGet<PackageDetail>(`/packages/${encodeURIComponent(slug)}`)
   } catch {
     return null
   }
@@ -121,7 +121,7 @@ export async function getRelatedPackages(slug: string): Promise<PackageListItem[
 
   try {
     return await apiGet<PackageListItem[]>(
-      `/api/v1/packages/${encodeURIComponent(slug)}/related`
+      `/packages/${encodeURIComponent(slug)}/related`
     )
   } catch {
     return []
@@ -134,7 +134,7 @@ export async function getPackageSlugs(): Promise<string[]> {
   cacheTag('packages')
 
   try {
-    const raw = await apiGet<Array<string | { slug: string }>>('/api/v1/packages/slugs')
+    const raw = await apiGet<Array<string | { slug: string }>>('/packages/slugs')
     if (Array.isArray(raw)) {
       return raw.map((item) => (typeof item === 'string' ? item : item.slug)).filter(Boolean)
     }
@@ -150,7 +150,7 @@ export async function getFeaturedPackages(): Promise<PackageListItem[]> {
   cacheTag('packages')
 
   try {
-    return await apiGet<PackageListItem[]>('/api/v1/packages?featured=true&limit=6')
+    return await apiGet<PackageListItem[]>('/packages?featured=true&limit=6')
   } catch {
     return []
   }

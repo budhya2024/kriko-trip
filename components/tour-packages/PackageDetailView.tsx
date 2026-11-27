@@ -12,27 +12,19 @@ import {
   Utensils,
   Car,
   Languages,
-  PawPrint,
-  Calendar,
   Leaf,
   Tag,
   Navigation,
   CheckCircle2,
   XCircle,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   Share2,
-  Heart,
   Send,
-  ArrowUpRight,
   ArrowDown,
   Download,
   User,
   Phone,
   Mail,
   MessageSquare,
-  Activity,
   Ticket,
   Percent,
   Crown,
@@ -47,6 +39,38 @@ import CountryPhoneSelect from "@/components/shared/CountryPhoneSelect";
 import { useAuth } from "@/components/shared/AuthContext";
 import { useSiteSettings } from "@/components/shared/SettingsContext";
 import { submitEnquiry, validateCoupon } from "@/lib/api/enquiries";
+import { toUserMessage } from "@/lib/api/errors";
+import { newIdempotencyKey } from "@/lib/idempotency";
+import FieldError from "@/components/shared/FieldError";
+import { enquiryFormSchema, type EnquiryFormField } from "@/lib/validation/forms";
+import { apiFieldErrors, validateForm, type FieldErrors } from "@/lib/validation/field-errors";
+
+const ENQUIRY_API_FIELDS: Partial<Record<string, EnquiryFormField>> = {
+  customerName: "name",
+  customerEmail: "email",
+  phone: "phone",
+  phoneCountryCode: "countryCode",
+  travelDate: "travelDate",
+  travellers: "travellers",
+  message: "message",
+};
+
+const EMPTY_ENQUIRY_FORM = {
+  name: "",
+  phone: "",
+  email: "",
+  travelDate: "",
+  travellers: "1",
+  message: "",
+};
+
+type EnquiryTextField = keyof typeof EMPTY_ENQUIRY_FORM;
+
+const toTravellersCount = (rawTravellers: string) =>
+  Math.max(1, parseInt(rawTravellers || "1", 10) || 1);
+
+const enquiryFieldBorderClass = (hasError: boolean) =>
+  hasError ? "border-rose-400" : "border-gray-300 focus-within:border-[#1877F2]";
 
 interface PackageDetailViewProps {
   pkg: TourPackage;
@@ -58,25 +82,16 @@ export default function PackageDetailView({
   relatedPackages,
 }: PackageDetailViewProps) {
   const [openDays, setOpenDays] = useState<number[]>([1]);
-  const [isSaved, setIsSaved] = useState(false);
-  const [copiedShare, setCopiedShare] = useState(false);
 
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
   const [countryCode, setCountryCode] = useState("+91");
 
-  const [sidebarForm, setSidebarForm] = useState({
-    name: "",
-    phone: "",
-    email: "",
-    travelDate: "",
-    travellers: "1",
-    message: "",
-  });
-  const [isQuoteSubmitted, setIsQuoteSubmitted] = useState(false);
+  const [sidebarForm, setSidebarForm] = useState(EMPTY_ENQUIRY_FORM);
+  const [enquiryErrors, setEnquiryErrors] = useState<FieldErrors<EnquiryFormField>>({});
+  const [hasAttemptedEnquiry, setHasAttemptedEnquiry] = useState(false);
+  const [isSubmittingQuote, setIsSubmittingQuote] = useState(false);
   const [submittedReference, setSubmittedReference] = useState<string | null>(null);
-  const [minDate, setMinDate] = useState<string>("2026-11-01");
-  const [mounted, setMounted] = useState(false);
 
   const settings = useSiteSettings();
   const { user, isLoggedIn, refreshMe } = useAuth();
@@ -92,7 +107,7 @@ export default function PackageDetailView({
     discountText: string;
   } | null>(null);
 
-  const travellersCount = Math.max(1, parseInt(sidebarForm.travellers || "1", 10) || 1);
+  const travellersCount = toTravellersCount(sidebarForm.travellers);
   const baseEstimate = pkg.price * travellersCount;
   const availableLoyaltyPoints = isLoggedIn && user ? user.loyaltyPoints : 0;
   const pointValue = (settings.loyaltyDisplay?.pointValuePaise ?? 100) / 100;
@@ -117,7 +132,7 @@ interface PublicCouponChip {
 
   const publicCoupons = (settings.publicCoupons || []) as PublicCouponChip[];
 
-  const handleApplyCoupon = async (codeToApply?: string) => {
+  const handleApplyCoupon = async (codeToApply?: string, travellers = travellersCount) => {
     const raw = (codeToApply || couponInput).trim().toUpperCase();
     if (!raw) {
       setCouponError("Please enter a valid coupon code");
@@ -131,7 +146,7 @@ interface PublicCouponChip {
       const res = await validateCoupon({
         code: raw,
         packageSlug: pkg.slug,
-        travellers: travellersCount,
+        travellers,
       });
 
       const discountRupees = Math.round(res.discountPaise / 100);
@@ -157,34 +172,15 @@ interface PublicCouponChip {
     setCouponInput("");
   };
 
-  const prevTravellersRef = useRef(travellersCount);
-  useEffect(() => {
-    if (prevTravellersRef.current !== travellersCount) {
-      prevTravellersRef.current = travellersCount;
-      if (appliedCoupon) {
-        void handleApplyCoupon(appliedCoupon.code);
-      }
-    }
-  }, [travellersCount, appliedCoupon]);
-
-  useEffect(() => {
-    setMounted(true);
-    const today = new Date();
-    const y = today.getFullYear();
-    const m = String(today.getMonth() + 1).padStart(2, "0");
-    const d = String(today.getDate()).padStart(2, "0");
-    setMinDate(`${y}-${m}-${d}`);
-  }, []);
-
-  useEffect(() => {
-    if (user && isLoggedIn) {
-      setSidebarForm((prev) => ({
-        ...prev,
-        name: prev.name || user.name || "",
-        email: prev.email || user.email || "",
-      }));
-    }
-  }, [user, isLoggedIn]);
+  const [prefilledFromUser, setPrefilledFromUser] = useState<typeof user>(null);
+  if (user && isLoggedIn && prefilledFromUser !== user) {
+    setPrefilledFromUser(user);
+    setSidebarForm((prev) => ({
+      ...prev,
+      name: prev.name || user.name || "",
+      email: prev.email || user.email || "",
+    }));
+  }
 
   const bookingFormRef = useRef<HTMLDivElement>(null);
   const [isFormInView, setIsFormInView] = useState(false);
@@ -225,7 +221,6 @@ interface PublicCouponChip {
     ? Math.round(pricing.originalPricePaise / 100)
     : 0;
   const savings = pricing.savePaise ? Math.round(pricing.savePaise / 100) : 0;
-  const discountPercent = pricing.discountPercent;
 
   const parenMatch = pkg.title.match(/^(.*?)\s*\((.*?)\)\s*$/);
   const mainTitle = parenMatch ? parenMatch[1].trim() : pkg.title;
@@ -261,8 +256,6 @@ interface PublicCouponChip {
   const handleShare = () => {
     if (typeof window !== "undefined") {
       navigator.clipboard.writeText(window.location.href);
-      setCopiedShare(true);
-      setTimeout(() => setCopiedShare(false), 2000);
     }
   };
 
@@ -272,64 +265,65 @@ interface PublicCouponChip {
     }
   };
 
+  const revalidateEnquiry = (values: typeof EMPTY_ENQUIRY_FORM, code: string) => {
+    if (!hasAttemptedEnquiry) return;
+    const result = validateForm(enquiryFormSchema, { ...values, countryCode: code });
+    setEnquiryErrors(result.success ? {} : result.errors);
+  };
+
+  const updateEnquiryField = (field: EnquiryTextField, value: string) => {
+    const next = { ...sidebarForm, [field]: value };
+    setSidebarForm(next);
+    revalidateEnquiry(next, countryCode);
+    const nextTravellersCount = toTravellersCount(next.travellers);
+    if (appliedCoupon && nextTravellersCount !== travellersCount) {
+      void handleApplyCoupon(appliedCoupon.code, nextTravellersCount);
+    }
+  };
+
   const handleQuoteSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!sidebarForm.name.trim() || !sidebarForm.phone.trim()) {
-      setSubmitError("Please fill in your name and phone number.");
-      return;
-    }
-
-    setIsQuoteSubmitted(true);
+    setHasAttemptedEnquiry(true);
     setSubmitError("");
 
+    const result = validateForm(enquiryFormSchema, { ...sidebarForm, countryCode });
+    if (!result.success) {
+      setEnquiryErrors(result.errors);
+      return;
+    }
+    setEnquiryErrors({});
+    setIsSubmittingQuote(true);
+
     try {
-      const idempotencyKey = `enq_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
       const res = await submitEnquiry(
         {
           packageSlug: pkg.slug,
-          travellers: travellersCount,
-          travelDate: sidebarForm.travelDate || null,
-          customerName: sidebarForm.name.trim(),
-          customerEmail: sidebarForm.email.trim() || null,
-          phoneCountryCode: countryCode,
-          phone: sidebarForm.phone.trim(),
-          message: sidebarForm.message.trim() || null,
+          travellers: result.data.travellers,
+          travelDate: result.data.travelDate || null,
+          customerName: result.data.name,
+          customerEmail: result.data.email,
+          phoneCountryCode: result.data.countryCode,
+          phone: result.data.phone,
+          message: result.data.message || null,
           pagePath: typeof window !== "undefined" ? window.location.pathname : null,
           couponCode: appliedCoupon?.code || null,
           redeemLoyaltyPoints: applyLoyalty,
         },
-        idempotencyKey,
+        newIdempotencyKey(),
       );
 
       await refreshMe();
 
       setSubmittedReference(res.reference);
-
-      setSidebarForm({
-        name: "",
-        phone: "",
-        email: "",
-        travelDate: "",
-        travellers: "1",
-        message: "",
-      });
+      setSidebarForm(EMPTY_ENQUIRY_FORM);
+      setHasAttemptedEnquiry(false);
       setApplyLoyalty(false);
       setAppliedCoupon(null);
     } catch (err: unknown) {
-      if (
-        err instanceof Error &&
-        (err.message.includes("429") ||
-          err.message.toLowerCase().includes("rate limit") ||
-          err.message.toLowerCase().includes("too many"))
-      ) {
-        setSubmitError("Too many requests. Please try again in a few minutes.");
-      } else if (err instanceof Error) {
-        setSubmitError(err.message);
-      } else {
-        setSubmitError("Failed to submit enquiry. Please try again.");
-      }
+      setEnquiryErrors(apiFieldErrors(err, ENQUIRY_API_FIELDS));
+      setSubmitError(toUserMessage(err));
     } finally {
-      setIsQuoteSubmitted(false);
+      setIsSubmittingQuote(false);
     }
   };
 
@@ -1011,34 +1005,39 @@ interface PublicCouponChip {
                   </div>
                 )}
 
-                <form onSubmit={handleQuoteSubmit} className="space-y-3">
+                <form onSubmit={handleQuoteSubmit} noValidate className="space-y-3">
                   <div>
-                    <label className="block text-xs font-medium text-gray-700 mb-1">
+                    <label htmlFor="enquiry-name" className="block text-xs font-medium text-gray-700 mb-1">
                       Your Name <span className="text-red-500">*</span>
                     </label>
-                    <div className="flex items-center gap-2.5 px-3 py-3 rounded-lg border border-gray-300 focus-within:border-[#1877F2] bg-white transition-colors shadow-2xs">
+                    <div className={`flex items-center gap-2.5 px-3 py-3 rounded-lg border ${enquiryFieldBorderClass(Boolean(enquiryErrors.name))} bg-white transition-colors shadow-2xs`}>
                       <User className="w-4 h-4 text-gray-400 shrink-0" />
                       <input
                         type="text"
                         required
                         placeholder="Enter your name"
+                        id="enquiry-name"
                         value={sidebarForm.name}
-                        onChange={(e) =>
-                          setSidebarForm({ ...sidebarForm, name: e.target.value })
-                        }
+                        onChange={(e) => updateEnquiryField("name", e.target.value)}
+                        aria-invalid={Boolean(enquiryErrors.name)}
+                        aria-describedby="enquiry-name-error"
                         className="w-full text-xs sm:text-sm text-gray-800 outline-none bg-transparent placeholder:text-gray-400 font-normal"
                       />
                     </div>
+                    <FieldError id="enquiry-name-error" message={enquiryErrors.name} />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium text-gray-700 mb-1">
+                    <label htmlFor="enquiry-phone" className="block text-xs font-medium text-gray-700 mb-1">
                       Phone Number <span className="text-red-500">*</span>
                     </label>
-                    <div className="relative flex items-center rounded-lg border border-gray-300 focus-within:border-[#1877F2] bg-white transition-colors shadow-2xs">
+                    <div className={`relative flex items-center rounded-lg border ${enquiryFieldBorderClass(Boolean(enquiryErrors.phone))} bg-white transition-colors shadow-2xs`}>
                       <CountryPhoneSelect
                         value={countryCode}
-                        onChange={(code) => setCountryCode(code)}
+                        onChange={(code) => {
+                          setCountryCode(code);
+                          revalidateEnquiry(sidebarForm, code);
+                        }}
                         buttonClassName="rounded-l-lg"
                       />
 
@@ -1048,33 +1047,37 @@ interface PublicCouponChip {
                           type="tel"
                           required
                           placeholder="Enter your number"
+                          id="enquiry-phone"
                           value={sidebarForm.phone}
-                          onChange={(e) =>
-                            setSidebarForm({ ...sidebarForm, phone: e.target.value })
-                          }
+                          onChange={(e) => updateEnquiryField("phone", e.target.value)}
+                          aria-invalid={Boolean(enquiryErrors.phone)}
+                          aria-describedby="enquiry-phone-error"
                           className="w-full text-xs sm:text-sm text-gray-800 outline-none bg-transparent placeholder:text-gray-400 font-normal min-w-0"
                         />
                       </div>
                     </div>
+                    <FieldError id="enquiry-phone-error" message={enquiryErrors.phone} />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium text-gray-700 mb-1">
+                    <label htmlFor="enquiry-email" className="block text-xs font-medium text-gray-700 mb-1">
                       Email Address <span className="text-red-500">*</span>
                     </label>
-                    <div className="flex items-center gap-2.5 px-3 py-3 rounded-lg border border-gray-300 focus-within:border-[#1877F2] bg-white transition-colors shadow-2xs">
+                    <div className={`flex items-center gap-2.5 px-3 py-3 rounded-lg border ${enquiryFieldBorderClass(Boolean(enquiryErrors.email))} bg-white transition-colors shadow-2xs`}>
                       <Mail className="w-4 h-4 text-gray-400 shrink-0" />
                       <input
                         type="email"
                         required
                         placeholder="Enter your email"
+                        id="enquiry-email"
                         value={sidebarForm.email}
-                        onChange={(e) =>
-                          setSidebarForm({ ...sidebarForm, email: e.target.value })
-                        }
+                        onChange={(e) => updateEnquiryField("email", e.target.value)}
+                        aria-invalid={Boolean(enquiryErrors.email)}
+                        aria-describedby="enquiry-email-error"
                         className="w-full text-xs sm:text-sm text-gray-800 outline-none bg-transparent placeholder:text-gray-400 font-normal"
                       />
                     </div>
+                    <FieldError id="enquiry-email-error" message={enquiryErrors.email} />
                   </div>
 
                   <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
@@ -1084,33 +1087,34 @@ interface PublicCouponChip {
                       </label>
                       <BankingDatePicker
                         value={sidebarForm.travelDate}
-                        onChange={(dateStr) =>
-                          setSidebarForm({ ...sidebarForm, travelDate: dateStr })
-                        }
+                        onChange={(dateStr) => updateEnquiryField("travelDate", dateStr)}
                         placeholder="Select Date"
                         className="w-full"
                         align="right"
                       />
+                      <FieldError id="enquiry-travelDate-error" message={enquiryErrors.travelDate} />
                     </div>
 
                     <div className="min-w-0 w-full">
-                      <label className="block text-xs font-medium text-gray-700 mb-1 truncate">
+                      <label htmlFor="enquiry-travellers" className="block text-xs font-medium text-gray-700 mb-1 truncate">
                         Travellers
                       </label>
-                      <div className="flex items-center gap-2 px-3 py-2.5 h-[46px] rounded-lg border border-gray-300 focus-within:border-[#1877F2] bg-white transition-colors shadow-2xs w-full min-w-0">
+                      <div className={`flex items-center gap-2 px-3 py-2.5 h-[46px] rounded-lg border ${enquiryFieldBorderClass(Boolean(enquiryErrors.travellers))} bg-white transition-colors shadow-2xs w-full min-w-0`}>
                         <Users className="w-4 h-4 text-gray-400 shrink-0" />
                         <input
                           type="number"
                           min="1"
                           max="50"
                           placeholder="1"
+                          id="enquiry-travellers"
                           value={sidebarForm.travellers}
-                          onChange={(e) =>
-                            setSidebarForm({ ...sidebarForm, travellers: e.target.value })
-                          }
+                          onChange={(e) => updateEnquiryField("travellers", e.target.value)}
+                          aria-invalid={Boolean(enquiryErrors.travellers)}
+                          aria-describedby="enquiry-travellers-error"
                           className="w-full text-xs sm:text-sm text-gray-800 outline-none bg-transparent font-normal min-w-0"
                         />
                       </div>
+                      <FieldError id="enquiry-travellers-error" message={enquiryErrors.travellers} />
                     </div>
                   </div>
 
@@ -1358,31 +1362,33 @@ interface PublicCouponChip {
                   )}
 
                   <div>
-                    <label className="block text-xs font-medium text-gray-700 mb-1">
+                    <label htmlFor="enquiry-message" className="block text-xs font-medium text-gray-700 mb-1">
                       Message (Optional)
                     </label>
-                    <div className="flex items-start gap-2.5 px-3 py-3 rounded-lg border border-gray-300 focus-within:border-[#1877F2] bg-white transition-colors shadow-2xs">
+                    <div className={`flex items-start gap-2.5 px-3 py-3 rounded-lg border ${enquiryFieldBorderClass(Boolean(enquiryErrors.message))} bg-white transition-colors shadow-2xs`}>
                       <MessageSquare className="w-4 h-4 text-gray-400 shrink-0 mt-1" />
                       <textarea
                         rows={2}
                         placeholder="Tell us about any special requirements"
+                        id="enquiry-message"
                         value={sidebarForm.message}
-                        onChange={(e) =>
-                          setSidebarForm({ ...sidebarForm, message: e.target.value })
-                        }
+                        onChange={(e) => updateEnquiryField("message", e.target.value)}
+                        aria-invalid={Boolean(enquiryErrors.message)}
+                        aria-describedby="enquiry-message-error"
                         className="w-full text-xs sm:text-sm text-gray-800 outline-none bg-transparent placeholder:text-gray-400 font-normal resize-none"
                       />
                     </div>
+                    <FieldError id="enquiry-message-error" message={enquiryErrors.message} />
                   </div>
 
                   <button
                     type="submit"
-                    disabled={isQuoteSubmitted}
+                    disabled={isSubmittingQuote}
                     className="w-full py-3 rounded-lg text-white font-medium text-sm shadow-sm active:scale-98 transition-colors flex items-center justify-center gap-2 cursor-pointer mt-1 bg-[#1877F2] hover:bg-[#00285C]"
                   >
                     <Send className="w-4 h-4 text-white relative z-10" />
                     <span className="relative z-10">
-                      {isQuoteSubmitted ? "Submitting Request..." : "Book Now"}
+                      {isSubmittingQuote ? "Submitting Request..." : "Book Now"}
                     </span>
                   </button>
                 </form>

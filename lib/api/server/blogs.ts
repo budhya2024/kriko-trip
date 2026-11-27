@@ -12,7 +12,7 @@ export async function getBlogCategories(): Promise<BlogCategory[]> {
   cacheTag('blogs')
 
   try {
-    const data = await apiGet<BlogCategory[]>('/api/v1/blogs/categories')
+    const data = await apiGet<BlogCategory[]>('/blogs/categories')
     if (Array.isArray(data)) {
       return data
     }
@@ -20,6 +20,24 @@ export async function getBlogCategories(): Promise<BlogCategory[]> {
   } catch {
     return []
   }
+}
+
+const BLOG_PAGE_SIZE = 50
+
+export async function getAllBlogs(): Promise<BlogListItem[]> {
+  'use cache'
+  cacheLife('hours')
+  cacheTag('blogs')
+
+  const firstPage = await getBlogs({ page: 1, limit: BLOG_PAGE_SIZE })
+  const remainingPageNumbers = Array.from(
+    { length: Math.max(0, firstPage.totalPages - 1) },
+    (_, index) => index + 2,
+  )
+  const remainingPages = await Promise.all(
+    remainingPageNumbers.map((page) => getBlogs({ page, limit: BLOG_PAGE_SIZE })),
+  )
+  return [firstPage, ...remainingPages].flatMap((result) => result.items)
 }
 
 export async function getBlogs(options?: {
@@ -41,7 +59,7 @@ export async function getBlogs(options?: {
   if (options?.search) params.set('search', options.search)
 
   const queryString = params.toString()
-  const path = queryString ? `/api/v1/blogs?${queryString}` : '/api/v1/blogs'
+  const path = queryString ? `/blogs?${queryString}` : '/blogs'
 
   try {
     const response = await apiGetEnvelope<BlogListItem[]>(path)
@@ -66,7 +84,7 @@ export async function getBlogBySlug(slug: string): Promise<BlogDetailResponse | 
   cacheTag(`blog:${slug}`)
 
   try {
-    const result = await apiGetRaw<BlogDetailResponse>(`/api/v1/blogs/${encodeURIComponent(slug)}`)
+    const result = await apiGetRaw<BlogDetailResponse>(`/blogs/${encodeURIComponent(slug)}`)
     if (result && result.data) {
       return result
     }
@@ -81,10 +99,6 @@ export async function getBlogSlugs(): Promise<string[]> {
   cacheLife('hours')
   cacheTag('blogs')
 
-  try {
-    const res = await getBlogs({ limit: 100 })
-    return res.items.map((item) => item.slug)
-  } catch {
-    return []
-  }
+  const posts = await getAllBlogs()
+  return posts.map((item) => item.slug)
 }

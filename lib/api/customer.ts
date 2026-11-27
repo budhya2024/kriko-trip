@@ -34,13 +34,13 @@ export interface UpdateCustomerProfilePayload {
 }
 
 export async function fetchMyProfile(): Promise<CustomerProfileData> {
-  return apiGet<CustomerProfileData>('/api/v1/me')
+  return apiGet<CustomerProfileData>('/me')
 }
 
 export async function updateMyProfile(
   payload: UpdateCustomerProfilePayload,
 ): Promise<CustomerProfileData> {
-  return apiSend<CustomerProfileData>('/api/v1/me', 'PATCH', payload)
+  return apiSend<CustomerProfileData>('/me', 'PATCH', payload)
 }
 
 export async function uploadMyAvatar(
@@ -48,11 +48,11 @@ export async function uploadMyAvatar(
 ): Promise<{ avatarMediaId: string; avatarUrl: string }> {
   const formData = new FormData()
   formData.append('file', file)
-  return apiSend<{ avatarMediaId: string; avatarUrl: string }>('/api/v1/me/avatar', 'PUT', formData)
+  return apiSend<{ avatarMediaId: string; avatarUrl: string }>('/me/avatar', 'PUT', formData)
 }
 
 export async function deleteMyAvatar(): Promise<{ success: boolean }> {
-  return apiSend<{ success: boolean }>('/api/v1/me/avatar', 'DELETE')
+  return apiSend<{ success: boolean }>('/me/avatar', 'DELETE')
 }
 
 export type LoyaltyEntryType = 'reserve' | 'release' | 'commit' | 'earn' | 'adjust' | 'expire'
@@ -68,5 +68,5 @@ export interface LoyaltyTransactionItem {
 }
 
 export async function fetchMyLoyaltyTransactions(): Promise<LoyaltyTransactionItem[]> {
-  return apiGet<LoyaltyTransactionItem[]>('/api/v1/me/loyalty/transactions')
+  return apiGet<LoyaltyTransactionItem[]>('/me/loyalty/transactions')
 }

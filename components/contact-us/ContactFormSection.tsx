@@ -14,8 +14,33 @@ import {
 } from "lucide-react";
 import CountryPhoneSelect from "@/components/shared/CountryPhoneSelect";
 import { useSiteSettings, DEFAULT_SITE_SETTINGS } from "@/components/shared/SettingsContext";
+import FieldError from "@/components/shared/FieldError";
 import { apiSend } from "@/lib/api/http";
+import { toUserMessage } from "@/lib/api/errors";
 import { newIdempotencyKey } from "@/lib/idempotency";
+import { contactFormSchema, type ContactFormField } from "@/lib/validation/forms";
+import { apiFieldErrors, validateForm, type FieldErrors } from "@/lib/validation/field-errors";
+
+const CONTACT_API_FIELDS: Partial<Record<string, ContactFormField>> = {
+  name: "name",
+  email: "email",
+  phone: "phone",
+  phoneCountryCode: "countryCode",
+  subject: "subject",
+  message: "message",
+  consent: "consent",
+};
+
+const EMPTY_CONTACT_FORM = {
+  name: "",
+  email: "",
+  phone: "",
+  subject: "",
+  message: "",
+};
+
+const inputBorderClass = (hasError: boolean) =>
+  hasError ? "border-rose-400 focus:border-rose-500" : "border-gray-200 focus:border-[#03ADFF]";
 
 export default function ContactFormSection() {
   const contextSettings = useSiteSettings();
@@ -25,65 +50,72 @@ export default function ContactFormSection() {
   const openMapUrl = "https://maps.google.com/?q=" + encodeURIComponent(address || "Sonarpur Kolkata 700103");
 
   const [countryCode, setCountryCode] = useState("+91");
-  const [formData, setFormData] = useState({
-    name: "",
-    email: "",
-    phone: "",
-    subject: "",
-    message: "",
-  });
+  const [formData, setFormData] = useState(EMPTY_CONTACT_FORM);
   const [agreed, setAgreed] = useState(false);
   const [honeypot, setHoneypot] = useState("");
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors<ContactFormField>>({});
+  const [hasAttemptedSubmit, setHasAttemptedSubmit] = useState(false);
+
+  const currentValues = () => ({ ...formData, countryCode, consent: agreed });
+
+  const revalidate = (values: ReturnType<typeof currentValues>) => {
+    if (!hasAttemptedSubmit) return;
+    const result = validateForm(contactFormSchema, values);
+    setFieldErrors(result.success ? {} : result.errors);
+  };
+
+  const updateField = (field: keyof typeof EMPTY_CONTACT_FORM, value: string) => {
+    const next = { ...formData, [field]: value };
+    setFormData(next);
+    revalidate({ ...next, countryCode, consent: agreed });
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!agreed) {
-      setErrorMessage("Please accept the terms and privacy policy to continue.");
-      return;
-    }
-
-    setIsSubmitting(true);
+    setHasAttemptedSubmit(true);
     setErrorMessage(null);
 
+    const result = validateForm(contactFormSchema, currentValues());
+    if (!result.success) {
+      setFieldErrors(result.errors);
+      return;
+    }
+    setFieldErrors({});
+    setIsSubmitting(true);
+
     try {
-      const idempotencyKey = newIdempotencyKey();
       await apiSend(
         "/contact-messages",
         "POST",
         {
-          name: formData.name.trim(),
-          email: formData.email.trim(),
-          phoneCountryCode: countryCode,
-          phone: formData.phone.trim(),
-          subject: formData.subject.trim(),
-          message: formData.message.trim(),
-          consent: agreed,
+          name: result.data.name,
+          email: result.data.email,
+          phoneCountryCode: result.data.countryCode,
+          phone: result.data.phone,
+          subject: result.data.subject,
+          message: result.data.message,
+          consent: result.data.consent,
           honeypot: honeypot || undefined,
         },
         {
           headers: {
-            "Idempotency-Key": idempotencyKey,
+            "Idempotency-Key": newIdempotencyKey(),
           },
         },
       );
 
       setIsSubmitted(true);
-      setFormData({
-        name: "",
-        email: "",
-        phone: "",
-        subject: "",
-        message: "",
-      });
+      setFormData(EMPTY_CONTACT_FORM);
       setAgreed(false);
       setHoneypot("");
+      setHasAttemptedSubmit(false);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Failed to send message. Please try again.";
-      setErrorMessage(msg);
+      setFieldErrors(apiFieldErrors(err, CONTACT_API_FIELDS));
+      setErrorMessage(toUserMessage(err));
     } finally {
       setIsSubmitting(false);
     }
@@ -122,7 +154,7 @@ export default function ContactFormSection() {
                   </button>
                 </div>
               ) : (
-                <form onSubmit={handleSubmit} className="space-y-4">
+                <form onSubmit={handleSubmit} noValidate className="space-y-4">
                   <div style={{ display: "none" }} aria-hidden="true">
                     <input
                       type="text"
@@ -143,7 +175,7 @@ export default function ContactFormSection() {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-semibold text-gray-800 uppercase tracking-wider mb-1.5">
+                      <label htmlFor="contact-name" className="block text-xs font-semibold text-gray-800 uppercase tracking-wider mb-1.5">
                         Full Name <span className="text-red-500">*</span>
                       </label>
                       <div className="relative">
@@ -153,18 +185,20 @@ export default function ContactFormSection() {
                         <input
                           type="text"
                           required
+                          id="contact-name"
                           value={formData.name}
-                          onChange={(e) =>
-                            setFormData({ ...formData, name: e.target.value })
-                          }
+                          onChange={(e) => updateField("name", e.target.value)}
+                          aria-invalid={Boolean(fieldErrors.name)}
+                          aria-describedby="contact-name-error"
                           placeholder="Enter your name"
-                          className="w-full pl-10 pr-3.5 py-3 rounded-md border border-gray-200 bg-gray-50/50 text-sm text-gray-900 placeholder:text-gray-400 placeholder:font-normal outline-none focus:outline-none focus:border-[#03ADFF] focus:bg-white transition-colors font-normal"
+                          className={`w-full pl-10 pr-3.5 py-3 rounded-md border bg-gray-50/50 text-sm text-gray-900 placeholder:text-gray-400 placeholder:font-normal outline-none focus:outline-none focus:bg-white transition-colors font-normal ${inputBorderClass(Boolean(fieldErrors.name))}`}
                         />
                       </div>
+                      <FieldError id="contact-name-error" message={fieldErrors.name} />
                     </div>
 
                     <div>
-                      <label className="block text-xs font-semibold text-gray-800 uppercase tracking-wider mb-1.5">
+                      <label htmlFor="contact-email" className="block text-xs font-semibold text-gray-800 uppercase tracking-wider mb-1.5">
                         Email Address <span className="text-red-500">*</span>
                       </label>
                       <div className="relative">
@@ -174,44 +208,53 @@ export default function ContactFormSection() {
                         <input
                           type="email"
                           required
+                          id="contact-email"
                           value={formData.email}
-                          onChange={(e) =>
-                            setFormData({ ...formData, email: e.target.value })
-                          }
+                          onChange={(e) => updateField("email", e.target.value)}
+                          aria-invalid={Boolean(fieldErrors.email)}
+                          aria-describedby="contact-email-error"
                           placeholder="Enter your email"
-                          className="w-full pl-10 pr-3.5 py-3 rounded-md border border-gray-200 bg-gray-50/50 text-sm text-gray-900 placeholder:text-gray-400 placeholder:font-normal outline-none focus:outline-none focus:border-[#03ADFF] focus:bg-white transition-colors font-normal"
+                          className={`w-full pl-10 pr-3.5 py-3 rounded-md border bg-gray-50/50 text-sm text-gray-900 placeholder:text-gray-400 placeholder:font-normal outline-none focus:outline-none focus:bg-white transition-colors font-normal ${inputBorderClass(Boolean(fieldErrors.email))}`}
                         />
                       </div>
+                      <FieldError id="contact-email-error" message={fieldErrors.email} />
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-semibold text-gray-800 uppercase tracking-wider mb-1.5">
+                      <label htmlFor="contact-phone" className="block text-xs font-semibold text-gray-800 uppercase tracking-wider mb-1.5">
                         Phone Number <span className="text-red-500">*</span>
                       </label>
-                      <div className="relative flex items-center rounded-md border border-gray-200 bg-gray-50/50 focus-within:border-[#03ADFF] focus-within:bg-white transition-colors">
+                      <div className={`relative flex items-center rounded-md border bg-gray-50/50 focus-within:bg-white transition-colors ${fieldErrors.phone ? "border-rose-400" : "border-gray-200 focus-within:border-[#03ADFF]"}`}>
                         <CountryPhoneSelect
                           value={countryCode}
-                          onChange={(code) => setCountryCode(code)}
+                          onChange={(code) => {
+                            setCountryCode(code);
+                            revalidate({ ...formData, countryCode: code, consent: agreed });
+                          }}
                           buttonClassName="rounded-l-md"
                         />
 
                         <input
                           type="tel"
                           required
+                          id="contact-phone"
+                          inputMode="tel"
+                          autoComplete="tel-national"
                           value={formData.phone}
-                          onChange={(e) =>
-                            setFormData({ ...formData, phone: e.target.value })
-                          }
+                          onChange={(e) => updateField("phone", e.target.value)}
+                          aria-invalid={Boolean(fieldErrors.phone)}
+                          aria-describedby="contact-phone-error"
                           placeholder="Enter your phone number"
                           className="w-full px-3 py-3 bg-transparent text-sm text-gray-900 placeholder:text-gray-400 placeholder:font-normal outline-none focus:outline-none font-normal border-0 min-w-0"
                         />
                       </div>
+                      <FieldError id="contact-phone-error" message={fieldErrors.phone} />
                     </div>
 
                     <div>
-                      <label className="block text-xs font-semibold text-gray-800 uppercase tracking-wider mb-1.5">
+                      <label htmlFor="contact-subject" className="block text-xs font-semibold text-gray-800 uppercase tracking-wider mb-1.5">
                         Subject <span className="text-red-500">*</span>
                       </label>
                       <div className="relative">
@@ -221,19 +264,21 @@ export default function ContactFormSection() {
                         <input
                           type="text"
                           required
+                          id="contact-subject"
                           value={formData.subject}
-                          onChange={(e) =>
-                            setFormData({ ...formData, subject: e.target.value })
-                          }
+                          onChange={(e) => updateField("subject", e.target.value)}
+                          aria-invalid={Boolean(fieldErrors.subject)}
+                          aria-describedby="contact-subject-error"
                           placeholder="Enter subject"
-                          className="w-full pl-10 pr-3.5 py-3 rounded-md border border-gray-200 bg-gray-50/50 text-sm text-gray-900 placeholder:text-gray-400 placeholder:font-normal outline-none focus:outline-none focus:border-[#03ADFF] focus:bg-white transition-colors font-normal"
+                          className={`w-full pl-10 pr-3.5 py-3 rounded-md border bg-gray-50/50 text-sm text-gray-900 placeholder:text-gray-400 placeholder:font-normal outline-none focus:outline-none focus:bg-white transition-colors font-normal ${inputBorderClass(Boolean(fieldErrors.subject))}`}
                         />
                       </div>
+                      <FieldError id="contact-subject-error" message={fieldErrors.subject} />
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-gray-800 uppercase tracking-wider mb-1.5">
+                    <label htmlFor="contact-message" className="block text-xs font-semibold text-gray-800 uppercase tracking-wider mb-1.5">
                       Your Requirements / Message <span className="text-red-500">*</span>
                     </label>
                     <div className="relative">
@@ -243,14 +288,16 @@ export default function ContactFormSection() {
                       <textarea
                         required
                         rows={4}
+                        id="contact-message"
                         value={formData.message}
-                        onChange={(e) =>
-                          setFormData({ ...formData, message: e.target.value })
-                        }
+                        onChange={(e) => updateField("message", e.target.value)}
+                        aria-invalid={Boolean(fieldErrors.message)}
+                        aria-describedby="contact-message-error"
                         placeholder="Enter your message..."
-                        className="w-full pl-10 pr-3.5 py-3 rounded-md border border-gray-200 bg-gray-50/50 text-sm text-gray-900 placeholder:text-gray-400 placeholder:font-normal outline-none focus:outline-none focus:border-[#03ADFF] focus:bg-white transition-colors font-normal resize-none"
+                        className={`w-full pl-10 pr-3.5 py-3 rounded-md border bg-gray-50/50 text-sm text-gray-900 placeholder:text-gray-400 placeholder:font-normal outline-none focus:outline-none focus:bg-white transition-colors font-normal resize-none ${inputBorderClass(Boolean(fieldErrors.message))}`}
                       />
                     </div>
+                    <FieldError id="contact-message-error" message={fieldErrors.message} />
                   </div>
 
                   <div className="pt-1 flex items-start sm:items-center justify-start gap-2.5">
@@ -259,7 +306,12 @@ export default function ContactFormSection() {
                       id="consentCheckbox"
                       required
                       checked={agreed}
-                      onChange={(e) => setAgreed(e.target.checked)}
+                      onChange={(e) => {
+                        setAgreed(e.target.checked);
+                        revalidate({ ...formData, countryCode, consent: e.target.checked });
+                      }}
+                      aria-invalid={Boolean(fieldErrors.consent)}
+                      aria-describedby="contact-consent-error"
                       className="w-4 h-4 mt-0.5 sm:mt-0 rounded border-gray-300 text-[#00285C] accent-[#00285C] focus:ring-0 outline-none cursor-pointer shrink-0"
                     />
                     <label
@@ -277,6 +329,7 @@ export default function ContactFormSection() {
                       and consent to be contacted regarding this inquiry.
                     </label>
                   </div>
+                  <FieldError id="contact-consent-error" message={fieldErrors.consent} />
 
                   <div className="pt-3 flex justify-center">
                     <button

@@ -87,7 +87,11 @@ export default function CountryPhoneSelect({
   const containerRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  // Find currently selected country
+  const closeDropdown = () => {
+    setIsOpen(false);
+    setSearchQuery("");
+  };
+
   const selectedCountry = useMemo(() => {
     return (
       COUNTRIES.find((c) => c.code === value) ||
@@ -96,7 +100,6 @@ export default function CountryPhoneSelect({
     );
   }, [value]);
 
-  // Filter countries based on search
   const filteredCountries = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     if (!q) return COUNTRIES;
@@ -108,7 +111,6 @@ export default function CountryPhoneSelect({
     );
   }, [searchQuery]);
 
-  // Click outside to close
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       if (
@@ -116,6 +118,7 @@ export default function CountryPhoneSelect({
         !containerRef.current.contains(event.target as Node)
       ) {
         setIsOpen(false);
+        setSearchQuery("");
       }
     }
 
@@ -127,28 +130,24 @@ export default function CountryPhoneSelect({
     };
   }, [isOpen]);
 
-  // Focus search input on open
   useEffect(() => {
     if (isOpen) {
       setTimeout(() => {
         searchInputRef.current?.focus();
       }, 50);
-    } else {
-      setSearchQuery("");
     }
   }, [isOpen]);
 
   const handleSelect = (country: CountryOption) => {
     onChange(country.code, country);
-    setIsOpen(false);
+    closeDropdown();
   };
 
   return (
     <div ref={containerRef} className={`relative shrink-0 ${className}`}>
-      {/* Trigger Button */}
       <button
         type="button"
-        onClick={() => setIsOpen((prev) => !prev)}
+        onClick={() => (isOpen ? closeDropdown() : setIsOpen(true))}
         aria-label="Select Country Code"
         aria-expanded={isOpen}
         className={`flex items-center gap-1.5 px-2.5 py-3 bg-gray-50 hover:bg-gray-100 text-xs sm:text-sm font-medium text-gray-800 transition-colors cursor-pointer border-r border-gray-200 select-none ${buttonClassName}`}
@@ -165,10 +164,8 @@ export default function CountryPhoneSelect({
         />
       </button>
 
-      {/* Dropdown Popover */}
       {isOpen && (
         <div className="absolute left-0 top-[calc(100%+6px)] z-[100] w-[280px] sm:w-[320px] bg-white rounded-xl border border-gray-200 shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-          {/* Search Header */}
           <div className="p-2.5 border-b border-gray-100 bg-gray-50/70">
             <div className="relative flex items-center">
               <Search className="w-3.5 h-3.5 text-gray-400 absolute left-2.5 pointer-events-none" />
@@ -192,7 +189,6 @@ export default function CountryPhoneSelect({
             </div>
           </div>
 
-          {/* Country List */}
           <div className="max-h-56 overflow-y-auto p-1 divide-y divide-gray-50 scrollbar-thin">
             {filteredCountries.length > 0 ? (
               filteredCountries.map((c) => {

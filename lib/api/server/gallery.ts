@@ -8,7 +8,7 @@ export async function getGalleryCategories(): Promise<GalleryCategory[]> {
   cacheTag('gallery')
 
   try {
-    const data = await apiGet<GalleryCategory[]>('/api/v1/gallery/categories')
+    const data = await apiGet<GalleryCategory[]>('/gallery/categories')
     if (Array.isArray(data)) {
       return data
     }
@@ -33,7 +33,7 @@ export async function getGalleryItems(options?: {
   if (options?.limit) params.set('limit', String(options.limit))
 
   const queryString = params.toString()
-  const path = queryString ? `/api/v1/gallery?${queryString}` : '/api/v1/gallery'
+  const path = queryString ? `/gallery?${queryString}` : '/gallery'
 
   try {
     const data = await apiGet<GalleryItem[]>(path)

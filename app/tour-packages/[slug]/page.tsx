@@ -1,6 +1,7 @@
-import React from "react";
+import React, { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { Header, Footer } from "@/components/shared";
+import PageLoading from "@/components/shared/PageLoading";
 import PackageDetailView from "@/components/tour-packages/PackageDetailView";
 import {
   getPackage,
@@ -152,7 +153,7 @@ const mapListItemToTourPackage = (item: PackageListItem): TourPackage => {
   };
 };
 
-export default async function PackageDetailsPage({
+async function PackageDetailsContent({
   params,
 }: PackageDetailsPageProps) {
   const { slug } = await params;
@@ -178,5 +179,13 @@ export default async function PackageDetailsPage({
 
       <Footer />
     </div>
+  );
+}
+
+export default function PackageDetailsPage({ params }: PackageDetailsPageProps) {
+  return (
+    <Suspense fallback={<PageLoading />}>
+      <PackageDetailsContent params={params} />
+    </Suspense>
   );
 }

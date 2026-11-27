@@ -52,14 +52,6 @@ const defaultTravelTypes = [
   { id: "Group", label: "Group", icon: Users2 },
 ];
 
-const defaultThemes = [
-  { id: "Beaches", label: "Beaches & Islands", icon: Palmtree },
-  { id: "Hills", label: "Hills & Mountains", icon: Mountain },
-  { id: "Heritage", label: "Heritage & Palaces", icon: Landmark },
-  { id: "Nature", label: "Nature & Wildlife", icon: Trees },
-  { id: "Honeymoon", label: "Romantic Escapes", icon: Heart },
-  { id: "Adventure", label: "Snow & Adventure", icon: Compass },
-];
 
 const budgetRanges = [
   { id: "0-20k", label: "₹0 - ₹20k" },
@@ -69,16 +61,6 @@ const budgetRanges = [
   { id: "above-80k", label: "Above ₹80k" },
 ];
 
-const defaultDestinations = [
-  { id: "Andaman", label: "Andaman" },
-  { id: "Kashmir", label: "Kashmir" },
-  { id: "Kerala", label: "Kerala" },
-  { id: "Rajasthan", label: "Rajasthan" },
-  { id: "Goa", label: "Goa" },
-  { id: "Himachal", label: "Himachal" },
-  { id: "Ladakh", label: "Ladakh" },
-  { id: "Sundarban", label: "Sundarban" },
-];
 
 const getThemeIcon = (name: string): LucideIcon => {
   const lower = name.toLowerCase();
@@ -121,19 +103,16 @@ export default function FilterSidebar({
     newest: "Newest",
   };
 
-  const activeDestinations =
-    destinations && destinations.length > 0
-      ? destinations.map((d) => ({ id: d.slug || d.label, label: d.label }))
-      : defaultDestinations;
+  const activeDestinations = (destinations ?? []).map((d) => ({
+    id: d.slug || d.label,
+    label: d.label,
+  }));
 
-  const activeThemes =
-    themes && themes.length > 0
-      ? themes.map((t) => ({
-          id: t.slug || t.label,
-          label: t.label,
-          icon: getThemeIcon(t.label),
-        }))
-      : defaultThemes;
+  const activeThemes = (themes ?? []).map((t) => ({
+    id: t.slug || t.label,
+    label: t.label,
+    icon: getThemeIcon(t.label),
+  }));
 
   const content = (
     <div className="bg-white rounded-2xl border border-gray-200/90 shadow-xs p-5 sm:p-6 flex flex-col gap-6">
@@ -258,53 +237,55 @@ export default function FilterSidebar({
         )}
       </div>
 
-      <div className="border-t border-gray-150 pt-5">
-        <button
-          type="button"
-          onClick={() => setIsThemeOpen(!isThemeOpen)}
-          className="w-full flex items-center justify-between text-left text-[15.5px] font-bold text-gray-950 mb-3.5 cursor-pointer focus:outline-none"
-        >
-          <span>Tour Theme</span>
-          {isThemeOpen ? (
-            <ChevronUp className="w-4 h-4 text-gray-700" />
-          ) : (
-            <ChevronDown className="w-4 h-4 text-gray-700" />
-          )}
-        </button>
+      {activeThemes.length > 0 && (
+        <div className="border-t border-gray-150 pt-5">
+          <button
+            type="button"
+            onClick={() => setIsThemeOpen(!isThemeOpen)}
+            className="w-full flex items-center justify-between text-left text-[15.5px] font-bold text-gray-950 mb-3.5 cursor-pointer focus:outline-none"
+          >
+            <span>Tour Theme</span>
+            {isThemeOpen ? (
+              <ChevronUp className="w-4 h-4 text-gray-700" />
+            ) : (
+              <ChevronDown className="w-4 h-4 text-gray-700" />
+            )}
+          </button>
 
-        {isThemeOpen && (
-          <div className="grid grid-cols-2 gap-2.5">
-            {activeThemes.map((theme) => {
-              const isSelected =
-                selectedTheme?.toLowerCase() === theme.id.toLowerCase() ||
-                selectedTheme?.toLowerCase() === theme.label.toLowerCase();
-              const Icon = theme.icon;
-              return (
-                <button
-                  key={theme.id}
-                  type="button"
-                  onClick={() =>
-                    onSelectTheme(isSelected ? null : theme.id)
-                  }
-                  className={`flex items-center justify-center gap-1.5 py-2.5 px-2.5 rounded-full border text-[13px] transition-all duration-150 cursor-pointer ${
-                    isSelected
-                      ? "border-[#1877F2] bg-blue-50/60 text-[#1877F2] font-semibold shadow-xs"
-                      : "border-gray-200 bg-white text-gray-800 hover:border-gray-300 hover:bg-gray-50/50 font-medium"
-                  }`}
-                >
-                  <Icon
-                    className={`w-3.5 h-3.5 shrink-0 ${
-                      isSelected ? "text-[#1877F2]" : "text-gray-700"
+          {isThemeOpen && (
+            <div className="grid grid-cols-2 gap-2.5">
+              {activeThemes.map((theme) => {
+                const isSelected =
+                  selectedTheme?.toLowerCase() === theme.id.toLowerCase() ||
+                  selectedTheme?.toLowerCase() === theme.label.toLowerCase();
+                const Icon = theme.icon;
+                return (
+                  <button
+                    key={theme.id}
+                    type="button"
+                    onClick={() =>
+                      onSelectTheme(isSelected ? null : theme.id)
+                    }
+                    className={`flex items-center justify-center gap-1.5 py-2.5 px-2.5 rounded-full border text-[13px] transition-all duration-150 cursor-pointer ${
+                      isSelected
+                        ? "border-[#1877F2] bg-blue-50/60 text-[#1877F2] font-semibold shadow-xs"
+                        : "border-gray-200 bg-white text-gray-800 hover:border-gray-300 hover:bg-gray-50/50 font-medium"
                     }`}
-                    strokeWidth={1.8}
-                  />
-                  <span className="truncate">{theme.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        )}
-      </div>
+                  >
+                    <Icon
+                      className={`w-3.5 h-3.5 shrink-0 ${
+                        isSelected ? "text-[#1877F2]" : "text-gray-700"
+                      }`}
+                      strokeWidth={1.8}
+                    />
+                    <span className="truncate">{theme.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
 
       <div className="border-t border-gray-150 pt-5">
         <button
@@ -343,51 +324,53 @@ export default function FilterSidebar({
         )}
       </div>
 
-      <div className="border-t border-gray-150 pt-5">
-        <button
-          type="button"
-          onClick={() => setIsDestinationOpen(!isDestinationOpen)}
-          className="w-full flex items-center justify-between text-left text-[15.5px] font-bold text-gray-950 mb-3.5 cursor-pointer focus:outline-none"
-        >
-          <span>Destination</span>
-          {isDestinationOpen ? (
-            <ChevronUp className="w-4 h-4 text-gray-700" />
-          ) : (
-            <ChevronDown className="w-4 h-4 text-gray-700" />
-          )}
-        </button>
+      {activeDestinations.length > 0 && (
+        <div className="border-t border-gray-150 pt-5">
+          <button
+            type="button"
+            onClick={() => setIsDestinationOpen(!isDestinationOpen)}
+            className="w-full flex items-center justify-between text-left text-[15.5px] font-bold text-gray-950 mb-3.5 cursor-pointer focus:outline-none"
+          >
+            <span>Destination</span>
+            {isDestinationOpen ? (
+              <ChevronUp className="w-4 h-4 text-gray-700" />
+            ) : (
+              <ChevronDown className="w-4 h-4 text-gray-700" />
+            )}
+          </button>
 
-        {isDestinationOpen && (
-          <div className="grid grid-cols-2 gap-2.5 max-h-64 overflow-y-auto pr-1">
-            {activeDestinations.map((dest) => {
-              const isSelected =
-                selectedDestination?.toLowerCase() === dest.id.toLowerCase() ||
-                selectedDestination?.toLowerCase() === dest.label.toLowerCase();
-              return (
-                <button
-                  key={dest.id}
-                  type="button"
-                  onClick={() =>
-                    onSelectDestination(isSelected ? null : dest.id)
-                  }
-                  className={`flex items-center justify-center gap-1.5 py-2.5 px-2.5 rounded-full border text-[13px] transition-all duration-150 cursor-pointer ${
-                    isSelected
-                      ? "border-[#1877F2] bg-blue-50/60 text-[#1877F2] font-semibold shadow-xs"
-                      : "border-gray-200 bg-white text-gray-800 hover:border-gray-300 hover:bg-gray-50/50 font-medium"
-                  }`}
-                >
-                  <MapPin
-                    className={`w-3.5 h-3.5 shrink-0 ${
-                      isSelected ? "text-[#1877F2]" : "text-gray-500"
+          {isDestinationOpen && (
+            <div className="grid grid-cols-2 gap-2.5 max-h-64 overflow-y-auto pr-1">
+              {activeDestinations.map((dest) => {
+                const isSelected =
+                  selectedDestination?.toLowerCase() === dest.id.toLowerCase() ||
+                  selectedDestination?.toLowerCase() === dest.label.toLowerCase();
+                return (
+                  <button
+                    key={dest.id}
+                    type="button"
+                    onClick={() =>
+                      onSelectDestination(isSelected ? null : dest.id)
+                    }
+                    className={`flex items-center justify-center gap-1.5 py-2.5 px-2.5 rounded-full border text-[13px] transition-all duration-150 cursor-pointer ${
+                      isSelected
+                        ? "border-[#1877F2] bg-blue-50/60 text-[#1877F2] font-semibold shadow-xs"
+                        : "border-gray-200 bg-white text-gray-800 hover:border-gray-300 hover:bg-gray-50/50 font-medium"
                     }`}
-                  />
-                  <span className="truncate">{dest.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        )}
-      </div>
+                  >
+                    <MapPin
+                      className={`w-3.5 h-3.5 shrink-0 ${
+                        isSelected ? "text-[#1877F2]" : "text-gray-500"
+                      }`}
+                    />
+                    <span className="truncate">{dest.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 

@@ -16,7 +16,32 @@ import {
 } from "lucide-react";
 import CountryPhoneSelect from "./CountryPhoneSelect";
 import { useAuth } from "./AuthContext";
+import FieldError from "./FieldError";
 import { submitCallbackRequest } from "@/lib/api/enquiries";
+import { toUserMessage } from "@/lib/api/errors";
+import { callbackFormSchema, type CallbackFormField } from "@/lib/validation/forms";
+import { apiFieldErrors, validateForm, type FieldErrors } from "@/lib/validation/field-errors";
+
+const CALLBACK_API_FIELDS: Partial<Record<string, CallbackFormField>> = {
+  customerName: "name",
+  phone: "phone",
+  phoneCountryCode: "countryCode",
+  message: "destination",
+};
+
+const DEFAULT_COUNTRY_CODE = "+91";
+
+const EMPTY_CALLBACK_FORM = {
+  name: "",
+  phone: "",
+  email: "",
+  destination: "",
+};
+
+type CallbackTextField = keyof typeof EMPTY_CALLBACK_FORM;
+
+const fieldBorderClass = (hasError: boolean) =>
+  hasError ? "border-rose-400" : "border-gray-300 focus-within:border-[#1877F2]";
 
 export default function RequestCallbackWidget() {
   const pathname = usePathname();
@@ -27,23 +52,36 @@ export default function RequestCallbackWidget() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [submittedReference, setSubmittedReference] = useState("");
-  const [countryCode, setCountryCode] = useState("+91");
-  const [formData, setFormData] = useState({
-    name: "",
-    phone: "",
-    email: "",
-    destination: "",
-  });
+  const [countryCode, setCountryCode] = useState(DEFAULT_COUNTRY_CODE);
+  const [formData, setFormData] = useState(EMPTY_CALLBACK_FORM);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors<CallbackFormField>>({});
+  const [hasAttemptedSubmit, setHasAttemptedSubmit] = useState(false);
+
+  const revalidate = (values: typeof EMPTY_CALLBACK_FORM, code: string) => {
+    if (!hasAttemptedSubmit) return;
+    const result = validateForm(callbackFormSchema, { ...values, countryCode: code });
+    setFieldErrors(result.success ? {} : result.errors);
+  };
+
+  const updateField = (field: CallbackTextField, value: string) => {
+    const next = { ...formData, [field]: value };
+    setFormData(next);
+    revalidate(next, countryCode);
+  };
 
   const handleOpenModal = () => {
-    if (isLoggedIn && user) {
-      setFormData((prev) => ({
-        ...prev,
-        name: prev.name || user.name || "",
-        phone: prev.phone || user.phone?.replace(/^\+\d+\s*/, "") || "",
-        email: prev.email || user.email || "",
-      }));
-    }
+    const signedInDetails =
+      isLoggedIn && user
+        ? {
+            name: user.name || "",
+            phone: user.phone?.replace(/^\+\d+\s*/, "") || "",
+            email: user.email || "",
+          }
+        : {};
+    setFormData({ ...EMPTY_CALLBACK_FORM, ...signedInDetails });
+    setCountryCode(user?.phone?.match(/^\+\d+/)?.[0] ?? DEFAULT_COUNTRY_CODE);
+    setFieldErrors({});
+    setHasAttemptedSubmit(false);
     setIsSubmitted(false);
     setSubmitError("");
     setIsOpen(true);
@@ -86,24 +124,27 @@ export default function RequestCallbackWidget() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.name.trim() || !formData.phone.trim()) return;
-
-    setIsSubmitting(true);
+    setHasAttemptedSubmit(true);
     setSubmitError("");
 
+    const result = validateForm(callbackFormSchema, { ...formData, countryCode });
+    if (!result.success) {
+      setFieldErrors(result.errors);
+      return;
+    }
+    setFieldErrors({});
+    setIsSubmitting(true);
+
     try {
-      const messageParts = [];
-      if (formData.destination.trim()) {
-        messageParts.push(`Destination / Query: ${formData.destination.trim()}`);
-      }
-      if (formData.email.trim()) {
-        messageParts.push(`Email: ${formData.email.trim()}`);
-      }
+      const messageParts = [
+        result.data.destination ? `Destination / Query: ${result.data.destination}` : "",
+        result.data.email ? `Email: ${result.data.email}` : "",
+      ].filter((part) => part.length > 0);
 
       const res = await submitCallbackRequest({
-        customerName: formData.name.trim(),
-        phoneCountryCode: countryCode,
-        phone: formData.phone.trim(),
+        customerName: result.data.name,
+        phoneCountryCode: result.data.countryCode,
+        phone: result.data.phone,
         pagePath: pathname,
         packageSlug,
         message: messageParts.length > 0 ? messageParts.join(" | ") : null,
@@ -112,8 +153,8 @@ export default function RequestCallbackWidget() {
       setSubmittedReference(res.reference);
       setIsSubmitted(true);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Failed to submit callback request. Please try again.";
-      setSubmitError(msg);
+      setFieldErrors(apiFieldErrors(err, CALLBACK_API_FIELDS));
+      setSubmitError(toUserMessage(err));
     } finally {
       setIsSubmitting(false);
     }
@@ -123,12 +164,9 @@ export default function RequestCallbackWidget() {
     setIsSubmitted(false);
     setSubmitError("");
     setSubmittedReference("");
-    setFormData({
-      name: "",
-      phone: "",
-      email: "",
-      destination: "",
-    });
+    setFormData(EMPTY_CALLBACK_FORM);
+    setFieldErrors({});
+    setHasAttemptedSubmit(false);
     setIsOpen(false);
   };
 
@@ -233,6 +271,7 @@ export default function RequestCallbackWidget() {
             ) : (
               <form
                 onSubmit={handleSubmit}
+                noValidate
                 className="p-5 space-y-3.5 overflow-y-auto"
               >
                 {submitError && (
@@ -243,81 +282,93 @@ export default function RequestCallbackWidget() {
                 )}
 
                 <div>
-                  <label className="block text-xs font-medium text-gray-700 mb-1">
+                  <label htmlFor="callback-name" className="block text-xs font-medium text-gray-700 mb-1">
                     Full Name <span className="text-red-500">*</span>
                   </label>
-                  <div className="flex items-center gap-2.5 px-3 py-2.5 rounded-lg border border-gray-300 focus-within:border-[#1877F2] bg-white transition-colors">
+                  <div className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg border ${fieldBorderClass(Boolean(fieldErrors.name))} bg-white transition-colors`}>
                     <User className="w-4 h-4 text-gray-400 shrink-0" />
                     <input
                       type="text"
-                      required
+                      autoComplete="name"
                       placeholder="Enter your full name"
+                      id="callback-name"
                       value={formData.name}
-                      onChange={(e) =>
-                        setFormData({ ...formData, name: e.target.value })
-                      }
+                      onChange={(e) => updateField("name", e.target.value)}
+                      aria-invalid={Boolean(fieldErrors.name)}
+                      aria-describedby="callback-name-error"
                       className="w-full text-xs sm:text-sm text-gray-800 outline-none bg-transparent placeholder:text-gray-400 font-normal"
                     />
                   </div>
+                  <FieldError id="callback-name-error" message={fieldErrors.name} />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-gray-700 mb-1">
+                  <label htmlFor="callback-phone" className="block text-xs font-medium text-gray-700 mb-1">
                     Phone Number <span className="text-red-500">*</span>
                   </label>
-                  <div className="relative flex items-center rounded-lg border border-gray-300 focus-within:border-[#1877F2] bg-white transition-colors">
+                  <div className={`relative flex items-center rounded-lg border ${fieldBorderClass(Boolean(fieldErrors.phone))} bg-white transition-colors`}>
                     <CountryPhoneSelect
                       value={countryCode}
-                      onChange={(code) => setCountryCode(code)}
+                      onChange={(code) => {
+                        setCountryCode(code);
+                        revalidate(formData, code);
+                      }}
                       buttonClassName="rounded-l-lg"
                     />
                     <input
                       type="tel"
-                      required
+                      inputMode="tel"
+                      autoComplete="tel-national"
                       placeholder="Enter your mobile number"
+                      id="callback-phone"
                       value={formData.phone}
-                      onChange={(e) =>
-                        setFormData({ ...formData, phone: e.target.value })
-                      }
+                      onChange={(e) => updateField("phone", e.target.value)}
+                      aria-invalid={Boolean(fieldErrors.phone)}
+                      aria-describedby="callback-phone-error"
                       className="w-full px-3 py-2.5 bg-transparent text-xs sm:text-sm text-gray-800 outline-none placeholder:text-gray-400 font-normal border-0 min-w-0"
                     />
                   </div>
+                  <FieldError id="callback-phone-error" message={fieldErrors.phone} />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-gray-700 mb-1">
+                  <label htmlFor="callback-email" className="block text-xs font-medium text-gray-700 mb-1">
                     Email Address <span className="text-gray-400 font-normal">(Optional)</span>
                   </label>
-                  <div className="flex items-center gap-2.5 px-3 py-2.5 rounded-lg border border-gray-300 focus-within:border-[#1877F2] bg-white transition-colors">
+                  <div className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg border ${fieldBorderClass(Boolean(fieldErrors.email))} bg-white transition-colors`}>
                     <Mail className="w-4 h-4 text-gray-400 shrink-0" />
                     <input
                       type="email"
                       placeholder="you@example.com"
+                      id="callback-email"
                       value={formData.email}
-                      onChange={(e) =>
-                        setFormData({ ...formData, email: e.target.value })
-                      }
+                      onChange={(e) => updateField("email", e.target.value)}
+                      aria-invalid={Boolean(fieldErrors.email)}
+                      aria-describedby="callback-email-error"
                       className="w-full text-xs sm:text-sm text-gray-800 outline-none bg-transparent placeholder:text-gray-400 font-normal"
                     />
                   </div>
+                  <FieldError id="callback-email-error" message={fieldErrors.email} />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-gray-700 mb-1">
+                  <label htmlFor="callback-destination" className="block text-xs font-medium text-gray-700 mb-1">
                     Destination / Query <span className="text-gray-400 font-normal">(Optional)</span>
                   </label>
-                  <div className="flex items-center gap-2.5 px-3 py-2.5 rounded-lg border border-gray-300 focus-within:border-[#1877F2] bg-white transition-colors">
+                  <div className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg border ${fieldBorderClass(Boolean(fieldErrors.destination))} bg-white transition-colors`}>
                     <MapPin className="w-4 h-4 text-gray-400 shrink-0" />
                     <input
                       type="text"
                       placeholder="e.g. Andaman, Kashmir, Kerala..."
+                      id="callback-destination"
                       value={formData.destination}
-                      onChange={(e) =>
-                        setFormData({ ...formData, destination: e.target.value })
-                      }
+                      onChange={(e) => updateField("destination", e.target.value)}
+                      aria-invalid={Boolean(fieldErrors.destination)}
+                      aria-describedby="callback-destination-error"
                       className="w-full text-xs sm:text-sm text-gray-800 outline-none bg-transparent placeholder:text-gray-400 font-normal"
                     />
                   </div>
+                  <FieldError id="callback-destination-error" message={fieldErrors.destination} />
                 </div>
 
                 <button

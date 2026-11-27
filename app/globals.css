@@ -37,14 +37,12 @@ select {
   --title-color: #0b132a;
   --text-color: #64748b;
 
-  /* Global Brand & UI Colors */
   --brand-primary: #1877f2;
   --brand-navy: #00285c;
   --brand-cyan: #03adff;
   --brand-teal: #004d40;
   --brand-amber: #b45309;
 
-  /* Deep Red Palette for Badges & Highlights */
   --deep-red: #b91c1c;
   --deep-red-dark: #991b1b;
   --deep-red-light: #dc2626;
@@ -73,7 +71,6 @@ select {
   --color-input: var(--input);
   --color-ring: var(--ring);
 
-  /* Custom Tailwind Theme Color Utilities */
   --color-brand-primary: var(--brand-primary);
   --color-brand-navy: var(--brand-navy);
   --color-brand-cyan: var(--brand-cyan);
@@ -90,7 +87,6 @@ select {
   --font-poppins: var(--font-poppins), "Poppins", sans-serif;
 }
 
-/* Custom 1320px container with 16px inline padding */
 .container {
   width: 100%;
   max-width: 1380px;
@@ -98,7 +94,6 @@ select {
   padding-inline: 16px;
 }
 
-/* Reusable Section Headers */
 .section-title {
   color: var(--title-color);
   font-family: var(--font-poppins), sans-serif;
@@ -136,7 +131,6 @@ select {
   }
 }
 
-/* Infinite Marquee Animations for Testimonial Rows */
 @keyframes marquee-left {
   0% {
     transform: translateX(0%);
@@ -180,7 +174,6 @@ select {
   animation-play-state: paused;
 }
 
-/* Swiper Custom Large Width Dot Pagination */
 .custom-offers-pagination {
   display: flex;
   align-items: center;
@@ -206,7 +199,6 @@ select {
   border-radius: 9999px !important;
 }
 
-/* Diagonal Shine / Flash Sweep Hover Effect on Images */
 .image-shine,
 .img-shine {
   position: relative;
@@ -258,7 +250,6 @@ select {
   animation: shine-sweep 0.75s ease-out forwards;
 }
 
-/* Badge Shine / Gloss Sweep Animation */
 .badge-shine {
   position: relative;
   overflow: hidden;
@@ -303,7 +294,6 @@ body {
   overflow-x: hidden;
 }
 
-/* Mobile WebKit Date Input Placeholder Visibility Fix */
 input[type="date"] {
   min-height: 1.5rem;
 }

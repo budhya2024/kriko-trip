@@ -2,6 +2,7 @@ import React from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { getFeaturedDestinations } from "@/lib/api/server/destinations";
+import { destinationHref, formatTourCount } from "@/lib/navigation";
 
 const DEFAULT_DESTINATION_IMAGE =
   "https://images.unsplash.com/photo-1544644181-1484b3fdfc62?auto=format&fit=crop&w=600&q=80";
@@ -33,7 +34,7 @@ export default async function FeaturedDestinations() {
           {destinations.map((item) => (
             <Link
               key={item.id}
-              href={`/tour-packages?destination=${encodeURIComponent(item.slug)}`}
+              href={destinationHref(item.slug)}
               className="group flex flex-col items-center text-center cursor-pointer"
             >
               <div className="w-full max-w-[140px] xs:max-w-[160px] sm:max-w-[190px] aspect-square rounded-full overflow-hidden relative shadow-sm transition-all duration-300 image-shine">
@@ -49,11 +50,9 @@ export default async function FeaturedDestinations() {
               <h3 className="text-sm sm:text-base lg:text-lg font-semibold text-gray-950 mt-2.5 sm:mt-3 transition-colors duration-200 group-hover:text-[#1877F2] leading-tight">
                 {item.name}
               </h3>
-              {item.activitiesLabel && (
-                <p className="text-[11px] sm:text-xs font-medium text-gray-500 mt-1">
-                  {item.activitiesLabel}
-                </p>
-              )}
+              <p className="text-[11px] sm:text-xs font-medium text-gray-500 mt-1">
+                {formatTourCount(item.packageCount)}
+              </p>
             </Link>
           ))}
         </div>

@@ -14,122 +14,6 @@ import {
   Menu,
 } from "lucide-react";
 
-// ─── Navigation & Mega Menu Data (Indian Destinations) ─────────────────────
-const destinationColumns = [
-  {
-    continent: "North India",
-    countries: [
-      { name: "Kashmir Valley", code: "in" },
-      { name: "Leh Ladakh", code: "in" },
-      { name: "Manali & Kullu", code: "in" },
-      { name: "Shimla Hills", code: "in" },
-      { name: "Rishikesh & Haridwar", code: "in" },
-      { name: "Amritsar Heritage", code: "in" },
-    ],
-  },
-  {
-    continent: "South India",
-    countries: [
-      { name: "Kerala Backwaters", code: "in" },
-      { name: "Munnar Tea Hills", code: "in" },
-      { name: "Ooty & Nilgiris", code: "in" },
-      { name: "Coorg Coffee Hills", code: "in" },
-      { name: "Hampi Ruins", code: "in" },
-      { name: "Rameshwaram", code: "in" },
-    ],
-  },
-  {
-    continent: "East & Northeast",
-    countries: [
-      { name: "Sundarban Mangroves", code: "in" },
-      { name: "Darjeeling Queen", code: "in" },
-      { name: "Gangtok & Sikkim", code: "in" },
-      { name: "Shillong, Meghalaya", code: "in" },
-      { name: "Kaziranga Safari", code: "in" },
-      { name: "Puri, Odisha", code: "in" },
-    ],
-  },
-  {
-    continent: "West India",
-    countries: [
-      { name: "North & South Goa", code: "in" },
-      { name: "Jaipur Pink City", code: "in" },
-      { name: "Udaipur Lake Palace", code: "in" },
-      { name: "Jaisalmer Desert", code: "in" },
-      { name: "Rann of Kutch", code: "in" },
-      { name: "Mahabaleshwar", code: "in" },
-    ],
-  },
-  {
-    continent: "Central & Heritage",
-    countries: [
-      { name: "Varanasi Ghats", code: "in" },
-      { name: "Agra & Taj Mahal", code: "in" },
-      { name: "Khajuraho Temples", code: "in" },
-      { name: "Bandhavgarh Tiger", code: "in" },
-      { name: "Kanha National Park", code: "in" },
-    ],
-  },
-  {
-    continent: "Islands & Coastal",
-    countries: [
-      { name: "Andaman & Nicobar", code: "in" },
-      { name: "Havelock Island", code: "in" },
-      { name: "Neil Island", code: "in" },
-      { name: "Lakshadweep Islands", code: "in" },
-      { name: "Gokarna Coastal", code: "in" },
-    ],
-  },
-];
-
-function getDestinationUrl(name: string): string {
-  const lower = name.toLowerCase();
-  if (lower.includes("andaman")) return "/tour-packages?destination=Andaman";
-  if (lower.includes("kashmir")) return "/tour-packages?destination=Kashmir";
-  if (lower.includes("ladakh") || lower.includes("leh"))
-    return "/tour-packages?destination=Ladakh";
-  if (
-    lower.includes("kerala") ||
-    lower.includes("munnar") ||
-    lower.includes("alleppey") ||
-    lower.includes("ooty") ||
-    lower.includes("coorg")
-  )
-    return "/tour-packages?destination=Kerala";
-  if (
-    lower.includes("rajasthan") ||
-    lower.includes("jaipur") ||
-    lower.includes("jodhpur") ||
-    lower.includes("udaipur") ||
-    lower.includes("jaisalmer") ||
-    lower.includes("hampi") ||
-    lower.includes("khajuraho") ||
-    lower.includes("varanasi")
-  )
-    return "/tour-packages?destination=Rajasthan";
-  if (lower.includes("goa") || lower.includes("gokarna"))
-    return "/tour-packages?destination=Goa";
-  if (
-    lower.includes("himachal") ||
-    lower.includes("manali") ||
-    lower.includes("shimla") ||
-    lower.includes("kullu") ||
-    lower.includes("rishikesh")
-  )
-    return "/tour-packages?destination=Himachal";
-  if (lower.includes("sundarban")) return "/tour-packages?destination=Sundarban";
-  return `/tour-packages?destination=${encodeURIComponent(name.split(" ")[0])}`;
-}
-
-const travelPackageSubItems = [
-  "Honeymoon Special",
-  "Family Vacation",
-  "Adventure Trekking",
-  "Luxury Cruise",
-  "Wildlife Safari",
-  "Weekend Getaway",
-];
-
 const navItems = [
   {
     name: "Home",
@@ -148,7 +32,6 @@ const navItems = [
     href: "/tour-packages",
     hasDropdown: true,
     isMegaMenu: false,
-    subItems: travelPackageSubItems,
   },
   {
     name: "Gallery",
@@ -177,6 +60,8 @@ import SearchModal from "./SearchModal";
 import UserProfileDrawer from "./UserProfileDrawer";
 import { useAuth } from "./AuthContext";
 import { useSiteSettings, DEFAULT_SITE_SETTINGS } from "./SettingsContext";
+import { useSiteNavigation } from "./SiteNavigationContext";
+import { destinationHref, featuredFirst, themeHref } from "@/lib/navigation";
 import type { SiteSettings } from "@/lib/api/contracts";
 
 export interface HeaderProps {
@@ -202,13 +87,16 @@ export default function Header({ settings }: HeaderProps = {}) {
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [authModalMode, setAuthModalMode] = useState<"login" | "register">("login");
 
-  // Mobile Accordion state
   const [openMobileSection, setOpenMobileSection] = useState<string | null>("Destinations");
-  const [openMobileContinent, setOpenMobileContinent] = useState<string | null>("Africa");
+  const { destinations, themes } = useSiteNavigation();
+  const menuDestinations = featuredFirst(destinations);
+  const themeLinks = [
+    { label: "All Packages", href: "/tour-packages" },
+    ...themes.map((theme) => ({ label: theme.name, href: themeHref(theme.slug) })),
+  ];
 
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Shortcut Ctrl/Cmd + K for Search
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key === "k") {
@@ -221,7 +109,6 @@ export default function Header({ settings }: HeaderProps = {}) {
   }, []);
   const supportDropdownRef = useRef<HTMLDivElement | null>(null);
 
-  // Close support dropdown when clicking outside
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       if (
@@ -237,7 +124,6 @@ export default function Header({ settings }: HeaderProps = {}) {
     };
   }, []);
 
-  // Lock body scroll when mobile drawer is open
   useEffect(() => {
     if (isMobileDrawerOpen) {
       document.body.style.overflow = "hidden";
@@ -262,11 +148,9 @@ export default function Header({ settings }: HeaderProps = {}) {
 
   return (
     <header className="w-full bg-white relative z-50 shadow-[0_2px_15px_-3px_rgba(0,0,0,0.07)]">
-      {/* ─── Top Header Bar ──────────────────────────────────────────────── */}
       <div className="container">
         <div className="flex items-center justify-between h-20 gap-3">
 
-          {/* Logo (Desktop & Mobile) */}
           <Link href="/" className="flex items-center shrink-0">
             <Image
               src={brandLogo}
@@ -276,7 +160,6 @@ export default function Header({ settings }: HeaderProps = {}) {
             />
           </Link>
 
-          {/* Desktop Search Bar (Center) */}
           <div className="hidden lg:flex flex-1 max-w-xl mx-4 lg:mx-8">
             <button
               type="button"
@@ -293,9 +176,7 @@ export default function Header({ settings }: HeaderProps = {}) {
             </button>
           </div>
 
-          {/* Desktop Right Utilities (Need Help?, Login / Profile Avatar) */}
           <div className="hidden lg:flex items-center gap-5 shrink-0">
-            {/* Need Help? link */}
             <Link
               href="/contact-us"
               className="text-sm font-semibold text-[#0284c7] hover:text-[#0369a1] transition-colors"
@@ -303,10 +184,8 @@ export default function Header({ settings }: HeaderProps = {}) {
               Need Help?
             </Link>
 
-            {/* Vertical Divider */}
             <div className="h-4 w-px bg-gray-200" />
 
-            {/* Desktop: When logged in vs logged out */}
             {isLoggedIn && user ? (
               <button
                 type="button"
@@ -344,9 +223,7 @@ export default function Header({ settings }: HeaderProps = {}) {
             )}
           </div>
 
-          {/* ─── Mobile Top Header Elements ─────────────────────────────────── */}
           <div className="flex lg:hidden items-center gap-2 sm:gap-2.5">
-            {/* Mobile Login / User Profile Button */}
             {isLoggedIn && user ? (
               <button
                 type="button"
@@ -382,7 +259,6 @@ export default function Header({ settings }: HeaderProps = {}) {
               </button>
             )}
 
-            {/* Mobile Circular Search Button */}
             <button
               type="button"
               onClick={() => setIsSearchModalOpen(true)}
@@ -392,7 +268,6 @@ export default function Header({ settings }: HeaderProps = {}) {
               <Search className="w-4 h-4 stroke-[2]" />
             </button>
 
-            {/* Mobile 3-bar Hamburger Menu Button */}
             <button
               type="button"
               onClick={() => setIsMobileDrawerOpen(true)}
@@ -406,12 +281,10 @@ export default function Header({ settings }: HeaderProps = {}) {
         </div>
       </div>
 
-      {/* ─── Desktop Lower Navigation Bar ─────────────────────────────────── */}
       <div className="hidden lg:block border-t border-gray-100/90 relative">
         <div className="container">
           <div className="flex items-center justify-between h-14">
 
-            {/* Nav Menu Links */}
             <nav className="flex items-center gap-7">
               {navItems.map((item) => (
                 <div
@@ -436,8 +309,7 @@ export default function Header({ settings }: HeaderProps = {}) {
                     )}
                   </Link>
 
-                  {/* Standard Dropdown for Travel Package */}
-                  {item.hasDropdown && !item.isMegaMenu && item.subItems && (
+                  {item.hasDropdown && !item.isMegaMenu && (
                     <div
                       onMouseEnter={() => handleMouseEnter(item.name)}
                       onMouseLeave={handleMouseLeave}
@@ -446,14 +318,15 @@ export default function Header({ settings }: HeaderProps = {}) {
                         : "opacity-0 invisible -translate-y-2 pointer-events-none"
                         }`}
                     >
-                      <div className="w-52 bg-white rounded-xl shadow-xl border border-gray-100 py-2 overflow-hidden">
-                        {item.subItems.map((subItem) => (
+                      <div className="w-[min(30rem,calc(100vw-2rem))] max-h-[70vh] overflow-y-auto bg-white rounded-xl shadow-xl border border-gray-100 p-2 grid grid-cols-2 gap-x-1">
+                        {themeLinks.map((link) => (
                           <Link
-                            key={subItem}
-                            href="/tour-packages"
-                            className="block px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors"
+                            key={link.href}
+                            href={link.href}
+                            title={link.label}
+                            className="block truncate rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors"
                           >
-                            {subItem}
+                            {link.label}
                           </Link>
                         ))}
                       </div>
@@ -463,15 +336,12 @@ export default function Header({ settings }: HeaderProps = {}) {
               ))}
             </nav>
 
-            {/* Right Support Widget & Dropdown */}
             <div ref={supportDropdownRef} className="relative ml-auto lg:ml-0">
-              {/* WhatsApp bar / toggle */}
               <button
                 type="button"
                 onClick={() => setIsSupportDropdownOpen(!isSupportDropdownOpen)}
                 className="flex items-center gap-3 px-1 py-1.5 cursor-pointer bg-transparent hover:bg-transparent text-left outline-none border-0"
               >
-                {/* WhatsApp Green Icon inside white circle */}
                 <div className="w-9 h-9 rounded-full bg-white shadow-xs border border-gray-100 flex items-center justify-center shrink-0">
                   <svg
                     viewBox="0 0 24 24"
@@ -573,7 +443,6 @@ export default function Header({ settings }: HeaderProps = {}) {
           </div>
         </div>
 
-        {/* ─── Desktop Destinations Mega Menu ──────────────────────────────── */}
         <div
           onMouseEnter={() => handleMouseEnter("Destinations")}
           onMouseLeave={handleMouseLeave}
@@ -584,51 +453,40 @@ export default function Header({ settings }: HeaderProps = {}) {
         >
           <div className="container relative py-10 px-6 sm:px-8">
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-x-8 gap-y-8">
-              {destinationColumns.map((col) => (
-                <div key={col.continent} className="flex flex-col">
-                  {/* Continent Header */}
-                  <h3 className="text-[17px] font-bold text-gray-950 mb-5 tracking-tight border-b border-gray-100 pb-2">
-                    {col.continent}
-                  </h3>
-
-                  {/* Countries List */}
-                  <ul className="flex flex-col space-y-3.5">
-                    {col.countries.map((country) => (
-                      <li key={country.name}>
-                        <Link
-                          href={getDestinationUrl(country.name)}
-                          className="flex items-center text-sm font-normal text-gray-700 hover:text-[#0284c7] transition-all group py-0.5"
-                        >
-                          {/* Country Name */}
-                          <span className="group-hover:translate-x-1 transition-transform duration-150">
-                            {country.name}
-                          </span>
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+              {menuDestinations.map((destination) => (
+                <Link
+                  key={destination.slug}
+                  href={destinationHref(destination.slug)}
+                  className="flex flex-col text-sm font-normal text-gray-700 hover:text-[#0284c7] transition-all group py-0.5"
+                >
+                  <span className="font-semibold text-gray-950 group-hover:text-[#0284c7] group-hover:translate-x-1 transition-transform duration-150">
+                    {destination.name}
+                  </span>
+                  <span className="text-xs text-gray-500">{destination.region}</span>
+                </Link>
               ))}
+              <Link
+                href="/tour-packages"
+                className="flex items-center text-sm font-semibold text-[#0284c7] hover:underline py-0.5"
+              >
+                View all packages
+              </Link>
             </div>
           </div>
         </div>
 
       </div>
 
-      {/* ─── Mobile Sidebar Navigation Drawer (Built into Header) ─────────── */}
-      {/* Backdrop */}
       <div
         onClick={() => setIsMobileDrawerOpen(false)}
         className={`lg:hidden fixed inset-0 bg-black/50 backdrop-blur-xs z-50 transition-opacity duration-300 ${isMobileDrawerOpen ? "opacity-100 visible" : "opacity-0 invisible pointer-events-none"
           }`}
       />
 
-      {/* Drawer Aside */}
       <aside
         className={`lg:hidden fixed top-0 left-0 bottom-0 w-[300px] sm:w-[330px] max-w-[85vw] bg-white z-50 shadow-2xl flex flex-col justify-between transition-transform duration-300 ease-in-out ${isMobileDrawerOpen ? "translate-x-0" : "-translate-x-full"
           }`}
       >
-        {/* Drawer Header */}
         <div className="p-5 pb-3 flex items-center justify-between border-b border-gray-100">
           <Link href="/" onClick={() => setIsMobileDrawerOpen(false)} className="flex items-center">
             <Image
@@ -639,7 +497,6 @@ export default function Header({ settings }: HeaderProps = {}) {
             />
           </Link>
 
-          {/* Close Button */}
           <button
             type="button"
             onClick={() => setIsMobileDrawerOpen(false)}
@@ -650,9 +507,7 @@ export default function Header({ settings }: HeaderProps = {}) {
           </button>
         </div>
 
-        {/* Drawer Nav Links List */}
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-1">
-          {/* Home */}
           <div className="py-2.5 border-b border-gray-50">
             <Link
               href="/"
@@ -663,7 +518,6 @@ export default function Header({ settings }: HeaderProps = {}) {
             </Link>
           </div>
 
-          {/* Destinations */}
           <div className="py-2.5 border-b border-gray-50">
             <button
               type="button"
@@ -683,52 +537,23 @@ export default function Header({ settings }: HeaderProps = {}) {
               )}
             </button>
 
-            {/* Nested Continents & Countries */}
             {openMobileSection === "Destinations" && (
               <div className="mt-3 pl-2 space-y-2 animate-in fade-in duration-200">
-                {destinationColumns.map((col) => {
-                  const isExpanded = openMobileContinent === col.continent;
-                  return (
-                    <div key={col.continent} className="pt-1">
-                      {/* Continent Row */}
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setOpenMobileContinent(isExpanded ? null : col.continent)
-                        }
-                        className="w-full flex items-center justify-between text-[15px] font-bold text-gray-900 py-1.5 text-left"
-                      >
-                        <span>{col.continent}</span>
-                        {isExpanded ? (
-                          <Minus className="w-3.5 h-3.5 text-gray-800 stroke-[2.5]" />
-                        ) : (
-                          <Plus className="w-3.5 h-3.5 text-gray-800 stroke-[2.5]" />
-                        )}
-                      </button>
-
-                      {/* Countries List */}
-                      {isExpanded && (
-                        <div className="mt-2 pl-2 space-y-0 border-l border-gray-100">
-                          {col.countries.map((country) => (
-                            <Link
-                              key={country.name}
-                              href={getDestinationUrl(country.name)}
-                              onClick={() => setIsMobileDrawerOpen(false)}
-                              className="flex items-center py-2 border-b border-gray-100 text-sm font-normal text-gray-700 hover:text-blue-600 transition-colors"
-                            >
-                              <span>{country.name}</span>
-                            </Link>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
+                {menuDestinations.map((destination) => (
+                  <Link
+                    key={destination.slug}
+                    href={destinationHref(destination.slug)}
+                    onClick={() => setIsMobileDrawerOpen(false)}
+                    className="flex items-center justify-between py-2 border-b border-gray-100 text-sm font-normal text-gray-700 hover:text-blue-600 transition-colors"
+                  >
+                    <span>{destination.name}</span>
+                    <span className="text-xs text-gray-400">{destination.region}</span>
+                  </Link>
+                ))}
               </div>
             )}
           </div>
 
-          {/* Travel Package */}
           <div className="py-2.5 border-b border-gray-50">
             <button
               type="button"
@@ -749,14 +574,14 @@ export default function Header({ settings }: HeaderProps = {}) {
             </button>
             {openMobileSection === "Travel Package" && (
               <div className="mt-2 pl-3 space-y-2 pt-1">
-                {travelPackageSubItems.map((pkg) => (
+                {themeLinks.map((link) => (
                   <Link
-                    key={pkg}
-                    href="#"
+                    key={link.href}
+                    href={link.href}
                     onClick={() => setIsMobileDrawerOpen(false)}
                     className="block text-sm font-medium text-gray-600 hover:text-blue-600 py-1"
                   >
-                    {pkg}
+                    {link.label}
                   </Link>
                 ))}
               </div>
@@ -765,7 +590,6 @@ export default function Header({ settings }: HeaderProps = {}) {
 
 
 
-          {/* Gallery */}
           <div className="py-2.5 border-b border-gray-50">
             <Link
               href="/gallery"
@@ -776,7 +600,6 @@ export default function Header({ settings }: HeaderProps = {}) {
             </Link>
           </div>
 
-          {/* Blogs */}
           <div className="py-2.5 border-b border-gray-50">
             <Link
               href="/blogs"
@@ -787,7 +610,6 @@ export default function Header({ settings }: HeaderProps = {}) {
             </Link>
           </div>
 
-          {/* About Us */}
           <div className="py-2.5 border-b border-gray-50">
             <Link
               href="/about-us"
@@ -798,7 +620,6 @@ export default function Header({ settings }: HeaderProps = {}) {
             </Link>
           </div>
 
-          {/* Contact */}
           <div className="py-2.5 border-b border-gray-50">
             <Link
               href="/contact-us"
@@ -810,9 +631,7 @@ export default function Header({ settings }: HeaderProps = {}) {
           </div>
         </div>
 
-        {/* Drawer Footer: WhatsApp + Support Options */}
         <div className="p-5 pt-3 border-t border-gray-100 bg-white">
-          {/* WhatsApp Card Toggle */}
           <button
             type="button"
             onClick={() => setIsMobileSupportOpen(!isMobileSupportOpen)}
@@ -843,10 +662,8 @@ export default function Header({ settings }: HeaderProps = {}) {
             </svg>
           </button>
 
-          {/* Expanded Dropdown Options with Smooth Animation */}
           {isMobileSupportOpen && (
             <div className="mt-2 bg-white rounded-lg border border-gray-100 p-2.5 space-y-1.5 shadow-sm animate-in fade-in duration-200">
-              {/* WhatsApp direct chat */}
               <a
                 href={whatsappHref}
                 target="_blank"
@@ -932,20 +749,17 @@ export default function Header({ settings }: HeaderProps = {}) {
         </div>
       </aside>
 
-      {/* Global Login / Register Popup Modal */}
       <AuthModal
         isOpen={isAuthModalOpen}
         onClose={() => setIsAuthModalOpen(false)}
         defaultMode={authModalMode}
       />
 
-      {/* Global Search Modal Component */}
       <SearchModal
         isOpen={isSearchModalOpen}
         onClose={() => setIsSearchModalOpen(false)}
       />
 
-      {/* Right Slide-Over Profile Drawer */}
       <UserProfileDrawer />
     </header>
   );

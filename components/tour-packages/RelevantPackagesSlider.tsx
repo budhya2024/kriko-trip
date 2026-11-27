@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Swiper, SwiperSlide } from "swiper/react";
@@ -8,6 +8,7 @@ import { Autoplay } from "swiper/modules";
 import { MapPin, ArrowUpRight, ChevronLeft, ChevronRight, Tag } from "lucide-react";
 import type { TourPackage } from "./types";
 import { getPricingDisplay } from "@/lib/pricing-display";
+import { useIsClient } from "@/lib/use-is-client";
 import { toPaise } from "@/lib/format";
 
 import "swiper/css";
@@ -23,11 +24,7 @@ export default function RelevantPackagesSlider({
   title = "Relevant Package",
   subtitle = "A curated list of inspiration the most tour & travel based on different destinations.",
 }: RelevantPackagesSliderProps) {
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = useIsClient();
 
   if (!packages || packages.length === 0) return null;
 

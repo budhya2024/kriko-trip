@@ -12,50 +12,24 @@ import Image from "next/image";
 import footerBg from "@/public/assets/images/footer-bg-1-2-2.webp";
 import { Phone, Mail } from "lucide-react";
 import { useSiteSettings, DEFAULT_SITE_SETTINGS } from "./SettingsContext";
+import { useSiteNavigation } from "./SiteNavigationContext";
+import { destinationHref, featuredFirst, themeHref } from "@/lib/navigation";
 import type { SiteSettings } from "@/lib/api/contracts";
 
 export interface FooterProps {
   settings?: SiteSettings;
 }
 
-const topDestinations = [
-  "Andaman & Nicobar Tour",
-  "Kashmir & Gulmarg Tour",
-  "Kerala Backwaters Tour",
-  "Goa Beach Holiday Tour",
-  "Royal Rajasthan Tour",
-  "Himachal & Manali Tour",
-  "Leh Ladakh Adventure Tour",
-  "Sundarban Mangrove Tour",
-  "Varanasi Heritage Tour",
-  "Darjeeling & Sikkim Tour",
-  "Ooty & Nilgiris Tour",
-];
-
-const popularSearches = [
-  "Adventure Trekking",
-  "Himalayan Hiking",
-  "Holiday Packages",
-  "Flights And Hotels",
-  "Honeymoon Trip",
-  "Andaman Vacation Package",
-  "Thar Desert Safari",
-  "Last-Minute Deals",
-  "Summer Vacation",
-  "Sundarban Wildlife Safari",
-  "Kashmir Luxury Tours",
-];
+const FOOTER_LINK_LIMIT = 11;
 
 const resources = [
-  "About KrikoTrip",
-  "Travel Gallery",
-  "Health & Safety Measure",
-  "Visa Processing",
-  "Customize Tour",
-  "Travel Inspirations",
-  "Traveler Reviews",
-  "Terms & Condition",
-  "Sitemap",
+  { label: "About KrikoTrip", href: "/about-us" },
+  { label: "Travel Gallery", href: "/gallery" },
+  { label: "Customize Tour", href: "/contact-us" },
+  { label: "Travel Inspirations", href: "/blogs" },
+  { label: "All Tour Packages", href: "/tour-packages" },
+  { label: "Terms & Condition", href: "/terms-of-service" },
+  { label: "Sitemap", href: "/sitemap.xml" },
 ];
 
 export default function Footer({ settings }: FooterProps = {}) {
@@ -68,10 +42,12 @@ export default function Footer({ settings }: FooterProps = {}) {
   const telHref = "tel:" + supportPhone.replace(/\s+/g, "");
   const mailHref = "mailto:" + supportEmail;
   const socials = currentSettings.socialLinks ?? {};
+  const { destinations, themes } = useSiteNavigation();
+  const topDestinations = featuredFirst(destinations).slice(0, FOOTER_LINK_LIMIT);
+  const popularThemes = themes.slice(0, FOOTER_LINK_LIMIT);
 
   return (
     <footer className="w-full bg-[#073571] text-white relative overflow-hidden pt-8 md:pt-16 pb-6 md:pb-12">
-      {/* Decorative Background Pattern */}
       <div className="absolute inset-0 pointer-events-none z-0">
         <Image
           src={footerBg}
@@ -87,9 +63,7 @@ export default function Footer({ settings }: FooterProps = {}) {
       <div className="container relative z-10">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-8">
 
-          {/* ─── Column 1: Brand Logo, Address, Socials & App ─── */}
           <div className="sm:col-span-2 lg:col-span-4 flex flex-col items-start pr-0 lg:pr-6">
-            {/* Brand Logo */}
             <Link href="/" className="flex items-center gap-3 mb-6">
               <Image
                 src="/assets/images/brand-logo.png"
@@ -143,78 +117,65 @@ export default function Footer({ settings }: FooterProps = {}) {
 
           </div>
 
-          {/* ─── Column 2: Top Destination ─── */}
           <div className="lg:col-span-3 text-left">
             <h3 className="text-white font-bold text-[17px] sm:text-[18px] mb-4 sm:mb-5 tracking-tight">
               Top Destination
             </h3>
             <ul className="space-y-2.5 sm:space-y-3">
-              {topDestinations.map((item) => (
-                <li key={item}>
+              {topDestinations.map((destination) => (
+                <li key={destination.slug}>
                   <Link
-                    href={`#${item.toLowerCase().replace(/[\s(),]+/g, "-")}`}
+                    href={destinationHref(destination.slug)}
                     className="text-xs sm:text-sm font-medium text-white/80 hover:text-white transition-colors duration-150 inline-block"
                   >
-                    {item}
+                    {destination.name}
                   </Link>
                 </li>
               ))}
             </ul>
           </div>
 
-          {/* ─── Column 3: Popular Search ─── */}
           <div className="lg:col-span-3 text-left">
             <h3 className="text-white font-bold text-[17px] sm:text-[18px] mb-4 sm:mb-5 tracking-tight">
               Popular Search
             </h3>
             <ul className="space-y-2.5 sm:space-y-3">
-              {popularSearches.map((item) => (
-                <li key={item}>
+              {popularThemes.map((theme) => (
+                <li key={theme.slug}>
                   <Link
-                    href={`#${item.toLowerCase().replace(/[\s&]+/g, "-")}`}
+                    href={themeHref(theme.slug)}
                     className="text-xs sm:text-sm font-medium text-white/80 hover:text-white transition-colors duration-150 inline-block"
                   >
-                    {item}
+                    {theme.name} Packages
                   </Link>
                 </li>
               ))}
             </ul>
           </div>
 
-          {/* ─── Column 4: Resources ─── */}
           <div className="lg:col-span-2 text-left">
             <h3 className="text-white font-bold text-[17px] sm:text-[18px] mb-4 sm:mb-5 tracking-tight">
               Resources
             </h3>
             <ul className="space-y-2.5 sm:space-y-3">
-              {resources.map((item) => {
-                const getHref = () => {
-                  if (item === "Travel Inspirations") return "/blogs";
-                  if (item === "Travel Gallery") return "/gallery";
-                  if (item === "About KrikoTrip") return "/about-us";
-                  if (item === "Terms & Condition") return "/terms-of-service";
-                  return `#${item.toLowerCase().replace(/[\s&]+/g, "-")}`;
-                };
-                return (
-                  <li key={item}>
-                    <Link
-                      href={getHref()}
-                      className="text-xs sm:text-sm font-medium text-white/80 hover:text-white transition-colors duration-150 inline-block"
-                    >
-                      {item}
-                    </Link>
-                  </li>
-                );
-              })}
+              {resources.map((resource) => (
+                <li key={resource.href}>
+                  <Link
+                    href={resource.href}
+                    className="text-xs sm:text-sm font-medium text-white/80 hover:text-white transition-colors duration-150 inline-block"
+                  >
+                    {resource.label}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
 
         </div>
 
-        {/* ─── Bottom Copyright Bar ─── */}
         <div className="mt-10 sm:mt-14 pt-6 sm:pt-8 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-medium text-white/75 text-center sm:text-left">
           <p>
-            © 2026 KrikoTrip Travel Agency. All rights reserved.
+            © 2026 {agencyName}. All rights reserved.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6">
             <Link href="/privacy-policy" className="hover:text-white transition-colors">
@@ -223,8 +184,8 @@ export default function Footer({ settings }: FooterProps = {}) {
             <Link href="/terms-of-service" className="hover:text-white transition-colors">
               Terms of Service
             </Link>
-            <Link href="#cookies" className="hover:text-white transition-colors">
-              Cookie Settings
+            <Link href="/privacy-policy" className="hover:text-white transition-colors">
+              Cookie Policy
             </Link>
           </div>
         </div>

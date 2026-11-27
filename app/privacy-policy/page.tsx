@@ -210,7 +210,6 @@ export default function PrivacyPolicyPage() {
       <Header />
 
       <main className="flex-1">
-        {/* Page Banner Header */}
         <PageHeader
           title="Privacy Policy"
           subtitle="Your privacy is essential to us. Learn how we collect, protect, and handle your travel booking information."
@@ -218,17 +217,14 @@ export default function PrivacyPolicyPage() {
           breadcrumb="Privacy Policy"
         />
 
-        {/* Content Section */}
         <div className="container py-10 sm:py-16">
           <article className=" bg-white p-6 sm:p-10 border border-gray-200/80 shadow-2xs space-y-10">
-            {/* Header Meta */}
             <div className="pb-6 border-b border-gray-100 flex flex-wrap items-center justify-between gap-3 text-xs text-gray-500">
               <span className="font-medium">
                 Last Updated: {lastUpdated}
               </span>
             </div>
 
-            {/* Document Sections */}
             {sections.map((section) => (
               <section
                 key={section.id}
@@ -245,7 +241,6 @@ export default function PrivacyPolicyPage() {
               </section>
             ))}
 
-            {/* Related Document Links */}
             <div className="pt-8 mt-8 border-t border-gray-100 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
               <span className="text-gray-500">
                 Looking for terms of booking and cancellation rules?

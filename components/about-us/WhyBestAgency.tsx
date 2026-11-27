@@ -9,7 +9,6 @@ export default function WhyBestAgency() {
       <div className="container">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
 
-          {/* ─── Left Column: Content & Founder Bio ─── */}
           <div className="lg:col-span-6 flex flex-col items-start text-left">
             <h2 className="section-title">
               Why We&apos;re Best Agency
@@ -39,7 +38,6 @@ export default function WhyBestAgency() {
 
           </div>
 
-          {/* ─── Right Column: Visual Photo Collage ─── */}
           <div className="lg:col-span-6 flex items-center justify-center lg:justify-end">
             <div className="relative w-full max-w-lg lg:max-w-none group">
               <Image

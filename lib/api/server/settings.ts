@@ -9,7 +9,7 @@ export async function getSettings(): Promise<SiteSettings> {
   cacheTag('settings')
 
   try {
-    const data = await apiGet<SiteSettings>('/api/v1/site/settings')
+    const data = await apiGet<SiteSettings>('/site/settings')
     if (data) {
       return data
     }

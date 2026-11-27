@@ -15,7 +15,6 @@ const features: FeatureCard[] = [
     bgColor: "bg-[#E5F4A3]",
     title: "Expertly Curated Tours.",
     icon: (
-      // Suitcase with Orbiting Airplane SVG
       <svg
         xmlns="http://www.w3.org/2000/svg"
         viewBox="0 0 50 50"
@@ -34,7 +33,6 @@ const features: FeatureCard[] = [
     bgColor: "bg-[#F1F3F5]",
     title: "Affordable & Flexible Packages.",
     icon: (
-      // Price Tag with Star SVG
       <svg
         xmlns="http://www.w3.org/2000/svg"
         viewBox="0 0 50 50"
@@ -51,7 +49,6 @@ const features: FeatureCard[] = [
     bgColor: "bg-[#ECEBFF]",
     title: "24/7 Customer Support.",
     icon: (
-      // Headset with Question Speech Bubble SVG
       <svg
         xmlns="http://www.w3.org/2000/svg"
         viewBox="0 0 50 50"
@@ -70,7 +67,6 @@ const features: FeatureCard[] = [
     bgColor: "bg-[#C4EBD4]",
     title: "Certified & Experienced Guides.",
     icon: (
-      // Award Medal Ribbon SVG
       <svg
         xmlns="http://www.w3.org/2000/svg"
         viewBox="0 0 50 50"
@@ -88,19 +84,16 @@ export default function WhyTravelWithUs() {
   return (
     <section className="w-full bg-white py-6 sm:py-8 md:py-12">
       <div className="container">
-        {/* 4 Feature Cards Grid Matching Exact Reference */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
           {features.map((item) => (
             <div
               key={item.id}
               className={`${item.bgColor} rounded-2xl sm:rounded-[22px] p-6 sm:p-7 min-h-[170px] sm:min-h-[190px] flex flex-col justify-between items-start transition-all duration-300 hover:-translate-y-1 hover:shadow-md cursor-pointer group`}
             >
-              {/* Icon */}
               <div className="shrink-0 transition-transform duration-300 group-hover:scale-105">
                 {item.icon}
               </div>
 
-              {/* Title */}
               <h3 className="text-lg sm:text-xl font-semibold text-gray-950 leading-snug tracking-tight mt-6 sm:mt-8 w-60">
                 {item.title}
               </h3>

@@ -57,7 +57,7 @@ export interface SubmitCallbackResult {
 }
 
 export async function validateCoupon(input: ValidateCouponInput): Promise<ValidateCouponResult> {
-  return apiSend<ValidateCouponResult>('/api/v1/coupons/validate', 'POST', input)
+  return apiSend<ValidateCouponResult>('/coupons/validate', 'POST', input)
 }
 
 export async function submitEnquiry(
@@ -68,7 +68,7 @@ export async function submitEnquiry(
   if (idempotencyKey) {
     headers['Idempotency-Key'] = idempotencyKey
   }
-  return apiSend<SubmitEnquiryResult>('/api/v1/enquiries', 'POST', input, {
+  return apiSend<SubmitEnquiryResult>('/enquiries', 'POST', input, {
     headers,
   })
 }
@@ -76,7 +76,7 @@ export async function submitEnquiry(
 export async function submitCallbackRequest(
   input: SubmitCallbackInput,
 ): Promise<SubmitCallbackResult> {
-  return apiSend<SubmitCallbackResult>('/api/v1/callback-requests', 'POST', input)
+  return apiSend<SubmitCallbackResult>('/callback-requests', 'POST', input)
 }
 
 export async function fetchMyBookings(
@@ -86,9 +86,9 @@ export async function fetchMyBookings(
   if (options.page) params.set('page', String(options.page))
   if (options.limit) params.set('limit', String(options.limit))
   const qs = params.toString()
-  return apiGet<TripHistoryItem[]>(`/api/v1/me/bookings${qs ? `?${qs}` : ''}`)
+  return apiGet<TripHistoryItem[]>(`/me/bookings${qs ? `?${qs}` : ''}`)
 }
 
 export async function fetchMyBookingDetail(reference: string): Promise<TripHistoryItem> {
-  return apiGet<TripHistoryItem>(`/api/v1/me/bookings/${reference}`)
+  return apiGet<TripHistoryItem>(`/me/bookings/${reference}`)
 }

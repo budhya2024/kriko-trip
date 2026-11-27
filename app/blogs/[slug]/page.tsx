@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { Suspense } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -16,6 +16,7 @@ import {
 } from 'lucide-react'
 import { FaFacebookF, FaWhatsapp, FaXTwitter } from 'react-icons/fa6'
 import { Footer, Header } from '@/components/shared'
+import PageLoading from '@/components/shared/PageLoading'
 import BlogViewTracker from '@/components/blogs/BlogViewTracker'
 import NewsletterForm from '@/components/blogs/NewsletterForm'
 import {
@@ -53,7 +54,7 @@ export async function generateMetadata({ params }: BlogDetailsPageProps) {
   }
 }
 
-export default async function BlogDetailsPage({ params }: BlogDetailsPageProps) {
+async function BlogDetailsContent({ params }: BlogDetailsPageProps) {
   const { slug } = await params
   const [blogRes, categories] = await Promise.all([
     getBlogBySlug(slug),
@@ -523,5 +524,13 @@ export default async function BlogDetailsPage({ params }: BlogDetailsPageProps) 
 
       <Footer />
     </div>
+  )
+}
+
+export default function BlogDetailsPage({ params }: BlogDetailsPageProps) {
+  return (
+    <Suspense fallback={<PageLoading />}>
+      <BlogDetailsContent params={params} />
+    </Suspense>
   )
 }

@@ -1,6 +1,7 @@
 import { cacheLife, cacheTag } from 'next/cache'
 import { apiGet } from '../http'
 import type { TravelTheme } from '../contracts'
+import { hasPublishedTours } from '@/lib/navigation'
 
 export async function getTravelThemes(): Promise<TravelTheme[]> {
   'use cache'
@@ -8,7 +9,8 @@ export async function getTravelThemes(): Promise<TravelTheme[]> {
   cacheTag('themes')
 
   try {
-    return await apiGet<TravelTheme[]>('/api/v1/themes')
+    const themes = await apiGet<TravelTheme[]>('/themes')
+    return themes.filter(hasPublishedTours)
   } catch {
     return []
   }

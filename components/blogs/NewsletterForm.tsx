@@ -2,7 +2,11 @@
 
 import React, { useState } from "react";
 import { CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
+import FieldError from "@/components/shared/FieldError";
 import { apiSend } from "@/lib/api/http";
+import { toUserMessage } from "@/lib/api/errors";
+import { newsletterFormSchema } from "@/lib/validation/forms";
+import { apiFieldErrors, validateForm } from "@/lib/validation/field-errors";
 
 interface NewsletterFormProps {
   source?: string;
@@ -14,17 +18,23 @@ export default function NewsletterForm({ source = "blog_sidebar" }: NewsletterFo
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [emailError, setEmailError] = useState<string | undefined>(undefined);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email.trim()) return;
-
-    setIsSubmitting(true);
     setErrorMessage(null);
+
+    const result = validateForm(newsletterFormSchema, { email });
+    if (!result.success) {
+      setEmailError(result.errors.email);
+      return;
+    }
+    setEmailError(undefined);
+    setIsSubmitting(true);
 
     try {
       await apiSend("/newsletter/subscriptions", "POST", {
-        email: email.trim(),
+        email: result.data.email,
         source,
         honeypot: honeypot || undefined,
       });
@@ -32,9 +42,8 @@ export default function NewsletterForm({ source = "blog_sidebar" }: NewsletterFo
       setEmail("");
       setHoneypot("");
     } catch (err: unknown) {
-      const msg =
-        err instanceof Error ? err.message : "Failed to subscribe. Please try again.";
-      setErrorMessage(msg);
+      setEmailError(apiFieldErrors(err, { email: "email" }).email);
+      setErrorMessage(toUserMessage(err));
     } finally {
       setIsSubmitting(false);
     }
@@ -55,7 +64,7 @@ export default function NewsletterForm({ source = "blog_sidebar" }: NewsletterFo
           <span>Thank you for subscribing to our travel newsletter!</span>
         </div>
       ) : (
-        <form onSubmit={handleSubmit} className="space-y-2.5">
+        <form onSubmit={handleSubmit} noValidate className="space-y-2.5">
           <div style={{ display: "none" }} aria-hidden="true">
             <input
               type="text"
@@ -74,13 +83,27 @@ export default function NewsletterForm({ source = "blog_sidebar" }: NewsletterFo
             </div>
           )}
 
+          <label htmlFor={`newsletter-email-${source}`} className="sr-only">
+            Email address
+          </label>
           <input
+            id={`newsletter-email-${source}`}
             type="email"
-            required
+            autoComplete="email"
             placeholder="Enter your email"
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="w-full px-3 py-3 rounded-md bg-[#083570] border border-white/20 text-white placeholder:text-blue-100 text-xs focus:outline-none focus:bg-[#0a4187] transition-colors font-normal"
+            onChange={(e) => {
+              setEmail(e.target.value);
+              if (emailError) setEmailError(undefined);
+            }}
+            aria-invalid={Boolean(emailError)}
+            aria-describedby={`newsletter-email-${source}-error`}
+            className={`w-full px-3 py-3 rounded-md bg-[#083570] border text-white placeholder:text-blue-100 text-xs focus:outline-none focus:bg-[#0a4187] transition-colors font-normal ${emailError ? "border-rose-400" : "border-white/20"}`}
+          />
+          <FieldError
+            id={`newsletter-email-${source}-error`}
+            message={emailError}
+            className="text-rose-300"
           />
 
           <button

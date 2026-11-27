@@ -6,7 +6,9 @@ import Link from "next/link";
 import { Quote } from "lucide-react";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Autoplay } from "swiper/modules";
+import PersonAvatar from "@/components/shared/PersonAvatar";
 import { fetchTestimonials, type TestimonialItem } from "@/lib/api/reviews";
+import { useIsClient } from "@/lib/use-is-client";
 
 import "swiper/css";
 
@@ -17,125 +19,11 @@ interface CardTestimonial {
   comment: string;
   name: string;
   role: string;
-  avatar: string;
+  avatar: string | null;
   packageTitle?: string;
   packageSlug?: string;
   width?: string;
 }
-
-const fallbackRow1: CardTestimonial[] = [
-  {
-    id: "fb-1",
-    rating: 5,
-    title: "Unforgettable Experience",
-    comment:
-      "The tour was well-organized, and we enjoyed every bit of it. Every transfer and hotel check-in was hassle-free. Overall, a great experience!",
-    name: "James Bonde",
-    role: "KrikoTrip Traveler",
-    avatar:
-      "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80",
-    width: "w-[320px] sm:w-[350px]",
-  },
-  {
-    id: "fb-2",
-    rating: 5,
-    title: "Flawless Coordination",
-    comment:
-      "The team was responsive, punctual, and very helpful throughout. We had zero stress and pure relaxation from start to finish!",
-    name: "Michael D Linda",
-    role: "KrikoTrip Traveler",
-    avatar:
-      "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80",
-    width: "w-[370px] sm:w-[410px]",
-  },
-  {
-    id: "fb-3",
-    rating: 5,
-    title: "Thoughtful Itinerary",
-    comment:
-      "We never felt rushed during sightseeing and still covered every highlight on our list. Highly recommend their custom packages!",
-    name: "Amber Lashley",
-    role: "KrikoTrip Traveler",
-    avatar:
-      "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=200&q=80",
-    width: "w-[330px] sm:w-[360px]",
-  },
-  {
-    id: "fb-4",
-    rating: 5,
-    title: "Memorable Vacation",
-    comment:
-      "Our vacation exceeded all expectations! The private driver was polite, hotels were top-notch, and customer support was always available.",
-    name: "Sophia Turner",
-    role: "KrikoTrip Traveler",
-    avatar:
-      "https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=200&q=80",
-    width: "w-[380px] sm:w-[420px]",
-  },
-];
-
-const fallbackRow2: CardTestimonial[] = [
-  {
-    id: "fb-5",
-    rating: 5,
-    title: "Unforgettable Journey",
-    comment:
-      "Booking with KrikoTrip was the best decision for our family! The local guides were exceptionally knowledgeable and friendly.",
-    name: "Lucas Walker",
-    role: "KrikoTrip Traveler",
-    avatar:
-      "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=80",
-    width: "w-[350px] sm:w-[380px]",
-  },
-  {
-    id: "fb-6",
-    rating: 5,
-    title: "Top-Tier Organization",
-    comment:
-      "Everything from transfer coordination to island activities went seamlessly. Exceptional service from beginning to end!",
-    name: "Emma Watson",
-    role: "KrikoTrip Traveler",
-    avatar:
-      "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?auto=format&fit=crop&w=200&q=80",
-    width: "w-[380px] sm:w-[415px]",
-  },
-  {
-    id: "fb-7",
-    rating: 5,
-    title: "Incredible Memories",
-    comment:
-      "The resort was gorgeous and all activities were pre-arranged. A truly smooth and delightful holiday for our entire group.",
-    name: "David Miller",
-    role: "KrikoTrip Traveler",
-    avatar:
-      "https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?auto=format&fit=crop&w=200&q=80",
-    width: "w-[330px] sm:w-[360px]",
-  },
-  {
-    id: "fb-8",
-    rating: 5,
-    title: "Flawless Service",
-    comment:
-      "We took the tour package and had a wonderful time. Great hotel recommendations and very professional local team.",
-    name: "Olivia Rodrigo",
-    role: "KrikoTrip Traveler",
-    avatar:
-      "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80",
-    width: "w-[360px] sm:w-[395px]",
-  },
-];
-
-const fallbackFeatured: CardTestimonial = {
-  id: "fb-0",
-  rating: 5,
-  title: "The Best Travel Agency We Have Ever Booked With!",
-  comment:
-    "From the moment we inquired to the day we returned home, everything was handled with absolute perfection. The private guides, luxury resort reservations, and custom itinerary exceeded all our expectations.",
-  name: "Alexander Wright",
-  role: "Verified KrikoTrip Traveler • Family Tour",
-  avatar:
-    "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=300&q=80",
-};
 
 function TestimonialCard({
   item,
@@ -182,14 +70,11 @@ function TestimonialCard({
       </div>
 
       <div className="flex items-center gap-3 mt-4 pt-3.5 border-t border-gray-100/90">
-        <div className="relative w-9.5 h-9.5 sm:w-10 sm:h-10 rounded-full overflow-hidden shrink-0 border border-gray-100">
-          <Image
-            src={item.avatar}
-            alt={item.name}
-            fill
-            className="object-cover"
-          />
-        </div>
+        <PersonAvatar
+          name={item.name}
+          src={item.avatar}
+          className="w-9.5 h-9.5 sm:w-10 sm:h-10 border border-gray-100"
+        />
         <div className="flex flex-col text-left min-w-0">
           <span className="text-[14px] font-semibold text-gray-900 leading-tight truncate">
             {item.name}
@@ -214,11 +99,10 @@ function TestimonialCard({
 }
 
 export default function TestimonialsSection() {
-  const [mounted, setMounted] = useState(false);
+  const mounted = useIsClient();
   const [liveTestimonials, setLiveTestimonials] = useState<CardTestimonial[]>([]);
 
   useEffect(() => {
-    setMounted(true);
     let isMounted = true;
     fetchTestimonials(20)
       .then((items) => {
@@ -232,11 +116,7 @@ export default function TestimonialsSection() {
           role: t.tripType
             ? `Verified Traveler • ${t.tripType.charAt(0).toUpperCase() + t.tripType.slice(1)} Tour`
             : "Verified KrikoTrip Traveler",
-          avatar:
-            t.authorAvatarUrl ||
-            (idx % 2 === 0
-              ? "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80"
-              : "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80"),
+          avatar: t.authorAvatarUrl ?? null,
           packageTitle: t.packageTitle,
           packageSlug: t.packageSlug,
           width: idx % 3 === 0 ? "w-[360px] sm:w-[400px]" : "w-[330px] sm:w-[360px]",
@@ -252,17 +132,14 @@ export default function TestimonialsSection() {
     };
   }, []);
 
-  const hasLive = liveTestimonials.length > 0;
-  const featured = hasLive ? liveTestimonials[0] : fallbackFeatured;
+  const [featured] = liveTestimonials;
+  if (!featured) {
+    return null;
+  }
 
-  const row1 = hasLive
-    ? liveTestimonials.filter((_, i) => i % 2 === 0)
-    : fallbackRow1;
-  const row2 = hasLive
-    ? liveTestimonials.filter((_, i) => i % 2 !== 0)
-    : fallbackRow2;
-
-  const mobileList = hasLive ? liveTestimonials : [fallbackFeatured, ...fallbackRow1, ...fallbackRow2];
+  const row1 = liveTestimonials.filter((_, i) => i % 2 === 0);
+  const row2 = liveTestimonials.filter((_, i) => i % 2 !== 0);
+  const mobileList = liveTestimonials;
 
   return (
     <section className="w-full bg-[#f6f9fd] py-8 md:py-16 relative overflow-hidden">
@@ -320,14 +197,11 @@ export default function TestimonialsSection() {
               </p>
 
               <div className="flex items-center gap-3.5 mt-5 pt-4 border-t border-gray-100">
-                <div className="relative w-11 h-11 sm:w-12 sm:h-12 rounded-full overflow-hidden shrink-0 ring-2 ring-[#1877F2]/20">
-                  <Image
-                    src={featured.avatar}
-                    alt={featured.name}
-                    fill
-                    className="object-cover"
-                  />
-                </div>
+                <PersonAvatar
+                  name={featured.name}
+                  src={featured.avatar}
+                  className="w-11 h-11 sm:w-12 sm:h-12 ring-2 ring-[#1877F2]/20"
+                />
                 <div className="flex flex-col text-left min-w-0">
                   <span className="text-[14.5px] sm:text-base font-semibold text-gray-900 leading-tight truncate">
                     {featured.name}

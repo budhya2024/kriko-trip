@@ -1,6 +1,6 @@
 import { Footer, Header, PageHeader } from '@/components/shared'
 import BlogListClient from '@/components/blogs/BlogListClient'
-import { getBlogCategories, getBlogs } from '@/lib/api/server/blogs'
+import { getAllBlogs, getBlogCategories } from '@/lib/api/server/blogs'
 
 export const metadata = {
   title: 'Travel Inspirations & Holiday Guides | KrikoTrip Blog',
@@ -9,8 +9,8 @@ export const metadata = {
 }
 
 export default async function BlogListPage() {
-  const [blogsResponse, categories] = await Promise.all([
-    getBlogs({ limit: 100 }),
+  const [posts, categories] = await Promise.all([
+    getAllBlogs(),
     getBlogCategories(),
   ])
 
@@ -27,7 +27,7 @@ export default async function BlogListPage() {
         />
 
         <BlogListClient
-          initialPosts={blogsResponse.items}
+          initialPosts={posts}
           categories={categories}
         />
       </main>

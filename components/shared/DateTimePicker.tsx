@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useEffectEvent } from "react";
+import { useIsClient } from "@/lib/use-is-client";
 import {
   Calendar,
   ChevronLeft,
@@ -9,11 +10,11 @@ import {
 } from "lucide-react";
 
 interface BankingDatePickerProps {
-  value: string; // YYYY-MM-DD
+  value: string;
   onChange: (dateStr: string) => void;
   placeholder?: string;
   label?: string;
-  minDate?: string; // YYYY-MM-DD
+  minDate?: string;
   className?: string;
   inline?: boolean;
   align?: "left" | "right";
@@ -35,8 +36,26 @@ const MONTH_NAMES = [
   "December",
 ];
 
-// Weekdays starting on Monday matching reference screenshot
 const WEEK_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+const FALLBACK_VIEW_MONTH = new Date(2026, 10, 1);
+
+function parseMonthStart(dateStr: string): Date | null {
+  const parts = dateStr.split("-");
+  if (parts.length !== 3) return null;
+  return new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, 1);
+}
+
+function startOfToday(): Date {
+  const now = new Date();
+  now.setHours(0, 0, 0, 0);
+  return now;
+}
+
+interface MonthNavigation {
+  forValue: string;
+  month: Date;
+}
 
 export default function BankingDatePicker({
   value,
@@ -49,7 +68,6 @@ export default function BankingDatePicker({
   onClose,
 }: BankingDatePickerProps) {
   const [isOpen, setIsOpen] = useState(inline);
-  const [tripType, setTripType] = useState<"Round trip" | "One way">("Round trip");
   const [returnDate, setReturnDate] = useState<string>("");
   const [isMonthPickerOpen, setIsMonthPickerOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -60,30 +78,23 @@ export default function BankingDatePicker({
     if (onClose) onClose();
   };
 
-  // Base view date (Single active month)
-  const [viewDate, setViewDate] = useState<Date>(() => {
-    if (value) {
-      const parts = value.split("-");
-      if (parts.length === 3) {
-        return new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, 1);
-      }
-    }
-    return new Date("2026-11-01T00:00:00");
-  });
+  const isClient = useIsClient();
+  const today = isClient ? startOfToday() : null;
+  const [monthNavigation, setMonthNavigation] = useState<MonthNavigation | null>(null);
 
-  const [today, setToday] = useState<Date | null>(null);
+  const defaultViewDate =
+    (value ? parseMonthStart(value) : null) ??
+    (today ? new Date(today.getFullYear(), today.getMonth(), 1) : FALLBACK_VIEW_MONTH);
 
-  // Initialize client date inside useEffect for Next.js SSR/prerender safety
-  useEffect(() => {
-    const now = new Date();
-    now.setHours(0, 0, 0, 0);
-    setToday(now);
-    if (!value) {
-      setViewDate(new Date(now.getFullYear(), now.getMonth(), 1));
-    }
-  }, [value]);
+  const viewDate =
+    monthNavigation && monthNavigation.forValue === value
+      ? monthNavigation.month
+      : defaultViewDate;
 
-  // Effective min date
+  const setViewDate = (month: Date) => {
+    setMonthNavigation({ forValue: value, month });
+  };
+
   const effectiveMinDate = minDate
     ? (() => {
       const parts = minDate.split("-");
@@ -91,22 +102,15 @@ export default function BankingDatePicker({
     })()
     : today;
 
-  // Sync viewDate if value changes externally
-  useEffect(() => {
-    if (value) {
-      const parts = value.split("-");
-      if (parts.length === 3) {
-        setViewDate(new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, 1));
-      }
+  const closeOnOutsideClick = useEffectEvent((event: MouseEvent | TouchEvent) => {
+    if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+      handleClose();
     }
-  }, [value]);
+  });
 
-  // Click outside listener
   useEffect(() => {
     function handleClickOutside(event: MouseEvent | TouchEvent) {
-      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
-        handleClose();
-      }
+      closeOnOutsideClick(event);
     }
     if (isOpen || inline) {
       document.addEventListener("mousedown", handleClickOutside);
@@ -118,7 +122,6 @@ export default function BankingDatePicker({
     };
   }, [isOpen, inline]);
 
-  // Selected date objects
   const selectedStartObj = value
     ? (() => {
       const parts = value.split("-");
@@ -143,7 +146,6 @@ export default function BankingDatePicker({
     })()
     : null;
 
-  // Navigation handlers
   const isPrevMonthDisabled = today
     ? viewDate.getFullYear() < today.getFullYear() ||
     (viewDate.getFullYear() === today.getFullYear() &&
@@ -161,7 +163,6 @@ export default function BankingDatePicker({
     setViewDate(new Date(viewDate.getFullYear(), viewDate.getMonth() + 1, 1));
   };
 
-  // Day click handler
   const handleSelectDay = (y: number, m: number, d: number) => {
     const monthStr = String(m + 1).padStart(2, "0");
     const dayStr = String(d).padStart(2, "0");
@@ -170,41 +171,23 @@ export default function BankingDatePicker({
     const clickedDate = new Date(y, m, d);
     clickedDate.setHours(0, 0, 0, 0);
 
-    if (tripType === "Round trip" && selectedStartObj && !selectedEndObj) {
+    if (selectedStartObj && !selectedEndObj) {
       if (clickedDate >= selectedStartObj) {
         setReturnDate(dateStr);
         return;
       }
     }
 
+    setMonthNavigation(null);
     onChange(dateStr);
     setReturnDate("");
   };
 
-  // Reset handler
-  const handleReset = (e?: React.MouseEvent) => {
-    if (e) e.stopPropagation();
-    onChange("");
-    setReturnDate("");
-  };
-
-  // Done handler: confirms and closes
   const handleDone = (e: React.MouseEvent) => {
     e.stopPropagation();
     handleClose();
   };
 
-  // Format date helper matching screenshot: "Fri, 24 May"
-  const formatDatePill = (dateObj: Date | null, fallbackText = "Select date") => {
-    if (!dateObj) return fallbackText;
-    return dateObj.toLocaleDateString("en-US", {
-      weekday: "short",
-      day: "numeric",
-      month: "short",
-    });
-  };
-
-  // Format display for trigger input
   const formatTriggerDisplay = (dateObj: Date | null) => {
     if (!dateObj) return "";
     return dateObj.toLocaleDateString("en-IN", {
@@ -214,16 +197,13 @@ export default function BankingDatePicker({
     });
   };
 
-  // Year options list
   const currentYear = today ? today.getFullYear() : 2026;
   const yearOptions = Array.from({ length: 11 }, (_, i) => currentYear + i);
 
-  // Single Month Calculation
   const year = viewDate.getFullYear();
   const month = viewDate.getMonth();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
 
-  // Shift so Monday = 0, ..., Sunday = 6
   const firstDayOfWeek = (new Date(year, month, 1).getDay() + 6) % 7;
 
   const cells: {
@@ -237,12 +217,10 @@ export default function BankingDatePicker({
     isInRange?: boolean;
   }[] = [];
 
-  // Empty leading cells
   for (let i = 0; i < firstDayOfWeek; i++) {
     cells.push({ day: null });
   }
 
-  // Days in month
   for (let d = 1; d <= daysInMonth; d++) {
     const cellDate = new Date(year, month, d);
     cellDate.setHours(0, 0, 0, 0);
@@ -278,7 +256,6 @@ export default function BankingDatePicker({
 
   return (
     <div ref={containerRef} className={`relative w-full min-w-0 ${className}`}>
-      {/* ─── Clean Trigger Input (when not inline) ─── */}
       {!inline && (
         <button
           type="button"
@@ -301,10 +278,8 @@ export default function BankingDatePicker({
         </button>
       )}
 
-      {/* ─── Single Month Compact Reference Calendar (Zero Shadow, Reduced Height) ─── */}
       {(inline || isOpen) && (
         <>
-          {/* Mobile Backdrop */}
           {!inline && (
             <div
               className="sm:hidden fixed inset-0 z-[120] bg-black/35 backdrop-blur-xs animate-in fade-in duration-150"
@@ -312,7 +287,6 @@ export default function BankingDatePicker({
             />
           )}
 
-          {/* Calendar Card: Single Month, 80% Width on Mobile Centered, Compact Height */}
           <div
             className={
               inline
@@ -325,9 +299,7 @@ export default function BankingDatePicker({
           >
 
 
-            {/* ─── Single Month Calendar Body ─── */}
             <div className="relative">
-              {/* Month Title & Fast Nav */}
               <div className="mb-2 px-1 flex items-center justify-between relative">
                 <button
                   type="button"
@@ -341,7 +313,6 @@ export default function BankingDatePicker({
                   <ChevronDown className="w-3.5 h-3.5 text-gray-400 group-hover:text-[#1877F2]" />
                 </button>
 
-                {/* Left & Right Nav Chevrons */}
                 <div className="flex items-center gap-1">
                   <button
                     type="button"
@@ -365,7 +336,6 @@ export default function BankingDatePicker({
                   </button>
                 </div>
 
-                {/* Quick Month & Year Picker Dropdown */}
                 {isMonthPickerOpen && (
                   <div className="absolute top-7 left-0 z-30 bg-white rounded-lg border border-gray-200 p-2.5 w-[240px] animate-in fade-in duration-100">
                     <div className="flex items-center justify-between pb-1.5 mb-1.5 border-b border-gray-100">
@@ -408,7 +378,6 @@ export default function BankingDatePicker({
                 )}
               </div>
 
-              {/* Weekday Row: Mon-Fri gray, Sat blue, Sun red */}
               <div className="grid grid-cols-7 gap-y-0.5 mb-1 text-center select-none">
                 {WEEK_DAYS.map((wd, idx) => (
                   <span
@@ -425,7 +394,6 @@ export default function BankingDatePicker({
                 ))}
               </div>
 
-              {/* Days Grid: Compact row heights, solid blue circle on active, range ribbon */}
               <div className="grid grid-cols-7 gap-y-0.5 text-center">
                 {cells.map((cell, idx) => {
                   if (!cell.day || !cell.fullDate) {
@@ -445,7 +413,6 @@ export default function BankingDatePicker({
                       key={`day-${cell.day}-${idx}`}
                       className="relative h-7 sm:h-8 flex items-center justify-center"
                     >
-                      {/* Continuous Range Ribbon matching Screenshot */}
                       {hasRange && (
                         <>
                           {cell.isStart && (
@@ -488,7 +455,6 @@ export default function BankingDatePicker({
               </div>
             </div>
 
-            {/* ─── Compact Bottom Footer: Single Solid Blue "Done" Button (Zero Shadow) ─── */}
             <div className="mt-3.5 pt-2 flex items-center justify-end">
               <button
                 type="button"

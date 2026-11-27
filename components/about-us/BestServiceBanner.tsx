@@ -8,28 +8,21 @@ export default function BestServiceBanner() {
   return (
     <section className="w-full bg-white py-6 sm:py-10 md:py-14">
       <div className="container">
-        {/* Soft Lavender / Periwinkle Card Container Matching Reference Image */}
         <div className="relative w-full bg-[#EEF2FC] rounded-2xl sm:rounded-[32px] p-7 sm:p-11 lg:p-14 text-center overflow-hidden shadow-xs">
-          {/* Small Sky Blue Accent Dot in Top-Right Corner */}
           <div className="absolute top-6 right-6 sm:top-8 sm:right-8 w-3 h-3 sm:w-3.5 sm:h-3.5 rounded-full bg-[#60A5FA] pointer-events-none" />
 
-          {/* Section Heading */}
           <h2 className="text-2xl sm:text-[28px] lg:text-[32px] font-bold text-gray-950 tracking-tight leading-snug">
             We&apos;re Providing Best Service Ever!
           </h2>
 
-          {/* Subtle Horizontal Divider with Center Diamond Accent */}
           <div className="w-full max-w-4xl mx-auto my-7 sm:my-9 relative flex items-center justify-center">
             <div className="w-full border-t border-gray-300/60" />
             <div className="absolute w-2 h-2 rotate-45 border-t border-r border-gray-400/60 bg-[#EEF2FC]" />
           </div>
 
-          {/* 3 Feature Columns Grid */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8 lg:gap-10 text-left">
-            {/* 1. Local Guidance */}
             <div className="flex items-start gap-4">
               <div className="w-12 h-12 rounded-full bg-[#FFA800] text-white flex items-center justify-center shrink-0 shadow-xs">
-                {/* White Rosette Ribbon Medal Icon */}
                 <svg
                   className="w-6 h-6 text-white"
                   viewBox="0 0 24 24"
@@ -54,10 +47,8 @@ export default function BestServiceBanner() {
               </div>
             </div>
 
-            {/* 2. Deals & Discounts */}
             <div className="flex items-start gap-4">
               <div className="w-12 h-12 rounded-full bg-[#0095FF] text-white flex items-center justify-center shrink-0 shadow-xs">
-                {/* Bold Percent Icon */}
                 <span className="text-xl sm:text-2xl font-black leading-none text-white select-none">
                   %
                 </span>
@@ -72,10 +63,8 @@ export default function BestServiceBanner() {
               </div>
             </div>
 
-            {/* 3. Saves Money */}
             <div className="flex items-start gap-4">
               <div className="w-12 h-12 rounded-full bg-[#FFA800] text-white flex items-center justify-center shrink-0 shadow-xs">
-                {/* White Wallet Icon */}
                 <svg
                   className="w-5 h-5 text-white"
                   viewBox="0 0 24 24"
@@ -101,7 +90,6 @@ export default function BestServiceBanner() {
             </div>
           </div>
 
-          {/* Blue CTA Pill Button with Liquid Water Fill Effect */}
           <div className="mt-9 sm:mt-11 flex justify-center">
             <Link
               href="/tour-packages"

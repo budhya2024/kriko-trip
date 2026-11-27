@@ -14,47 +14,27 @@ interface DisplayPost {
   publishedDate: string;
 }
 
-const FALLBACK_POSTS: DisplayPost[] = [
-  {
-    slug: "tropical-escapes-beach-getaways",
-    title: "Tropical Escapes: The Best Beach Getaways Around The Globe",
-    excerpt: "From turquoise waters and swaying palms to powdery white sands, explore the most breathtaking coastal destinations for your next seaside adventure.",
-    coverImage: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=80",
-    authorName: "Ananya Sharma",
-    authorAvatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=150&q=80",
-    publishedDate: "Nov 15, 2024",
-  },
-  {
-    slug: "crystal-clear-waters-white-sands",
-    title: "Crystal-Clear Waters: Must-Visit White Sand Beaches",
-    excerpt: "Discover hidden coves, vibrant coral reefs, and pristine shores across the Maldives, Andaman, and Lakshadweep that promise pure relaxation.",
-    coverImage: "https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?auto=format&fit=crop&w=800&q=80",
-    authorName: "Vikram Malhotra",
-    authorAvatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=150&q=80",
-    publishedDate: "Nov 10, 2024",
-  },
-];
-
 export default async function TravelInspirations() {
   const result = await getBlogs({ page: 1, limit: 2 });
-  const posts: DisplayPost[] =
-    result.items.length > 0
-      ? result.items.slice(0, 2).map((item) => ({
-          slug: item.slug,
-          title: item.title,
-          excerpt: item.excerpt,
-          coverImage: item.coverUrl,
-          authorName: item.author.name,
-          authorAvatar: item.author.avatarUrl || undefined,
-          publishedDate: item.publishedAt
-            ? new Date(item.publishedAt).toLocaleDateString("en-US", {
-                month: "short",
-                day: "numeric",
-                year: "numeric",
-              })
-            : "Recent",
-        }))
-      : FALLBACK_POSTS;
+  const posts: DisplayPost[] = result.items.slice(0, 2).map((item) => ({
+    slug: item.slug,
+    title: item.title,
+    excerpt: item.excerpt,
+    coverImage: item.coverUrl,
+    authorName: item.author.name,
+    authorAvatar: item.author.avatarUrl || undefined,
+    publishedDate: item.publishedAt
+      ? new Date(item.publishedAt).toLocaleDateString("en-US", {
+          month: "short",
+          day: "numeric",
+          year: "numeric",
+        })
+      : "Recent",
+  }));
+
+  if (posts.length === 0) {
+    return null;
+  }
 
   return (
     <section className="w-full pb-8 md:pb-16 bg-white">

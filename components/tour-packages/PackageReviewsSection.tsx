@@ -24,6 +24,8 @@ import {
   type PublicReview,
   type PackageReviewsSummary,
 } from "@/lib/api/reviews";
+import { ApiError, toUserMessage } from "@/lib/api/errors";
+import { getInitials } from "@/lib/format";
 
 interface PackageReviewsSectionProps {
   packageTitle: string;
@@ -44,9 +46,10 @@ export default function PackageReviewsSection({
 
   const [reviews, setReviews] = useState<PublicReview[]>([]);
   const [summary, setSummary] = useState<PackageReviewsSummary | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
   const [ratingFilter, setRatingFilter] = useState<number | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
+  const [settledRequestKey, setSettledRequestKey] = useState<string | null>(null);
+  const [isReloading, setIsReloading] = useState(false);
   const [totalPages, setTotalPages] = useState(1);
 
   const [isWritingReview, setIsWritingReview] = useState(false);
@@ -62,41 +65,49 @@ export default function PackageReviewsSection({
 
   const [helpfulState, setHelpfulState] = useState<Record<string, { helpful: boolean; count: number }>>({});
 
-  const loadReviews = useCallback(async (slug: string, filterRating: number | null, page: number) => {
-    setIsLoading(true);
-    try {
-      const res = await fetchPackageReviews(slug, {
+  const reviewsRequestKey = packageSlug
+    ? `${packageSlug}:${ratingFilter ?? "all"}:${currentPage}`
+    : null;
+  const isLoading =
+    isReloading || (reviewsRequestKey !== null && settledRequestKey !== reviewsRequestKey);
+
+  const loadReviews = useCallback(
+    (slug: string, filterRating: number | null, page: number) =>
+      fetchPackageReviews(slug, {
         page,
         limit: 10,
         ...(filterRating ? { rating: filterRating } : {}),
-      });
-      setReviews(res.data || []);
-      if (res.summary) {
-        setSummary(res.summary);
-      }
-      if (res.meta) {
-        setTotalPages(res.meta.totalPages || 1);
-      }
-      const initialHelpful: Record<string, { helpful: boolean; count: number }> = {};
-      (res.data || []).forEach((r) => {
-        initialHelpful[r.id] = {
-          helpful: Boolean(r.hasVotedHelpful),
-          count: r.helpfulCount || 0,
-        };
-      });
-      setHelpfulState((prev) => ({ ...prev, ...initialHelpful }));
-    } catch {
-      setReviews([]);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+      })
+        .then((res) => {
+          setReviews(res.data || []);
+          if (res.summary) {
+            setSummary(res.summary);
+          }
+          if (res.meta) {
+            setTotalPages(res.meta.totalPages || 1);
+          }
+          const initialHelpful: Record<string, { helpful: boolean; count: number }> = {};
+          (res.data || []).forEach((r) => {
+            initialHelpful[r.id] = {
+              helpful: Boolean(r.hasVotedHelpful),
+              count: r.helpfulCount || 0,
+            };
+          });
+          setHelpfulState((prev) => ({ ...prev, ...initialHelpful }));
+        })
+        .catch(() => {
+          setReviews([]);
+        }),
+    []
+  );
 
   useEffect(() => {
-    if (packageSlug) {
-      loadReviews(packageSlug, ratingFilter, currentPage);
+    if (packageSlug && reviewsRequestKey) {
+      void loadReviews(packageSlug, ratingFilter, currentPage).finally(() => {
+        setSettledRequestKey(reviewsRequestKey);
+      });
     }
-  }, [packageSlug, ratingFilter, currentPage, loadReviews]);
+  }, [packageSlug, ratingFilter, currentPage, reviewsRequestKey, loadReviews]);
 
   useEffect(() => {
     if (!isWritingReview) return;
@@ -169,27 +180,25 @@ export default function PackageReviewsSection({
       setSuccessNotice(notice);
       setTimeout(() => setSuccessNotice(null), 6000);
 
-      loadReviews(packageSlug, ratingFilter, 1);
+      if (currentPage === 1) {
+        setIsReloading(true);
+        void loadReviews(packageSlug, ratingFilter, 1).finally(() => {
+          setIsReloading(false);
+        });
+      } else {
+        setCurrentPage(1);
+      }
     } catch (err: unknown) {
-      const errorMsg = (err as { message?: string })?.message || "Failed to submit review. Please try again.";
-      if (errorMsg.includes("409") || errorMsg.toLowerCase().includes("already reviewed") || errorMsg.toLowerCase().includes("conflict")) {
+      if (err instanceof ApiError && err.statusCode === 409) {
         setHasAlreadyReviewed(true);
         setSubmitError("You have already reviewed this package.");
       } else {
-        setSubmitError(errorMsg);
+        setSubmitError(toUserMessage(err));
       }
     } finally {
       setIsSubmitting(false);
     }
   };
-
-  const getInitials = (name: string) =>
-    name
-      .split(" ")
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((part) => part[0]?.toUpperCase() || "")
-      .join("");
 
   const formatDate = (iso: string) => {
     try {

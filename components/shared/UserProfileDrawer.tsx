@@ -102,17 +102,16 @@ export default function UserProfileDrawer() {
   const [isLoadingTransactions, setIsLoadingTransactions] = useState(false);
   const [transactionsError, setTransactionsError] = useState<string | null>(null);
 
-  const loadTrips = async () => {
+  const requestTrips = () =>
+    fetchMyBookings()
+      .then((data) => setTrips(Array.isArray(data) ? data : []))
+      .catch(() => setTripsError("Failed to load your bookings."))
+      .finally(() => setIsLoadingTrips(false));
+
+  const loadTrips = () => {
     setIsLoadingTrips(true);
     setTripsError(null);
-    try {
-      const data = await fetchMyBookings();
-      setTrips(Array.isArray(data) ? data : []);
-    } catch {
-      setTripsError("Failed to load your bookings.");
-    } finally {
-      setIsLoadingTrips(false);
-    }
+    void requestTrips();
   };
 
   const handleSelectTrip = async (trip: TripHistoryItem) => {
@@ -129,25 +128,37 @@ export default function UserProfileDrawer() {
     }
   };
 
-  const loadTransactions = async () => {
+  const requestTransactions = () =>
+    fetchMyLoyaltyTransactions()
+      .then((data) => setTransactions(Array.isArray(data) ? data : []))
+      .catch(() => setTransactionsError("Failed to load loyalty transaction history."))
+      .finally(() => setIsLoadingTransactions(false));
+
+  const loadTransactions = () => {
     setIsLoadingTransactions(true);
     setTransactionsError(null);
-    try {
-      const data = await fetchMyLoyaltyTransactions();
-      setTransactions(Array.isArray(data) ? data : []);
-    } catch {
-      setTransactionsError("Failed to load loyalty transaction history.");
-    } finally {
-      setIsLoadingTransactions(false);
-    }
+    void requestTransactions();
   };
+
+  const openTabToLoad = isProfileDrawerOpen ? activeTab : null;
+  const [prevOpenTabToLoad, setPrevOpenTabToLoad] = useState<typeof openTabToLoad>(null);
+  if (prevOpenTabToLoad !== openTabToLoad) {
+    setPrevOpenTabToLoad(openTabToLoad);
+    if (openTabToLoad === "trips") {
+      setIsLoadingTrips(true);
+      setTripsError(null);
+    } else if (openTabToLoad === "loyalty") {
+      setIsLoadingTransactions(true);
+      setTransactionsError(null);
+    }
+  }
 
   useEffect(() => {
     if (isProfileDrawerOpen && activeTab === "loyalty") {
-      void loadTransactions();
+      void requestTransactions();
       void refreshMe();
     } else if (isProfileDrawerOpen && activeTab === "trips") {
-      void loadTrips();
+      void requestTrips();
     }
   }, [isProfileDrawerOpen, activeTab, refreshMe]);
 
@@ -872,7 +883,7 @@ export default function UserProfileDrawer() {
                         <button
                           type="button"
                           disabled={isLoadingTrips}
-                          onClick={() => void loadTrips()}
+                          onClick={loadTrips}
                           className="p-1 rounded-md text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer disabled:opacity-50"
                           title="Refresh bookings"
                         >
@@ -893,7 +904,7 @@ export default function UserProfileDrawer() {
                         <p className="font-semibold">{tripsError}</p>
                         <button
                           type="button"
-                          onClick={() => void loadTrips()}
+                          onClick={loadTrips}
                           className="px-3 py-1 rounded bg-rose-600 text-white font-medium hover:bg-rose-700 transition-colors"
                         >
                           Try Again
@@ -1069,7 +1080,7 @@ export default function UserProfileDrawer() {
                       type="button"
                       disabled={isLoadingTransactions}
                       onClick={() => {
-                        void loadTransactions();
+                        loadTransactions();
                         void refreshMe();
                       }}
                       className="p-1 rounded-md text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer disabled:opacity-50"
@@ -1091,7 +1102,7 @@ export default function UserProfileDrawer() {
                       <p className="font-semibold">{transactionsError}</p>
                       <button
                         type="button"
-                        onClick={() => void loadTransactions()}
+                        onClick={loadTransactions}
                         className="px-3 py-1 rounded bg-rose-600 text-white font-medium hover:bg-rose-700 transition-colors"
                       >
                         Try Again

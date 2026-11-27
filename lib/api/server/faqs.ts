@@ -8,13 +8,13 @@ export async function getFaqs(scope: FaqScope = 'general'): Promise<FaqItem[]> {
   cacheTag('faqs')
 
   try {
-    const data = await apiGet<FaqItem[]>(`/api/v1/faqs?scope=${scope}`)
+    const data = await apiGet<FaqItem[]>(`/faqs?scope=${scope}`)
     if (Array.isArray(data) && data.length > 0) {
       return data
     }
 
     if (scope === 'contact') {
-      const fallback = await apiGet<FaqItem[]>('/api/v1/faqs?scope=general')
+      const fallback = await apiGet<FaqItem[]>('/faqs?scope=general')
       if (Array.isArray(fallback)) {
         return fallback
       }

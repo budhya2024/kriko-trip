@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Swiper, SwiperSlide } from "swiper/react";
@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import type { PackageListItem } from "@/lib/api/contracts";
 import { getPricingDisplay } from "@/lib/pricing-display";
+import { useIsClient } from "@/lib/use-is-client";
 
 import "swiper/css";
 
@@ -189,11 +190,7 @@ function PopularPackageCardItem({ pkg }: { pkg: PackageListItem }) {
 export default function PopularPackagesSlider({
   packages,
 }: PopularPackagesSliderProps) {
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = useIsClient();
 
   return (
     <div>

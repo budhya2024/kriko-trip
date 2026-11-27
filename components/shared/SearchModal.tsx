@@ -5,47 +5,41 @@ import Image from "next/image";
 import Link from "next/link";
 import { Search, X, MapPin, Clock, ArrowRight, Compass, Sparkles, Loader2 } from "lucide-react";
 import type { PackageListItem } from "@/lib/api/contracts";
+import { apiGet } from "@/lib/api/http";
+import { destinationHref, featuredFirst } from "@/lib/navigation";
+import { useSiteNavigation } from "./SiteNavigationContext";
 
 interface SearchModalProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
-const POPULAR_SEARCH_TAGS = [
-  "Andaman",
-  "Kashmir",
-  "Kerala",
-  "Goa",
-  "Rajasthan",
-  "Himachal",
-  "Sundarban",
-  "Honeymoon",
-  "Family",
-];
+const POPULAR_DESTINATION_LIMIT = 9;
+const NO_RESULT_SUGGESTION_LIMIT = 5;
 
 const DEFAULT_IMAGE =
   "https://images.unsplash.com/photo-1544644181-1484b3fdfc62?auto=format&fit=crop&w=600&q=80";
 
+interface SearchResult {
+  term: string;
+  packages: PackageListItem[];
+}
+
+interface SearchModalPanelProps {
+  featuredPackages: PackageListItem[];
+  onClose: () => void;
+}
+
 export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
-  const [query, setQuery] = useState("");
-  const [results, setResults] = useState<PackageListItem[]>([]);
   const [featuredPackages, setFeaturedPackages] = useState<PackageListItem[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (isOpen) {
       document.body.style.overflow = "hidden";
-      setTimeout(() => {
-        inputRef.current?.focus();
-      }, 100);
 
       const controller = new AbortController();
-      fetch("/api/v1/packages?featured=true&limit=3", { signal: controller.signal })
-        .then((res) => res.json())
-        .then((json: { data?: PackageListItem[] }) => {
-          if (json.data) setFeaturedPackages(json.data);
-        })
+      apiGet<PackageListItem[]>("/packages?featured=true&limit=3", { signal: controller.signal })
+        .then(setFeaturedPackages)
         .catch(() => {});
 
       return () => {
@@ -53,8 +47,6 @@ export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
       };
     } else {
       document.body.style.overflow = "";
-      setQuery("");
-      setResults([]);
     }
     return () => {
       document.body.style.overflow = "";
@@ -71,31 +63,46 @@ export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen, onClose]);
 
-  useEffect(() => {
-    const trimmed = query.trim();
-    if (!trimmed) {
-      setResults([]);
-      setIsLoading(false);
-      return;
-    }
+  if (!isOpen) return null;
 
-    setIsLoading(true);
+  return <SearchModalPanel featuredPackages={featuredPackages} onClose={onClose} />;
+}
+
+function SearchModalPanel({ featuredPackages, onClose }: SearchModalPanelProps) {
+  const [query, setQuery] = useState("");
+  const { destinations } = useSiteNavigation();
+  const popularDestinations = featuredFirst(destinations).slice(0, POPULAR_DESTINATION_LIMIT);
+  const [searchResult, setSearchResult] = useState<SearchResult | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const trimmedQuery = query.trim();
+  const hasCurrentResult = searchResult !== null && searchResult.term === trimmedQuery;
+  const isLoading = trimmedQuery !== "" && !hasCurrentResult;
+  const results = hasCurrentResult ? searchResult.packages : [];
+
+  useEffect(() => {
+    const timeoutId = setTimeout(() => {
+      inputRef.current?.focus();
+    }, 100);
+    return () => clearTimeout(timeoutId);
+  }, []);
+
+  useEffect(() => {
+    if (!trimmedQuery) return;
+
     const controller = new AbortController();
     const timeoutId = setTimeout(() => {
-      fetch(`/api/v1/packages?q=${encodeURIComponent(trimmed)}&limit=6`, {
+      apiGet<PackageListItem[]>(`/packages?q=${encodeURIComponent(trimmedQuery)}&limit=6`, {
         signal: controller.signal,
       })
-        .then((res) => res.json())
-        .then((json: { data?: PackageListItem[] }) => {
-          setResults(json.data || []);
-          setIsLoading(false);
+        .then((packages) => {
+          setSearchResult({ term: trimmedQuery, packages });
         })
         .catch((err: unknown) => {
           if (err instanceof DOMException && err.name === "AbortError") {
             return;
           }
-          setResults([]);
-          setIsLoading(false);
+          setSearchResult({ term: trimmedQuery, packages: [] });
         });
     }, 250);
 
@@ -103,9 +110,7 @@ export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
       clearTimeout(timeoutId);
       controller.abort();
     };
-  }, [query]);
-
-  if (!isOpen) return null;
+  }, [trimmedQuery]);
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col justify-start sm:items-center sm:justify-start sm:p-4 bg-black/60 backdrop-blur-xs transition-opacity animate-in fade-in duration-150">
@@ -235,15 +240,15 @@ export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
               </p>
 
               <div className="mt-5 flex flex-wrap gap-1.5 justify-center max-w-sm">
-                {POPULAR_SEARCH_TAGS.slice(0, 5).map((tag) => (
-                  <button
-                    key={tag}
-                    type="button"
-                    onClick={() => setQuery(tag)}
+                {popularDestinations.slice(0, NO_RESULT_SUGGESTION_LIMIT).map((destination) => (
+                  <Link
+                    key={destination.slug}
+                    href={destinationHref(destination.slug)}
+                    onClick={onClose}
                     className="px-3 py-1 rounded-full bg-gray-100 hover:bg-blue-50 hover:text-[#1877F2] text-xs text-gray-700 transition-colors cursor-pointer"
                   >
-                    {tag}
-                  </button>
+                    {destination.name}
+                  </Link>
                 ))}
               </div>
             </div>
@@ -257,15 +262,15 @@ export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
                   <span>Popular Destinations</span>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  {POPULAR_SEARCH_TAGS.map((tag) => (
-                    <button
-                      key={tag}
-                      type="button"
-                      onClick={() => setQuery(tag)}
+                  {popularDestinations.map((destination) => (
+                    <Link
+                      key={destination.slug}
+                      href={destinationHref(destination.slug)}
+                      onClick={onClose}
                       className="px-3.5 py-1.5 rounded-full bg-gray-100 hover:bg-[#1877F2] hover:text-white text-xs sm:text-sm text-gray-700 font-normal transition-all duration-150 cursor-pointer active:scale-95"
                     >
-                      {tag}
-                    </button>
+                      {destination.name}
+                    </Link>
                   ))}
                 </div>
               </div>

@@ -81,7 +81,7 @@ export async function fetchPackageReviews(
   if (params?.limit) query.set('limit', String(params.limit))
   if (params?.rating) query.set('rating', String(params.rating))
   const qs = query.toString()
-  const path = `/api/v1/packages/${encodeURIComponent(slug)}/reviews${qs ? `?${qs}` : ''}`
+  const path = `/packages/${encodeURIComponent(slug)}/reviews${qs ? `?${qs}` : ''}`
   return apiGetEnvelope<PublicReview[], PackageReviewsSummary>(path) as unknown as Promise<PackageReviewsResponse>
 }
 
@@ -90,7 +90,7 @@ export async function submitReview(
   input: SubmitReviewInput,
 ): Promise<SubmitReviewResult> {
   return apiSend<SubmitReviewResult>(
-    `/api/v1/packages/${encodeURIComponent(slug)}/reviews`,
+    `/packages/${encodeURIComponent(slug)}/reviews`,
     'POST',
     input,
   )
@@ -98,11 +98,11 @@ export async function submitReview(
 
 export async function voteReviewHelpful(reviewId: string): Promise<ToggleHelpfulResult> {
   return apiSend<ToggleHelpfulResult>(
-    `/api/v1/reviews/${encodeURIComponent(reviewId)}/helpful`,
+    `/reviews/${encodeURIComponent(reviewId)}/helpful`,
     'POST',
   )
 }
 
 export async function fetchTestimonials(limit = 10): Promise<TestimonialItem[]> {
-  return apiGet<TestimonialItem[]>(`/api/v1/testimonials?limit=${limit}`)
+  return apiGet<TestimonialItem[]>(`/testimonials?limit=${limit}`)
 }

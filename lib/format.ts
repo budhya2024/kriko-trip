@@ -36,3 +36,11 @@ export const formatDuration = (days: number, nights: number): string => {
   }
   return `${nights} ${nights === 1 ? 'Night' : 'Nights'}`
 }
+
+export const getInitials = (name: string): string =>
+  name
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? '')
+    .join('')
