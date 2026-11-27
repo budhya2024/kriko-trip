@@ -4,6 +4,7 @@ import TourPackagesContent from "@/components/tour-packages/TourPackagesContent"
 import { getPackages, type GetPackagesFilters } from "@/lib/api/server/packages";
 import { getAllDestinations } from "@/lib/api/server/destinations";
 import { getTravelThemes } from "@/lib/api/server/themes";
+import { toPaise } from "@/lib/format";
 import type { TourPackage, SortOption } from "@/components/tour-packages/types";
 import type { PackageListItem } from "@/lib/api/contracts";
 
@@ -55,6 +56,14 @@ const mapItemToTourPackage = (item: PackageListItem): TourPackage => {
   };
 };
 
+const BUDGET_RANGES_RUPEES: Record<string, { min: number; max?: number }> = {
+  "0-20k": { min: 0, max: 20000 },
+  "20-40k": { min: 20001, max: 40000 },
+  "40-60k": { min: 40001, max: 60000 },
+  "60-80k": { min: 60001, max: 80000 },
+  "above-80k": { min: 80001 },
+};
+
 async function TourPackagesLoader({
   searchParams,
 }: {
@@ -76,24 +85,9 @@ async function TourPackagesLoader({
   const rawPage = Array.isArray(params.page) ? params.page[0] : params.page;
   const rawQ = Array.isArray(params.q) ? params.q[0] : params.q;
 
-  let minPrice: number | undefined;
-  let maxPrice: number | undefined;
-
-  if (rawBudget === "0-20k") {
-    minPrice = 0;
-    maxPrice = 20000;
-  } else if (rawBudget === "20-40k") {
-    minPrice = 20001;
-    maxPrice = 40000;
-  } else if (rawBudget === "40-60k") {
-    minPrice = 40001;
-    maxPrice = 60000;
-  } else if (rawBudget === "60-80k") {
-    minPrice = 60001;
-    maxPrice = 80000;
-  } else if (rawBudget === "above-80k") {
-    minPrice = 80001;
-  }
+  const budgetRange = rawBudget ? BUDGET_RANGES_RUPEES[rawBudget] : undefined;
+  const minPrice = budgetRange ? toPaise(budgetRange.min) : undefined;
+  const maxPrice = budgetRange?.max !== undefined ? toPaise(budgetRange.max) : undefined;
 
   const pageNum = rawPage ? parseInt(rawPage, 10) : 1;
 

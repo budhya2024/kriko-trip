@@ -34,6 +34,7 @@ import { getPricingDisplay } from "@/lib/pricing-display";
 import { toPaise } from "@/lib/format";
 import BankingDatePicker from "@/components/shared/DateTimePicker";
 import RelevantPackagesSlider from "./RelevantPackagesSlider";
+import PackageGallery from "./PackageGallery";
 import PackageReviewsSection from "./PackageReviewsSection";
 import CountryPhoneSelect from "@/components/shared/CountryPhoneSelect";
 import { useAuth } from "@/components/shared/AuthContext";
@@ -224,20 +225,11 @@ interface PublicCouponChip {
 
   const parenMatch = pkg.title.match(/^(.*?)\s*\((.*?)\)\s*$/);
   const mainTitle = parenMatch ? parenMatch[1].trim() : pkg.title;
+  const titleDetail = parenMatch ? parenMatch[2].trim() : "";
 
-  const fallbackImages = [
-    "https://images.unsplash.com/photo-1544644181-1484b3fdfc62?auto=format&fit=crop&w=800&q=80",
-    "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=800&q=80",
-    "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=80",
-    "https://images.unsplash.com/photo-1518684079-3c830dcef090?auto=format&fit=crop&w=800&q=80",
-  ];
-
-  const galleryImages = [
-    pkg.images?.[0] || pkg.image || fallbackImages[0],
-    pkg.images?.[1] || fallbackImages[1],
-    pkg.images?.[2] || fallbackImages[2],
-    pkg.images?.[3] || fallbackImages[3],
-  ];
+  const galleryImages = Array.from(
+    new Set([...(pkg.images ?? []), pkg.image].filter((src): src is string => Boolean(src))),
+  );
 
   const toggleDay = (dayNum: number) => {
     setOpenDays((prev) =>
@@ -391,6 +383,7 @@ interface PublicCouponChip {
           <h1 className="text-xl sm:text-2xl lg:text-[28px] font-semibold text-white tracking-tight leading-snug max-w-4xl">
             {mainTitle}
           </h1>
+          {titleDetail && <p className="mt-1.5 text-sm sm:text-base text-white/85 max-w-4xl">{titleDetail}</p>}
         </div>
       </section>
 
@@ -398,53 +391,7 @@ interface PublicCouponChip {
         <div className="container">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
             <div className="lg:col-span-8 space-y-10 sm:space-y-12">
-              <div className="grid grid-cols-2 gap-2 sm:gap-3.5 h-[220px] xs:h-[270px] sm:h-[380px] md:h-[430px]">
-                <div className="relative w-full h-full rounded-md overflow-hidden bg-gray-100 group">
-                  <Image
-                    src={galleryImages[0]}
-                    alt={`${pkg.title} - Main Feature`}
-                    fill
-                    priority
-                    sizes="(max-width: 1024px) 50vw, 460px"
-                    className="object-cover group-hover:scale-102 transition-transform duration-500"
-                  />
-                </div>
-
-                <div className="grid grid-cols-2 grid-rows-2 gap-2 sm:gap-3.5 h-full">
-                  <div className="col-span-2 relative w-full h-full rounded-md overflow-hidden bg-gray-100 group">
-                    <Image
-                      src={galleryImages[1]}
-                      alt={`${pkg.title} - Landmark`}
-                      fill
-                      priority
-                      sizes="(max-width: 1024px) 50vw, 460px"
-                      className="object-cover group-hover:scale-102 transition-transform duration-500"
-                    />
-                  </div>
-
-                  <div className="relative w-full h-full rounded-md overflow-hidden bg-gray-100 group">
-                    <Image
-                      src={galleryImages[2]}
-                      alt={`${pkg.title} - Experience 1`}
-                      fill
-                      priority
-                      sizes="(max-width: 1024px) 25vw, 230px"
-                      className="object-cover group-hover:scale-105 transition-transform duration-500"
-                    />
-                  </div>
-
-                  <div className="relative w-full h-full rounded-md overflow-hidden bg-gray-100 group">
-                    <Image
-                      src={galleryImages[3]}
-                      alt={`${pkg.title} - Experience 2`}
-                      fill
-                      priority
-                      sizes="(max-width: 1024px) 25vw, 230px"
-                      className="object-cover group-hover:scale-105 transition-transform duration-500"
-                    />
-                  </div>
-                </div>
-              </div>
+              <PackageGallery title={pkg.title} images={galleryImages} />
 
               <div className="mt-6 md:mt-10">
                 <h2 className="text-2xl sm:text-[26px] font-semibold text-gray-900 mb-3 tracking-tight">
