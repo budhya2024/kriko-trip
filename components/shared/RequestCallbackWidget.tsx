@@ -18,6 +18,7 @@ import CountryPhoneSelect from "./CountryPhoneSelect";
 import { useAuth } from "./AuthContext";
 import FieldError from "./FieldError";
 import { submitCallbackRequest } from "@/lib/api/enquiries";
+import { newIdempotencyKey } from "@/lib/idempotency";
 import { toUserMessage } from "@/lib/api/errors";
 import { callbackFormSchema, type CallbackFormField } from "@/lib/validation/forms";
 import { apiFieldErrors, validateForm, type FieldErrors } from "@/lib/validation/field-errors";
@@ -27,6 +28,7 @@ const CALLBACK_API_FIELDS: Partial<Record<string, CallbackFormField>> = {
   phone: "phone",
   phoneCountryCode: "countryCode",
   message: "destination",
+  customerEmail: "email",
 };
 
 const DEFAULT_COUNTRY_CODE = "+91";
@@ -136,19 +138,18 @@ export default function RequestCallbackWidget() {
     setIsSubmitting(true);
 
     try {
-      const messageParts = [
-        result.data.destination ? `Destination / Query: ${result.data.destination}` : "",
-        result.data.email ? `Email: ${result.data.email}` : "",
-      ].filter((part) => part.length > 0);
-
-      const res = await submitCallbackRequest({
-        customerName: result.data.name,
-        phoneCountryCode: result.data.countryCode,
-        phone: result.data.phone,
-        pagePath: pathname,
-        packageSlug,
-        message: messageParts.length > 0 ? messageParts.join(" | ") : null,
-      });
+      const res = await submitCallbackRequest(
+        {
+          customerName: result.data.name,
+          customerEmail: result.data.email || null,
+          phoneCountryCode: result.data.countryCode,
+          phone: result.data.phone,
+          pagePath: pathname,
+          packageSlug,
+          message: result.data.destination || null,
+        },
+        newIdempotencyKey(),
+      );
 
       setSubmittedReference(res.reference);
       setIsSubmitted(true);

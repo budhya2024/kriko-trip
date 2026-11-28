@@ -27,5 +27,6 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   loyaltyDisplay: {
     pointValuePaise: 100,
     earnPercent: 1,
+    redeemMaxPercentOfOrder: 100,
   },
 }

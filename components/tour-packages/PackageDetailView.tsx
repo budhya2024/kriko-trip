@@ -32,6 +32,7 @@ import {
 import { TourPackage } from "./types";
 import { getPricingDisplay } from "@/lib/pricing-display";
 import { toPaise } from "@/lib/format";
+import { estimateLoyaltyRedemption } from "@/lib/loyalty-estimate";
 import BankingDatePicker from "@/components/shared/DateTimePicker";
 import RelevantPackagesSlider from "./RelevantPackagesSlider";
 import PackageGallery from "./PackageGallery";
@@ -104,24 +105,29 @@ export default function PackageDetailView({
   const [submitError, setSubmitError] = useState("");
   const [appliedCoupon, setAppliedCoupon] = useState<{
     code: string;
-    discountAmount: number;
+    discountPaise: number;
     discountText: string;
   } | null>(null);
 
   const travellersCount = toTravellersCount(sidebarForm.travellers);
-  const baseEstimate = pkg.price * travellersCount;
+  const unitPricePaise = pkg.pricePaise || toPaise(pkg.price);
+  const estimatePaise = unitPricePaise * travellersCount;
   const availableLoyaltyPoints = isLoggedIn && user ? user.loyaltyPoints : 0;
-  const pointValue = (settings.loyaltyDisplay?.pointValuePaise ?? 100) / 100;
+  const pointValuePaise = settings.loyaltyDisplay?.pointValuePaise ?? 100;
+  const pointValue = pointValuePaise / 100;
+  const couponDiscountPaise = appliedCoupon ? Math.min(estimatePaise, appliedCoupon.discountPaise) : 0;
+  const loyaltyEstimate = estimateLoyaltyRedemption({
+    availablePoints: availableLoyaltyPoints,
+    estimatePaise,
+    couponDiscountPaise,
+    pointValuePaise,
+    redeemMaxPercentOfOrder: settings.loyaltyDisplay?.redeemMaxPercentOfOrder ?? 100,
+  });
 
-  const couponDiscount = appliedCoupon ? appliedCoupon.discountAmount : 0;
-  const priceAfterCoupon = Math.max(0, baseEstimate - couponDiscount);
-
-  const maxRedeemablePoints = Math.min(
-    availableLoyaltyPoints,
-    Math.floor(priceAfterCoupon / (pointValue || 1))
-  );
-  const loyaltyDiscount = applyLoyalty ? maxRedeemablePoints * pointValue : 0;
-
+  const baseEstimate = estimatePaise / 100;
+  const couponDiscount = couponDiscountPaise / 100;
+  const maxRedeemablePoints = loyaltyEstimate.pointsUsed;
+  const loyaltyDiscount = applyLoyalty ? loyaltyEstimate.discountPaise / 100 : 0;
   const totalSavings = couponDiscount + loyaltyDiscount;
   const finalPrice = Math.max(0, baseEstimate - totalSavings);
 
@@ -150,17 +156,15 @@ interface PublicCouponChip {
         travellers,
       });
 
-      const discountRupees = Math.round(res.discountPaise / 100);
       setAppliedCoupon({
         code: res.code,
-        discountAmount: discountRupees,
+        discountPaise: res.discountPaise,
         discountText: res.discountType === "percent" ? "PERCENT OFF" : "FLAT OFF",
       });
       setCouponError("");
       setCouponInput("");
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Invalid coupon code";
-      setCouponError(msg);
+      setCouponError(toUserMessage(err));
       setAppliedCoupon(null);
     } finally {
       setIsValidatingCoupon(false);
@@ -214,7 +218,7 @@ interface PublicCouponChip {
     }
   };
 
-  const pricePaise = pkg.pricePaise || toPaise(pkg.price);
+  const pricePaise = unitPricePaise;
   const origPaise =
     pkg.originalPricePaise ?? (pkg.originalPrice ? toPaise(pkg.originalPrice) : null);
   const pricing = getPricingDisplay(pricePaise, origPaise);
@@ -319,27 +323,7 @@ interface PublicCouponChip {
     }
   };
 
-  const faqs =
-    pkg.faqs && pkg.faqs.length > 0
-      ? pkg.faqs.map((f) => ({ q: f.question, a: f.answer }))
-      : [
-          {
-            q: `What are the must-visit places in ${pkg.location}?`,
-            a: `In ${pkg.location}, must-visit attractions include iconic historical landmarks, pristine beaches, scenic view points, and local cultural markets—all covered in our curated itinerary.`,
-          },
-          {
-            q: "Do tour packages include entrance fees?",
-            a: "Yes! All standard monument tickets, national park permits, and entry passes mentioned in the itinerary are included in the package price.",
-          },
-          {
-            q: "What type of accommodation is included?",
-            a: `We provide verified luxury accommodations (${pkg.hotel?.stars || pkg.hotelStars || 5}-Star Resorts / Luxury Hotels) with daily breakfast, private bathrooms, Wi-Fi, and 24-hour front desk support.`,
-          },
-          {
-            q: "Will I get a full refund if I cancel my trip?",
-            a: "Yes, free cancellation is available up to 7 days prior to departure for a 100% full refund minus minimal banking gateway fees.",
-          },
-        ];
+  const faqs = (pkg.faqs ?? []).map((f) => ({ q: f.question, a: f.answer }));
 
   return (
     <div className="w-full bg-[#FFFFFF] font-sans antialiased text-[#111827] pb-0 relative">
@@ -776,64 +760,66 @@ interface PublicCouponChip {
                 </div>
               </div>
 
-              <div className="mt-10">
-                <h2 className="text-2xl sm:text-[26px] font-semibold text-gray-900 mb-4 tracking-tight">
-                  Frequently Asked & Question
-                </h2>
-                <div className="space-y-3.5">
-                  {faqs.map((faq, idx) => {
-                    const isOpen = openFaq === idx;
-                    return (
-                      <div
-                        key={idx}
-                        className={`rounded-xl transition-all duration-300 overflow-hidden ${isOpen
-                          ? "bg-white shadow-[0_8px_25px_rgba(0,0,0,0.06)] p-5 sm:p-6 "
-                          : "bg-[#F3F4F6] hover:bg-[#EBEEF2] p-5 sm:p-6"
-                          }`}
-                      >
-                        <button
-                          type="button"
-                          onClick={() => setOpenFaq(isOpen ? null : idx)}
-                          className="w-full flex items-center justify-between gap-4 text-left cursor-pointer focus:outline-none select-none"
-                        >
-                          <span
-                            className={`text-sm sm:text-base font-semibold leading-snug transition-colors duration-200 ${isOpen ? "text-[#1877F2]" : "text-gray-900"
-                              }`}
-                          >
-                            {faq.q}
-                          </span>
-
-                          <div className="shrink-0 ml-2">
-                            <svg
-                              viewBox="0 0 10 6"
-                              fill="currentColor"
-                              className={`w-2.5 h-2.5 transition-transform duration-300 ease-in-out ${isOpen
-                                ? "text-[#1877F2] rotate-180"
-                                : "text-[#4B5563] rotate-0"
-                                }`}
-                            >
-                              <path d="M0 0L5 6L10 0H0Z" />
-                            </svg>
-                          </div>
-                        </button>
-
+              {faqs.length > 0 && (
+                <div className="mt-10">
+                  <h2 className="text-2xl sm:text-[26px] font-semibold text-gray-900 mb-4 tracking-tight">
+                    Frequently Asked Questions
+                  </h2>
+                  <div className="space-y-3.5">
+                    {faqs.map((faq, idx) => {
+                      const isOpen = openFaq === idx;
+                      return (
                         <div
-                          className={`grid transition-all duration-300 ease-in-out ${isOpen
-                            ? "grid-rows-[1fr] opacity-100 mt-3 pt-1"
-                            : "grid-rows-[0fr] opacity-0 mt-0 pt-0"
+                          key={idx}
+                          className={`rounded-xl transition-all duration-300 overflow-hidden ${isOpen
+                            ? "bg-white shadow-[0_8px_25px_rgba(0,0,0,0.06)] p-5 sm:p-6 "
+                            : "bg-[#F3F4F6] hover:bg-[#EBEEF2] p-5 sm:p-6"
                             }`}
                         >
-                          <div className="overflow-hidden">
-                            <p className="text-xs sm:text-sm text-[#4B5563] leading-relaxed font-normal">
-                              {faq.a}
-                            </p>
+                          <button
+                            type="button"
+                            onClick={() => setOpenFaq(isOpen ? null : idx)}
+                            className="w-full flex items-center justify-between gap-4 text-left cursor-pointer focus:outline-none select-none"
+                          >
+                            <span
+                              className={`text-sm sm:text-base font-semibold leading-snug transition-colors duration-200 ${isOpen ? "text-[#1877F2]" : "text-gray-900"
+                                }`}
+                            >
+                              {faq.q}
+                            </span>
+
+                            <div className="shrink-0 ml-2">
+                              <svg
+                                viewBox="0 0 10 6"
+                                fill="currentColor"
+                                className={`w-2.5 h-2.5 transition-transform duration-300 ease-in-out ${isOpen
+                                  ? "text-[#1877F2] rotate-180"
+                                  : "text-[#4B5563] rotate-0"
+                                  }`}
+                              >
+                                <path d="M0 0L5 6L10 0H0Z" />
+                              </svg>
+                            </div>
+                          </button>
+
+                          <div
+                            className={`grid transition-all duration-300 ease-in-out ${isOpen
+                              ? "grid-rows-[1fr] opacity-100 mt-3 pt-1"
+                              : "grid-rows-[0fr] opacity-0 mt-0 pt-0"
+                              }`}
+                          >
+                            <div className="overflow-hidden">
+                              <p className="text-xs sm:text-sm text-[#4B5563] leading-relaxed font-normal">
+                                {faq.a}
+                              </p>
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    );
-                  })}
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
+              )}
 
               <PackageReviewsSection
                 packageTitle={mainTitle}
@@ -847,7 +833,7 @@ interface PublicCouponChip {
             <div
               id="booking-form"
               ref={bookingFormRef}
-              className="lg:col-span-4 lg:sticky lg:top-24 scroll-mt-24"
+              className="lg:col-span-4 lg:sticky lg:top-24 lg:self-start lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto scroll-mt-24"
             >
               <div className="bg-white rounded-xl border border-gray-200/90 shadow-sm p-5 sm:p-6 relative">
                 <div className="flex items-center gap-2.5 mb-5">
@@ -1150,7 +1136,7 @@ interface PublicCouponChip {
                               </span>
                             </div>
                             <span className="text-[11px] text-emerald-700 font-medium block truncate">
-                              ₹{appliedCoupon.discountAmount.toLocaleString("en-IN")} discount applied!
+                              ₹{couponDiscount.toLocaleString("en-IN")} discount applied!
                             </span>
                           </div>
                         </div>
@@ -1269,7 +1255,7 @@ interface PublicCouponChip {
                             <Tag className="w-3 h-3 text-emerald-600" />
                             Coupon Savings ({appliedCoupon.code})
                           </span>
-                          <span>- ₹{appliedCoupon.discountAmount.toLocaleString("en-IN")}</span>
+                          <span>- ₹{couponDiscount.toLocaleString("en-IN")}</span>
                         </div>
                       )}
 

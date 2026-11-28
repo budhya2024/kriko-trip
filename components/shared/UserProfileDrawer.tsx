@@ -81,6 +81,8 @@ function getStatusPillClass(status: string): string {
   }
 }
 
+const BOOKING_FALLBACK_IMAGE = "/assets/images/banner-img1-7-2.webp";
+
 export default function UserProfileDrawer() {
   const {
     user,
@@ -661,9 +663,10 @@ export default function UserProfileDrawer() {
 
                     <div className="relative w-full aspect-[16/9] rounded-lg overflow-hidden bg-slate-900 text-white shadow-2xs">
                       <Image
-                        src={selectedTrip.image || "/assets/images/packages/pkg-1.jpg"}
+                        src={selectedTrip.image || BOOKING_FALLBACK_IMAGE}
                         alt={selectedTrip.packageTitle}
                         fill
+                        sizes="(max-width: 640px) 100vw, 420px"
                         className="object-cover opacity-85"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent" />
@@ -948,7 +951,7 @@ export default function UserProfileDrawer() {
                             <div className="flex items-start gap-3">
                               <div className="relative w-16 h-16 rounded-md overflow-hidden bg-gray-100 shrink-0">
                                 <Image
-                                  src={trip.image || "/assets/images/packages/pkg-1.jpg"}
+                                  src={trip.image || BOOKING_FALLBACK_IMAGE}
                                   alt={trip.packageTitle}
                                   fill
                                   sizes="64px"

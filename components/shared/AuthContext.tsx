@@ -15,33 +15,9 @@ import {
   type UpdateCustomerProfilePayload,
 } from '@/lib/api/customer'
 import { authClient, clearAccessToken, runAuthCall } from '@/lib/auth/client'
+import type { CustomerBooking } from '@/lib/api/contracts'
 
-export interface TripHistoryItem {
-  id: string
-  bookingId: string
-  packageTitle: string
-  destination: string
-  duration: string
-  dates: string
-  status: 'Confirmed' | 'Completed' | 'Cancelled' | 'Pending' | 'In Progress' | 'New'
-  amount: number
-  pointsEarned: number
-  image: string
-  travellers?: string
-  hotelCategory?: string
-  mealPlan?: string
-  pickupPoint?: string
-  inclusions?: string[]
-  paymentMode?: string
-  appliedCoupon?: {
-    code: string
-    discountAmount: number
-  }
-  loyaltyRedeemed?: {
-    points: number
-    discountAmount: number
-  }
-}
+export type TripHistoryItem = CustomerBooking
 
 export interface UserProfile {
   name: string

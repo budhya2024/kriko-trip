@@ -66,3 +66,24 @@ export type BlogCategory =
 
 export type BlogViewPingResponse =
   paths['/blogs/{slug}/views']['post']['responses'][200]['content']['application/json']['data']
+
+export type SubmitEnquiryInput =
+  paths['/enquiries']['post']['requestBody']['content']['application/json']
+
+export type SubmitEnquiryResult =
+  paths['/enquiries']['post']['responses'][201]['content']['application/json']['data']
+
+export type SubmitCallbackInput =
+  paths['/callback-requests']['post']['requestBody']['content']['application/json']
+
+export type SubmitCallbackResult =
+  paths['/callback-requests']['post']['responses'][201]['content']['application/json']['data']
+
+export type ValidateCouponInput =
+  paths['/coupons/validate']['post']['requestBody']['content']['application/json']
+
+export type ValidateCouponResult =
+  paths['/coupons/validate']['post']['responses'][200]['content']['application/json']['data']
+
+export type CustomerBooking =
+  paths['/me/bookings']['get']['responses'][200]['content']['application/json']['data'][number]
