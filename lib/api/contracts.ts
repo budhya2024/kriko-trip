@@ -87,3 +87,12 @@ export type ValidateCouponResult =
 
 export type CustomerBooking =
   paths['/me/bookings']['get']['responses'][200]['content']['application/json']['data'][number]
+
+export type CustomerProfileData =
+  paths['/me']['get']['responses'][200]['content']['application/json']['data']
+
+export type UpdateCustomerProfilePayload =
+  paths['/me']['patch']['requestBody']['content']['application/json']
+
+export type LoyaltyTransactionItem =
+  paths['/me/loyalty/transactions']['get']['responses'][200]['content']['application/json']['data'][number]

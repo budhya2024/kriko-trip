@@ -1181,6 +1181,9 @@ export default function UserProfileDrawer() {
                                 {tx.note && (
                                   <p className="text-[11px] text-gray-600 truncate">{tx.note}</p>
                                 )}
+                                {tx.enquiryReference && (
+                                  <p className="text-[10px] font-mono text-gray-500 truncate">Booking {tx.enquiryReference}</p>
+                                )}
                                 <span className="text-[10px] text-gray-400 block">
                                   {new Date(tx.createdAt).toLocaleDateString("en-IN", {
                                     day: "numeric",
