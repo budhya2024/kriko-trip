@@ -33,6 +33,7 @@ import { TourPackage } from "./types";
 import { getPricingDisplay } from "@/lib/pricing-display";
 import { toPaise } from "@/lib/format";
 import { estimateLoyaltyRedemption } from "@/lib/loyalty-estimate";
+import { couponOfferLabel } from "@/lib/coupons";
 import BankingDatePicker from "@/components/shared/DateTimePicker";
 import RelevantPackagesSlider from "./RelevantPackagesSlider";
 import PackageGallery from "./PackageGallery";
@@ -131,13 +132,7 @@ export default function PackageDetailView({
   const totalSavings = couponDiscount + loyaltyDiscount;
   const finalPrice = Math.max(0, baseEstimate - totalSavings);
 
-interface PublicCouponChip {
-  code: string;
-  discountPercent?: number;
-  discountAmount?: number;
-}
-
-  const publicCoupons = (settings.publicCoupons || []) as PublicCouponChip[];
+  const publicCoupons = settings.publicCoupons ?? [];
 
   const handleApplyCoupon = async (codeToApply?: string, travellers = travellersCount) => {
     const raw = (codeToApply || couponInput).trim().toUpperCase();
@@ -1110,11 +1105,7 @@ interface PublicCouponChip {
                                 className="text-[10px] font-mono font-semibold text-[#1877F2] bg-blue-50 hover:bg-blue-100 border border-blue-200/80 px-2 py-0.5 rounded-md transition-colors cursor-pointer flex items-center gap-1 disabled:opacity-50"
                               >
                                 <span>{c.code}</span>
-                                {c.discountPercent ? (
-                                  <span className="text-gray-500 font-normal">({c.discountPercent}% OFF)</span>
-                                ) : c.discountAmount ? (
-                                  <span className="text-gray-500 font-normal">(₹{c.discountAmount} OFF)</span>
-                                ) : null}
+                                <span className="text-gray-500 font-normal">({couponOfferLabel(c)})</span>
                               </button>
                             ))}
                           </div>
