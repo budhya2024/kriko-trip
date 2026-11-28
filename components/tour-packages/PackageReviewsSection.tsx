@@ -35,6 +35,8 @@ interface PackageReviewsSectionProps {
   packageSlug?: string;
 }
 
+const MIN_REVIEW_LENGTH = 10;
+
 export default function PackageReviewsSection({
   packageTitle,
   destination,
@@ -154,7 +156,7 @@ export default function PackageReviewsSection({
 
   const handleReviewSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!packageSlug || !isLoggedIn || !user || reviewComment.trim().length < 10) return;
+    if (!packageSlug || !isLoggedIn || !user || reviewComment.trim().length < MIN_REVIEW_LENGTH) return;
 
     setIsSubmitting(true);
     setSubmitError(null);
@@ -426,13 +428,19 @@ export default function PackageReviewsSection({
                   <textarea
                     rows={4}
                     required
-                    minLength={10}
+                    minLength={MIN_REVIEW_LENGTH}
                     maxLength={2000}
                     placeholder="Tell other travelers about your tour experience, accommodation, transport, and memorable moments..."
                     value={reviewComment}
                     onChange={(e) => setReviewComment(e.target.value)}
+                    aria-describedby="review-comment-hint"
                     className="w-full px-3 py-2.5 rounded-lg border border-gray-300 focus:border-[#1877F2] bg-white text-xs sm:text-sm text-gray-800 outline-none resize-none"
                   />
+                  {reviewComment.trim().length < MIN_REVIEW_LENGTH && (
+                    <p id="review-comment-hint" className="mt-1 text-[11px] text-gray-500">
+                      Write at least {MIN_REVIEW_LENGTH} characters ({reviewComment.trim().length}/{MIN_REVIEW_LENGTH}).
+                    </p>
+                  )}
                 </div>
 
                 <div className="pt-2 flex items-center justify-end gap-2.5 border-t border-gray-100">
@@ -445,7 +453,7 @@ export default function PackageReviewsSection({
                   </button>
                   <button
                     type="submit"
-                    disabled={isSubmitting || reviewComment.trim().length < 10}
+                    disabled={isSubmitting || reviewComment.trim().length < MIN_REVIEW_LENGTH}
                     className="inline-flex items-center gap-1.5 px-5 py-2 rounded-lg bg-[#1877F2] hover:bg-[#00285C] disabled:opacity-50 text-white text-xs sm:text-sm font-medium shadow-2xs transition-colors cursor-pointer"
                   >
                     <Send className="w-3.5 h-3.5" />

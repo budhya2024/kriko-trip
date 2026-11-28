@@ -142,13 +142,27 @@ const readEnvelope = async <T, M>(response: Response): Promise<ApiResponseEnvelo
   return { data: body as T }
 }
 
-export const apiGetRaw = async <T>(path: string, options?: RequestInit): Promise<T> => {
-  const response = await request(path, 'GET', undefined, options, false)
+export const apiGetRaw = async <T>(path: string, options?: RequestInit, authenticate = false): Promise<T> => {
+  const response = await request(path, 'GET', undefined, options, authenticate)
   const body = await readBody(response)
   if (!response.ok) {
     throw toApiError(response, body)
   }
   return body as T
+}
+
+export const apiSendRaw = async <T>(
+  path: string,
+  method: Exclude<HttpMethod, 'GET'>,
+  body?: unknown,
+  options?: RequestInit,
+): Promise<T> => {
+  const response = await request(path, method, body, options, true)
+  const responseBody = await readBody(response)
+  if (!response.ok) {
+    throw toApiError(response, responseBody)
+  }
+  return responseBody as T
 }
 
 export const apiGet = async <T>(path: string, options?: RequestInit): Promise<T> => {

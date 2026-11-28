@@ -96,3 +96,22 @@ export type UpdateCustomerProfilePayload =
 
 export type LoyaltyTransactionItem =
   paths['/me/loyalty/transactions']['get']['responses'][200]['content']['application/json']['data'][number]
+
+export type Testimonial =
+  paths['/testimonials']['get']['responses'][200]['content']['application/json']['data'][number]
+
+type PackageReviewsEndpoint = paths['/packages/{slug}/reviews']
+
+export type PackageReviewsResponse =
+  PackageReviewsEndpoint['get']['responses'][200]['content']['application/json']
+
+export type PublicReview = PackageReviewsResponse['data'][number]
+
+export type PackageReviewsSummary = PackageReviewsResponse['summary']
+
+export type SubmitReviewInput = PackageReviewsEndpoint['post']['requestBody']['content']['application/json']
+
+export type SubmitReviewResult = PackageReviewsEndpoint['post']['responses'][201]['content']['application/json']
+
+export type ToggleHelpfulResult =
+  paths['/reviews/{id}/helpful']['post']['responses'][200]['content']['application/json']['data']
