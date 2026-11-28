@@ -16,7 +16,8 @@ import {
 } from 'lucide-react'
 import { Footer, Header } from '@/components/shared'
 import PageLoading from '@/components/shared/PageLoading'
-import { BlogViewTracker, NewsletterForm } from '@/components/blogs'
+import { BlogViewTracker } from '@/components/blogs'
+import { NewsletterForm } from '@/components/newsletter'
 import {
   getBlogBySlug,
   getBlogCategories,
