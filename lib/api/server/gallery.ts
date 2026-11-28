@@ -1,6 +1,15 @@
 import { cacheLife, cacheTag } from 'next/cache'
-import { apiGet } from '../http'
+import { apiGet, apiGetEnvelope } from '../http'
 import type { GalleryCategory, GalleryItem } from '../contracts'
+
+const GALLERY_PAGE_SIZE = 100
+
+interface GalleryPage {
+  items: GalleryItem[]
+  totalPages: number
+}
+
+const emptyGalleryPage: GalleryPage = { items: [], totalPages: 1 }
 
 export async function getGalleryCategories(): Promise<GalleryCategory[]> {
   'use cache'
@@ -9,39 +18,42 @@ export async function getGalleryCategories(): Promise<GalleryCategory[]> {
 
   try {
     const data = await apiGet<GalleryCategory[]>('/gallery/categories')
-    if (Array.isArray(data)) {
-      return data
-    }
-    return []
+    return Array.isArray(data) ? data : []
   } catch {
     return []
   }
 }
 
-export async function getGalleryItems(options?: {
-  category?: string
-  page?: number
-  limit?: number
-}): Promise<GalleryItem[]> {
+async function getGalleryPage(page: number, limit: number): Promise<GalleryPage> {
   'use cache'
   cacheLife('hours')
   cacheTag('gallery')
 
-  const params = new URLSearchParams()
-  if (options?.category) params.set('category', options.category)
-  if (options?.page) params.set('page', String(options.page))
-  if (options?.limit) params.set('limit', String(options.limit))
-
-  const queryString = params.toString()
-  const path = queryString ? `/gallery?${queryString}` : '/gallery'
-
+  const params = new URLSearchParams({ page: String(page), limit: String(limit) })
   try {
-    const data = await apiGet<GalleryItem[]>(path)
-    if (Array.isArray(data)) {
-      return data
+    const response = await apiGetEnvelope<GalleryItem[]>(`/gallery?${params.toString()}`)
+    return {
+      items: Array.isArray(response.data) ? response.data : [],
+      totalPages: response.meta?.totalPages ?? 1,
     }
-    return []
   } catch {
-    return []
+    return emptyGalleryPage
   }
+}
+
+export async function getGalleryItems(limit: number): Promise<GalleryItem[]> {
+  const firstPage = await getGalleryPage(1, limit)
+  return firstPage.items
+}
+
+export async function getAllGalleryItems(): Promise<GalleryItem[]> {
+  const firstPage = await getGalleryPage(1, GALLERY_PAGE_SIZE)
+  const remainingPageNumbers = Array.from(
+    { length: Math.max(0, firstPage.totalPages - 1) },
+    (_, index) => index + 2,
+  )
+  const remainingPages = await Promise.all(
+    remainingPageNumbers.map((page) => getGalleryPage(page, GALLERY_PAGE_SIZE)),
+  )
+  return [firstPage, ...remainingPages].flatMap((page) => page.items)
 }

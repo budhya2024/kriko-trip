@@ -77,7 +77,7 @@ export async function POST(request: NextRequest) {
   }
 
   for (const tag of tags as string[]) {
-    revalidateTag(tag, 'max')
+    revalidateTag(tag, { expire: 0 })
   }
 
   return new NextResponse(null, { status: 204 })

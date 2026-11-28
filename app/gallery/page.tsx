@@ -1,11 +1,11 @@
 import { Header, Footer, PageHeader } from "@/components/shared"
-import GalleryClient from "@/components/gallery/GalleryClient"
-import { getGalleryCategories, getGalleryItems } from "@/lib/api/server/gallery"
+import { GalleryClient } from "@/components/gallery"
+import { getAllGalleryItems, getGalleryCategories } from "@/lib/api/server/gallery"
 
 export default async function GalleryPage() {
   const [categories, photos] = await Promise.all([
     getGalleryCategories(),
-    getGalleryItems({ limit: 100 }),
+    getAllGalleryItems(),
   ])
 
   return (

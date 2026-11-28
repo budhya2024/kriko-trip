@@ -9,48 +9,26 @@ import {
   ChevronLeft,
   ChevronRight,
 } from "lucide-react"
-
-export interface GalleryPhotoItem {
-  id: string
-  title: string
-  location: string | null
-  category: {
-    id: string
-    slug: string
-    name: string
-  }
-  imageUrl: string
-  aspect: "landscape" | "portrait" | "wide"
-  displayOrder: number
-}
-
-export interface GalleryCategoryItem {
-  id: string
-  slug: string
-  name: string
-  displayOrder: number
-}
+import type { GalleryCategory, GalleryItem } from "@/lib/api/contracts"
 
 interface GalleryClientProps {
-  categories: GalleryCategoryItem[]
-  photos: GalleryPhotoItem[]
+  categories: GalleryCategory[]
+  photos: GalleryItem[]
 }
+
+const ALL_CATEGORIES = "all"
 
 export default function GalleryClient({
   categories,
   photos,
 }: GalleryClientProps) {
-  const [selectedCategory, setSelectedCategory] = useState<string>("All")
+  const [selectedCategory, setSelectedCategory] = useState<string>(ALL_CATEGORIES)
   const [activePhotoIndex, setActivePhotoIndex] = useState<number | null>(null)
 
   const filteredPhotos =
-    selectedCategory === "All"
+    selectedCategory === ALL_CATEGORIES
       ? photos
-      : photos.filter(
-          (p) =>
-            p.category.name === selectedCategory ||
-            p.category.slug === selectedCategory
-        )
+      : photos.filter((photo) => photo.category.slug === selectedCategory)
 
   const activePhoto =
     activePhotoIndex !== null && activePhotoIndex < filteredPhotos.length
@@ -101,11 +79,11 @@ export default function GalleryClient({
           <button
             type="button"
             onClick={() => {
-              setSelectedCategory("All")
+              setSelectedCategory(ALL_CATEGORIES)
               setActivePhotoIndex(null)
             }}
             className={`px-4 py-2 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap transition-all duration-200 cursor-pointer ${
-              selectedCategory === "All"
+              selectedCategory === ALL_CATEGORIES
                 ? "bg-[#1877F2] text-white shadow-xs"
                 : "bg-white text-gray-700 hover:text-[#1877F2] hover:bg-blue-50/50 border border-gray-200/80"
             }`}
@@ -117,11 +95,11 @@ export default function GalleryClient({
               key={cat.id}
               type="button"
               onClick={() => {
-                setSelectedCategory(cat.name)
+                setSelectedCategory(cat.slug)
                 setActivePhotoIndex(null)
               }}
               className={`px-4 py-2 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap transition-all duration-200 cursor-pointer ${
-                selectedCategory === cat.name
+                selectedCategory === cat.slug
                   ? "bg-[#1877F2] text-white shadow-xs"
                   : "bg-white text-gray-700 hover:text-[#1877F2] hover:bg-blue-50/50 border border-gray-200/80"
               }`}
@@ -136,6 +114,12 @@ export default function GalleryClient({
           <span className="font-semibold text-gray-900">{photos.length}</span> photos
         </div>
       </div>
+
+      {filteredPhotos.length === 0 && (
+        <div className="text-center py-16 bg-white rounded-2xl border border-gray-200">
+          <p className="text-gray-500 text-sm">No photos have been added to the gallery yet.</p>
+        </div>
+      )}
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {filteredPhotos.map((photo, index) => (
