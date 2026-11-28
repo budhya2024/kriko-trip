@@ -2,18 +2,13 @@
 
 import React from "react";
 import Link from "next/link";
-import {
-  FaFacebookF,
-  FaInstagram,
-  FaYoutube,
-  FaPinterestP,
-} from "react-icons/fa6";
 import Image from "next/image";
 import footerBg from "@/public/assets/images/footer-bg-1-2-2.webp";
 import { Phone, Mail } from "lucide-react";
 import { useSiteSettings, DEFAULT_SITE_SETTINGS } from "./SettingsContext";
 import { useSiteNavigation } from "./SiteNavigationContext";
 import { destinationHref, featuredFirst, themeHref } from "@/lib/navigation";
+import { configuredSocialLinks } from "@/lib/social";
 import type { SiteSettings } from "@/lib/api/contracts";
 
 export interface FooterProps {
@@ -41,7 +36,7 @@ export default function Footer({ settings }: FooterProps = {}) {
   const address = currentSettings.address || "BL-A Shop-GLP/5 676 Green Land Park, Sonarpur, Kolkata - 700103";
   const telHref = "tel:" + supportPhone.replace(/\s+/g, "");
   const mailHref = "mailto:" + supportEmail;
-  const socials = currentSettings.socialLinks ?? {};
+  const socialLinks = configuredSocialLinks(currentSettings.socialLinks ?? {});
   const { destinations, themes } = useSiteNavigation();
   const topDestinations = featuredFirst(destinations).slice(0, FOOTER_LINK_LIMIT);
   const popularThemes = themes.slice(0, FOOTER_LINK_LIMIT);
@@ -95,12 +90,7 @@ export default function Footer({ settings }: FooterProps = {}) {
             </div>
 
             <div className="flex items-center gap-2.5 mb-6">
-              {[
-                { icon: FaFacebookF, href: socials.facebook || "https://facebook.com/krikotrip", label: "Facebook" },
-                { icon: FaInstagram, href: socials.instagram || "https://instagram.com/krikotrip", label: "Instagram" },
-                { icon: FaYoutube, href: socials.youtube || "https://youtube.com/@krikotrip", label: "YouTube" },
-                { icon: FaPinterestP, href: socials.pinterest || "https://pinterest.com/krikotrip", label: "Pinterest" },
-              ].map((s) => (
+              {socialLinks.map((s) => (
                 <Link
                   key={s.label}
                   href={s.href}

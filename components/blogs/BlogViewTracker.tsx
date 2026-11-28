@@ -9,11 +9,11 @@ interface BlogViewTrackerProps {
 }
 
 export default function BlogViewTracker({ slug }: BlogViewTrackerProps) {
-  const recordedRef = useRef(false)
+  const recordedSlugRef = useRef<string | null>(null)
 
   useEffect(() => {
-    if (recordedRef.current) return
-    recordedRef.current = true
+    if (recordedSlugRef.current === slug) return
+    recordedSlugRef.current = slug
     apiSend<BlogViewPingResponse>(`/blogs/${encodeURIComponent(slug)}/views`, 'POST').catch(() => null)
   }, [slug])
 

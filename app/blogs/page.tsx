@@ -1,5 +1,6 @@
+import { Suspense } from 'react'
 import { Footer, Header, PageHeader } from '@/components/shared'
-import BlogListClient from '@/components/blogs/BlogListClient'
+import { BlogListClient } from '@/components/blogs'
 import { getAllBlogs, getBlogCategories } from '@/lib/api/server/blogs'
 
 export const metadata = {
@@ -26,10 +27,9 @@ export default async function BlogListPage() {
           bgImage="https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?auto=format&fit=crop&w=2000&q=80"
         />
 
-        <BlogListClient
-          initialPosts={posts}
-          categories={categories}
-        />
+        <Suspense fallback={null}>
+          <BlogListClient initialPosts={posts} categories={categories} />
+        </Suspense>
       </main>
 
       <Footer />

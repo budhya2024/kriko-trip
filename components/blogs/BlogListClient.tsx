@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useMemo, useRef, useState } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowRight, ChevronLeft, ChevronRight, Clock } from 'lucide-react'
@@ -12,22 +13,26 @@ interface BlogListClientProps {
 }
 
 const POSTS_PER_PAGE = 9
+const ALL_CATEGORIES = 'all'
 
 export default function BlogListClient({
   initialPosts,
   categories,
 }: BlogListClientProps) {
-  const [selectedCategory, setSelectedCategory] = useState<string>('all')
+  const router = useRouter()
+  const searchParams = useSearchParams()
+  const requestedCategory = searchParams.get('category')
+  const selectedCategory = categories.some((category) => category.slug === requestedCategory)
+    ? (requestedCategory ?? ALL_CATEGORIES)
+    : ALL_CATEGORIES
   const [currentPage, setCurrentPage] = useState<number>(1)
   const articlesTopRef = useRef<HTMLDivElement>(null)
 
   const filteredPosts = useMemo(() => {
-    if (selectedCategory === 'all') {
+    if (selectedCategory === ALL_CATEGORIES) {
       return initialPosts
     }
-    return initialPosts.filter(
-      (p) => p.category.slug === selectedCategory || p.category.name === selectedCategory,
-    )
+    return initialPosts.filter((post) => post.category.slug === selectedCategory)
   }, [initialPosts, selectedCategory])
 
   const totalPages = Math.max(1, Math.ceil(filteredPosts.length / POSTS_PER_PAGE))
@@ -35,8 +40,11 @@ export default function BlogListClient({
   const currentPosts = filteredPosts.slice(startIndex, startIndex + POSTS_PER_PAGE)
 
   const handleSelectCategory = (catSlug: string) => {
-    setSelectedCategory(catSlug)
     setCurrentPage(1)
+    router.replace(
+      catSlug === ALL_CATEGORIES ? '/blogs' : `/blogs?category=${encodeURIComponent(catSlug)}`,
+      { scroll: false },
+    )
   }
 
   const goToPage = (page: number) => {
@@ -63,9 +71,9 @@ export default function BlogListClient({
         <div className="flex items-center gap-2 overflow-x-auto pb-4 mb-8 sm:mb-10 no-scrollbar">
           <button
             type="button"
-            onClick={() => handleSelectCategory('all')}
+            onClick={() => handleSelectCategory(ALL_CATEGORIES)}
             className={`px-4 py-2 rounded-full text-xs sm:text-sm font-medium transition-all shrink-0 cursor-pointer ${
-              selectedCategory === 'all'
+              selectedCategory === ALL_CATEGORIES
                 ? 'bg-[#00285C] text-white shadow-sm'
                 : 'bg-white text-gray-600 hover:text-gray-900 border border-gray-200'
             }`}
@@ -91,7 +99,11 @@ export default function BlogListClient({
 
       {currentPosts.length === 0 ? (
         <div className="text-center py-16 bg-white rounded-2xl border border-gray-200">
-          <p className="text-gray-500 text-sm">No stories found in this category.</p>
+          <p className="text-gray-500 text-sm">
+            {selectedCategory === ALL_CATEGORIES
+              ? 'No stories have been published yet.'
+              : 'No stories found in this category.'}
+          </p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7">

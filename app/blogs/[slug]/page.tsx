@@ -14,16 +14,19 @@ import {
   Tag,
   User,
 } from 'lucide-react'
-import { FaFacebookF, FaWhatsapp, FaXTwitter } from 'react-icons/fa6'
 import { Footer, Header } from '@/components/shared'
 import PageLoading from '@/components/shared/PageLoading'
-import BlogViewTracker from '@/components/blogs/BlogViewTracker'
-import NewsletterForm from '@/components/blogs/NewsletterForm'
+import { BlogViewTracker, NewsletterForm } from '@/components/blogs'
 import {
   getBlogBySlug,
   getBlogCategories,
   getBlogSlugs,
 } from '@/lib/api/server/blogs'
+import { getSettings } from '@/lib/api/server/settings'
+import { env } from '@/lib/env'
+import { articleShareLinks, configuredSocialLinks } from '@/lib/social'
+
+const articleUrl = (slug: string): string => `${env.NEXT_PUBLIC_SITE_URL}/blogs/${slug}`
 
 interface BlogDetailsPageProps {
   params: Promise<{ slug: string }>
@@ -49,16 +52,17 @@ export async function generateMetadata({ params }: BlogDetailsPageProps) {
     title: post.seoTitle || `${post.title} | KrikoTrip Blog`,
     description: post.metaDescription || post.excerpt,
     alternates: {
-      canonical: post.canonicalUrl || undefined,
+      canonical: post.canonicalUrl || articleUrl(post.slug),
     },
   }
 }
 
 async function BlogDetailsContent({ params }: BlogDetailsPageProps) {
   const { slug } = await params
-  const [blogRes, categories] = await Promise.all([
+  const [blogRes, categories, settings] = await Promise.all([
     getBlogBySlug(slug),
     getBlogCategories(),
+    getSettings(),
   ])
 
   if (!blogRes || !blogRes.data) {
@@ -68,6 +72,8 @@ async function BlogDetailsContent({ params }: BlogDetailsPageProps) {
   const post = blogRes.data
   const recentPosts = blogRes.recent || []
   const relatedPosts = blogRes.related || []
+  const shareLinks = articleShareLinks(articleUrl(post.slug), post.title)
+  const followLinks = configuredSocialLinks(settings.socialLinks ?? {})
 
   const formatDate = (dateStr: string | null | undefined): string => {
     if (!dateStr) return 'Recent'
@@ -279,33 +285,18 @@ async function BlogDetailsContent({ params }: BlogDetailsPageProps) {
                     <Share2 className="w-3.5 h-3.5" />
                     <span>Share:</span>
                   </span>
-                  <a
-                    href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(post.title)}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label="Share on X"
-                    className="w-7 h-7 rounded-full bg-gray-100 hover:bg-black hover:text-white flex items-center justify-center text-gray-700 transition-colors cursor-pointer"
-                  >
-                    <FaXTwitter className="w-3 h-3" />
-                  </a>
-                  <a
-                    href="https://facebook.com"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label="Share on Facebook"
-                    className="w-7 h-7 rounded-full bg-gray-100 hover:bg-[#1877F2] hover:text-white flex items-center justify-center text-gray-700 transition-colors cursor-pointer"
-                  >
-                    <FaFacebookF className="w-3 h-3" />
-                  </a>
-                  <a
-                    href={`https://wa.me/?text=${encodeURIComponent(post.title)}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label="Share on WhatsApp"
-                    className="w-7 h-7 rounded-full bg-gray-100 hover:bg-[#25D366] hover:text-white flex items-center justify-center text-gray-700 transition-colors cursor-pointer"
-                  >
-                    <FaWhatsapp className="w-3 h-3" />
-                  </a>
+                  {shareLinks.map((link) => (
+                    <a
+                      key={link.label}
+                      href={link.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={link.label}
+                      className="w-7 h-7 rounded-full bg-gray-100 hover:bg-[#1877F2] hover:text-white flex items-center justify-center text-gray-700 transition-colors cursor-pointer"
+                    >
+                      <link.icon className="w-3 h-3" />
+                    </a>
+                  ))}
                 </div>
               </div>
             </article>
@@ -365,7 +356,7 @@ async function BlogDetailsContent({ params }: BlogDetailsPageProps) {
                     {categories.map((cat) => (
                       <Link
                         key={cat.id}
-                        href="/blogs"
+                        href={`/blogs?category=${encodeURIComponent(cat.slug)}`}
                         className="flex items-center justify-between text-xs sm:text-sm text-gray-600 hover:text-[#1877F2] transition-colors py-2 cursor-pointer group"
                       >
                         <span className="font-medium">{cat.name}</span>
@@ -379,43 +370,30 @@ async function BlogDetailsContent({ params }: BlogDetailsPageProps) {
                 </div>
               )}
 
-              <div className="bg-white rounded-xl border border-gray-200/90 p-5 shadow-xs">
-                <div>
-                  <h4 className="text-sm sm:text-base font-bold text-[#0B132A]">
-                    Follow Us
-                  </h4>
-                  <div className="h-0.5 w-10 bg-[#03ADFF] mt-1.5 mb-3.5" />
+              {followLinks.length > 0 && (
+                <div className="bg-white rounded-xl border border-gray-200/90 p-5 shadow-xs">
+                  <div>
+                    <h4 className="text-sm sm:text-base font-bold text-[#0B132A]">
+                      Follow Us
+                    </h4>
+                    <div className="h-0.5 w-10 bg-[#03ADFF] mt-1.5 mb-3.5" />
+                  </div>
+                  <div className="flex items-center gap-2.5">
+                    {followLinks.map((link) => (
+                      <a
+                        key={link.label}
+                        href={link.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={link.label}
+                        className="w-8 h-8 rounded-full bg-[#00285C] hover:bg-[#03ADFF] text-white flex items-center justify-center transition-colors cursor-pointer shadow-xs"
+                      >
+                        <link.icon className="w-3.5 h-3.5" />
+                      </a>
+                    ))}
+                  </div>
                 </div>
-                <div className="flex items-center gap-2.5">
-                  <a
-                    href="https://facebook.com"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label="Facebook"
-                    className="w-8 h-8 rounded-full bg-[#00285C] hover:bg-[#03ADFF] text-white flex items-center justify-center transition-colors cursor-pointer shadow-xs"
-                  >
-                    <FaFacebookF className="w-3.5 h-3.5" />
-                  </a>
-                  <a
-                    href="https://twitter.com"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label="Twitter"
-                    className="w-8 h-8 rounded-full bg-[#00285C] hover:bg-black text-white flex items-center justify-center transition-colors cursor-pointer shadow-xs"
-                  >
-                    <FaXTwitter className="w-3.5 h-3.5" />
-                  </a>
-                  <a
-                    href={`https://wa.me/?text=${encodeURIComponent(post.title)}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label="WhatsApp"
-                    className="w-8 h-8 rounded-full bg-[#00285C] hover:bg-[#25D366] text-white flex items-center justify-center transition-colors cursor-pointer shadow-xs"
-                  >
-                    <FaWhatsapp className="w-3.5 h-3.5" />
-                  </a>
-                </div>
-              </div>
+              )}
 
               <NewsletterForm source="blog_sidebar" />
             </aside>
