@@ -1,5 +1,5 @@
 import { env } from '../env'
-import { clearAccessToken, getAccessToken } from '../auth/client'
+import { notifySessionExpired, refreshCustomerSession } from '../auth/session'
 import { ApiError } from './errors'
 
 const API_PREFIX = '/api/v1'
@@ -90,6 +90,8 @@ const prepareHeaders = (options: RequestInit | undefined, body: unknown): Header
   return headers
 }
 
+const isAuthPath = (path: string): boolean => path.startsWith('/auth/')
+
 const request = async (
   path: string,
   method: HttpMethod,
@@ -99,14 +101,7 @@ const request = async (
 ): Promise<Response> => {
   const targetUrl = buildApiUrl(path)
   const headers = prepareHeaders(options, body)
-  const shouldAuthenticate = authenticate && isBrowser() && !headers.has('Authorization')
-
-  if (shouldAuthenticate) {
-    const token = await getAccessToken()
-    if (token) {
-      headers.set('Authorization', `Bearer ${token}`)
-    }
-  }
+  const useSessionCookies = authenticate && isBrowser()
 
   const send = () =>
     fetch(targetUrl, {
@@ -114,20 +109,19 @@ const request = async (
       method,
       headers,
       body: serializeBody(body),
+      ...(useSessionCookies ? { credentials: 'include' as const } : {}),
       signal: options?.signal ?? AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     })
 
   const response = await send()
-  if (response.status !== 401 || !shouldAuthenticate) {
+  if (response.status !== 401 || !useSessionCookies || isAuthPath(path)) {
     return response
   }
 
-  const freshToken = await getAccessToken(true)
-  if (!freshToken) {
-    clearAccessToken()
+  if (!(await refreshCustomerSession())) {
+    notifySessionExpired()
     return response
   }
-  headers.set('Authorization', `Bearer ${freshToken}`)
   return send()
 }
 

@@ -29,29 +29,6 @@ interface AuthFlowProps {
   initialStep?: Extract<AuthFlowStep, 'input' | 'profile'>
 }
 
-function GoogleIcon() {
-  return (
-    <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
-      <path
-        fill="#4285F4"
-        d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-      />
-      <path
-        fill="#34A853"
-        d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-      />
-      <path
-        fill="#FBBC05"
-        d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
-      />
-      <path
-        fill="#EA4335"
-        d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
-      />
-    </svg>
-  )
-}
-
 export default function AuthFlow({
   onSuccess,
   redirectTo = '/',
@@ -62,9 +39,11 @@ export default function AuthFlow({
   const {
     isLoggedIn,
     user,
+    authConfig,
+    signInWithPassword,
+    signUpWithPassword,
     sendEmailOtp,
     verifyEmailOtp,
-    signInWithGoogle,
     completeProfile,
   } = useAuth()
 
@@ -72,6 +51,10 @@ export default function AuthFlow({
   const [step, setStep] = useState<AuthFlowStep>(initialStep)
 
   const [emailInput, setEmailInput] = useState(user?.email ?? '')
+  const [method, setMethod] = useState<'password' | 'code'>('password')
+  const [isSignUp, setIsSignUp] = useState(false)
+  const [password, setPassword] = useState('')
+  const activeMethod = authConfig.emailCodes ? method : 'password'
   const [otp, setOtp] = useState<string[]>(['', '', '', '', '', ''])
   const [timer, setTimer] = useState(30)
   const [isResendActive, setIsResendActive] = useState(false)
@@ -265,14 +248,74 @@ export default function AuthFlow({
     }
   }
 
-  const handleGoogleSignIn = async () => {
+  const handlePasswordSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
     setErrorMessage('')
-    try {
-      await signInWithGoogle(safeRedirect)
-    } catch {
-      setErrorMessage('Failed to initiate Google sign-in')
+
+    const cleanEmail = emailInput.trim().toLowerCase()
+    if (!cleanEmail || !cleanEmail.includes('@') || !cleanEmail.includes('.')) {
+      setErrorMessage('Please enter a valid email address')
+      return
+    }
+    if (isSignUp && fullName.trim().length < 2) {
+      setErrorMessage('Please enter your full name')
+      return
+    }
+    if (password.length < (isSignUp ? 8 : 1)) {
+      setErrorMessage(isSignUp ? 'Use at least 8 characters for your password' : 'Please enter your password')
+      return
+    }
+
+    setIsLoading(true)
+    const result = isSignUp
+      ? await signUpWithPassword(fullName.trim(), cleanEmail, password)
+      : await signInWithPassword(cleanEmail, password)
+    setIsLoading(false)
+
+    if (!result.success) {
+      setErrorMessage(result.error || 'Sign in failed. Please try again.')
+      return
+    }
+    setPassword('')
+    if (!result.profileComplete) {
+      setStep('profile')
     }
   }
+
+  const switchMethod = (next: 'password' | 'code') => {
+    setErrorMessage('')
+    setMethod(next)
+  }
+
+  const emailField = (
+    <div>
+      <label htmlFor="auth-email" className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+        Email Address
+      </label>
+      <div className="relative">
+        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400">
+          <Mail className="h-4 w-4" />
+        </div>
+        <input
+          id="auth-email"
+          type="email"
+          required
+          autoFocus
+          autoComplete="email"
+          disabled={isLoading}
+          value={emailInput}
+          onChange={(e) => {
+            setEmailInput(e.target.value)
+            if (errorMessage) {
+              setErrorMessage('')
+            }
+          }}
+          placeholder="you@example.com"
+          className="w-full pl-9 pr-3 py-2.5 rounded-lg border border-gray-300 text-xs sm:text-sm text-gray-900 bg-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-[#1877F2] transition-colors"
+        />
+      </div>
+    </div>
+  )
 
   return (
     <div className={`w-full ${isModal ? '' : 'max-w-md mx-auto bg-white rounded-2xl shadow-xl border border-gray-100 p-6 sm:p-8'}`}>
@@ -286,7 +329,7 @@ export default function AuthFlow({
           />
         </div>
         <h2 className="text-xl sm:text-2xl font-bold text-gray-900 tracking-tight">
-          {step === 'input' && 'Sign in to KrikoTrip'}
+          {step === 'input' && (isSignUp ? 'Create your KrikoTrip account' : 'Sign in to KrikoTrip')}
           {step === 'otp' && 'Verify your Email'}
           {step === 'profile' && 'Complete your Profile'}
         </h2>
@@ -330,29 +373,56 @@ export default function AuthFlow({
         </div>
       )}
 
-      {step === 'input' && (
-        <form onSubmit={handleSendOtp} className="space-y-4">
+      {step === 'input' && activeMethod === 'password' && (
+        <form onSubmit={handlePasswordSubmit} className="space-y-4">
+          {isSignUp && (
+            <div>
+              <label htmlFor="auth-name" className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+                Full Name
+              </label>
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400">
+                  <User className="h-4 w-4" />
+                </div>
+                <input
+                  id="auth-name"
+                  type="text"
+                  required
+                  autoComplete="name"
+                  disabled={isLoading}
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  placeholder="Your full name"
+                  className="w-full pl-9 pr-3 py-2.5 rounded-lg border border-gray-300 text-xs sm:text-sm text-gray-900 bg-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-[#1877F2] transition-colors"
+                />
+              </div>
+            </div>
+          )}
+
+          {emailField}
+
           <div>
-            <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
-              Email Address
+            <label htmlFor="auth-password" className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1.5">
+              Password
             </label>
             <div className="relative">
               <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400">
-                <Mail className="h-4 w-4" />
+                <ShieldCheck className="h-4 w-4" />
               </div>
               <input
-                type="email"
+                id="auth-password"
+                type="password"
                 required
-                autoFocus
+                autoComplete={isSignUp ? 'new-password' : 'current-password'}
                 disabled={isLoading}
-                value={emailInput}
+                value={password}
                 onChange={(e) => {
-                  setEmailInput(e.target.value)
+                  setPassword(e.target.value)
                   if (errorMessage) {
                     setErrorMessage('')
                   }
                 }}
-                placeholder="you@example.com"
+                placeholder={isSignUp ? 'At least 8 characters' : 'Your password'}
                 className="w-full pl-9 pr-3 py-2.5 rounded-lg border border-gray-300 text-xs sm:text-sm text-gray-900 bg-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-[#1877F2] transition-colors"
               />
             </div>
@@ -363,26 +433,55 @@ export default function AuthFlow({
             disabled={isLoading}
             className="w-full py-2.5 px-4 rounded-lg bg-[#1877F2] hover:bg-blue-600 disabled:opacity-60 text-white text-xs sm:text-sm font-semibold transition-all cursor-pointer flex items-center justify-center gap-2 shadow-xs"
           >
-            <span>{isLoading ? 'Sending Code...' : 'Continue with Email'}</span>
+            <span>{isLoading ? 'Please wait...' : isSignUp ? 'Create Account' : 'Sign In'}</span>
             <ArrowRight className="w-4 h-4" />
           </button>
 
-          <div className="relative my-4">
-            <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-gray-200" />
-            </div>
-            <div className="relative flex justify-center text-xs">
-              <span className="px-3 bg-white text-gray-400 font-medium">Or continue with</span>
-            </div>
-          </div>
+          <p className="text-center text-xs text-gray-500">
+            {isSignUp ? 'Already have an account?' : 'New to KrikoTrip?'}{' '}
+            <button
+              type="button"
+              onClick={() => {
+                setErrorMessage('')
+                setIsSignUp((previous) => !previous)
+              }}
+              className="font-semibold text-[#1877F2] hover:underline cursor-pointer"
+            >
+              {isSignUp ? 'Sign in' : 'Create an account'}
+            </button>
+          </p>
+
+          {authConfig.emailCodes && !isSignUp && (
+            <button
+              type="button"
+              onClick={() => switchMethod('code')}
+              className="w-full text-center text-xs font-semibold text-gray-500 hover:text-gray-800 cursor-pointer"
+            >
+              Email me a sign-in code instead
+            </button>
+          )}
+        </form>
+      )}
+
+      {step === 'input' && activeMethod === 'code' && (
+        <form onSubmit={handleSendOtp} className="space-y-4">
+          {emailField}
+
+          <button
+            type="submit"
+            disabled={isLoading}
+            className="w-full py-2.5 px-4 rounded-lg bg-[#1877F2] hover:bg-blue-600 disabled:opacity-60 text-white text-xs sm:text-sm font-semibold transition-all cursor-pointer flex items-center justify-center gap-2 shadow-xs"
+          >
+            <span>{isLoading ? 'Sending Code...' : 'Email Me a Code'}</span>
+            <ArrowRight className="w-4 h-4" />
+          </button>
 
           <button
             type="button"
-            onClick={handleGoogleSignIn}
-            className="w-full py-2.5 px-4 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 text-xs sm:text-sm font-semibold text-gray-700 transition-colors cursor-pointer flex items-center justify-center gap-2.5 shadow-2xs"
+            onClick={() => switchMethod('password')}
+            className="w-full text-center text-xs font-semibold text-gray-500 hover:text-gray-800 cursor-pointer"
           >
-            <GoogleIcon />
-            <span>Continue with Google</span>
+            Sign in with a password instead
           </button>
         </form>
       )}

@@ -14,7 +14,17 @@ import {
   type CustomerProfileData,
   type UpdateCustomerProfilePayload,
 } from '@/lib/api/customer'
-import { authClient, clearAccessToken, runAuthCall } from '@/lib/auth/client'
+import {
+  fetchAuthConfig,
+  requestCustomerSignInCode,
+  signInCustomer,
+  signInCustomerWithCode,
+  signOutCustomer,
+  signUpCustomer,
+  type AuthConfig,
+} from '@/lib/api/auth'
+import { ApiError } from '@/lib/api/errors'
+import { onSessionExpired } from '@/lib/auth/session'
 import type { CustomerBooking } from '@/lib/api/contracts'
 
 export type TripHistoryItem = CustomerBooking
@@ -57,6 +67,13 @@ interface VerifyOtpResult extends AuthResult {
   profileComplete?: boolean
 }
 
+const DEFAULT_AUTH_CONFIG: AuthConfig = {
+  passwordSignIn: true,
+  customerSignUp: true,
+  emailCodes: false,
+  google: false,
+}
+
 interface AuthContextType {
   user: UserProfile | null
   isLoggedIn: boolean
@@ -65,9 +82,11 @@ interface AuthContextType {
   isProfileDrawerOpen: boolean
   openProfileDrawer: () => void
   closeProfileDrawer: () => void
+  authConfig: AuthConfig
+  signInWithPassword: (email: string, password: string) => Promise<VerifyOtpResult>
+  signUpWithPassword: (name: string, email: string, password: string) => Promise<VerifyOtpResult>
   sendEmailOtp: (email: string) => Promise<AuthResult>
   verifyEmailOtp: (email: string, otp: string) => Promise<VerifyOtpResult>
-  signInWithGoogle: (callbackPath?: string) => Promise<void>
   completeProfile: (input: CompleteProfileInput) => Promise<AuthResult>
   updateProfile: (updates: ProfileUpdate) => Promise<void>
   updateAvatar: (avatarDataUrl: string) => void
@@ -91,6 +110,13 @@ function formatTier(
 }
 
 const DEFAULT_PHONE_COUNTRY_CODE = '+91'
+
+const describeAuthError = (error: unknown, fallback: string): string => {
+  if (!(error instanceof ApiError)) return 'Unable to reach the server. Please try again.'
+  if (error.statusCode === 429) return 'Too many attempts. Please try again later.'
+  if (error.statusCode === 401) return fallback
+  return error.message || fallback
+}
 
 function mapProfileToUser(data: CustomerProfileData): UserProfile {
   const fullPhone = [data.phoneCountryCode, data.phone].filter(Boolean).join(' ')
@@ -116,7 +142,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isProfileDrawerOpen, setIsProfileDrawerOpen] = useState(false)
   const isFetchingProfileRef = useRef(false)
 
-  const session = authClient.useSession()
+  const [authConfig, setAuthConfig] = useState<AuthConfig>(DEFAULT_AUTH_CONFIG)
 
   useEffect(() => {
     try {
@@ -126,121 +152,105 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [])
 
-  const loadProfile = useCallback(async () => {
+  const clearSession = useCallback(() => {
+    setUser(null)
+    setProfileComplete(false)
+    setIsProfileDrawerOpen(false)
+  }, [])
+
+  const loadProfile = useCallback(async (): Promise<boolean | null> => {
     if (isFetchingProfileRef.current) {
-      return
+      return null
     }
     isFetchingProfileRef.current = true
     try {
       const data = await fetchMyProfile()
       setUser(mapProfileToUser(data))
       setProfileComplete(data.profileComplete)
+      return data.profileComplete
     } catch {
       setUser(null)
       setProfileComplete(false)
+      return null
     } finally {
       isFetchingProfileRef.current = false
       setIsAuthLoading(false)
     }
   }, [])
 
-  const [prevSessionUser, setPrevSessionUser] = useState(session.data?.user)
-  if (prevSessionUser !== session.data?.user) {
-    setPrevSessionUser(session.data?.user)
-    if (!session.data?.user && user !== null) {
-      setUser(null)
-      setProfileComplete(false)
-      setIsAuthLoading(false)
-    }
-  }
-
   useEffect(() => {
     let isCancelled = false
-
-    if (!session.isPending && session.data?.user) {
-      void (async () => {
-        try {
-          const profile = await fetchMyProfile()
-          if (!isCancelled) {
-            setUser(mapProfileToUser(profile))
-            setProfileComplete(profile.profileComplete)
-          }
-        } catch {
-          if (!isCancelled) {
-            setUser(null)
-            setProfileComplete(false)
-          }
-        } finally {
-          if (!isCancelled) {
-            setIsAuthLoading(false)
-          }
-        }
-      })()
-    }
-
+    void (async () => {
+      const [profile, config] = await Promise.allSettled([fetchMyProfile(), fetchAuthConfig()])
+      if (isCancelled) return
+      if (config.status === 'fulfilled') {
+        setAuthConfig(config.value)
+      }
+      if (profile.status === 'fulfilled') {
+        setUser(mapProfileToUser(profile.value))
+        setProfileComplete(profile.value.profileComplete)
+      }
+      setIsAuthLoading(false)
+    })()
     return () => {
       isCancelled = true
     }
-  }, [session.isPending, session.data?.user])
+  }, [])
+
+  useEffect(() => onSessionExpired(clearSession), [clearSession])
 
   const openProfileDrawer = useCallback(() => setIsProfileDrawerOpen(true), [])
   const closeProfileDrawer = useCallback(() => setIsProfileDrawerOpen(false), [])
 
+  const finishSignIn = useCallback(async (): Promise<VerifyOtpResult> => {
+    const complete = await loadProfile()
+    return { success: true, profileComplete: complete ?? false }
+  }, [loadProfile])
+
+  const signInWithPassword = useCallback(
+    async (email: string, password: string): Promise<VerifyOtpResult> => {
+      try {
+        await signInCustomer(email, password)
+      } catch (error: unknown) {
+        return { success: false, error: describeAuthError(error, 'Incorrect email or password.') }
+      }
+      return finishSignIn()
+    },
+    [finishSignIn],
+  )
+
+  const signUpWithPassword = useCallback(
+    async (name: string, email: string, password: string): Promise<VerifyOtpResult> => {
+      try {
+        await signUpCustomer(name, email, password)
+      } catch (error: unknown) {
+        return { success: false, error: describeAuthError(error, 'Could not create your account.') }
+      }
+      return finishSignIn()
+    },
+    [finishSignIn],
+  )
+
   const sendEmailOtp = useCallback(async (email: string): Promise<AuthResult> => {
     try {
-      const res = await runAuthCall(() =>
-        authClient.emailOtp.sendVerificationOtp({
-          email,
-          type: 'sign-in',
-        }),
-      )
-      if (res?.error) {
-        return { success: false, error: res.error.message || 'Failed to send verification code.' }
-      }
+      await requestCustomerSignInCode(email)
       return { success: true }
-    } catch {
-      return { success: false, error: 'Failed to send verification code. Please check your connection.' }
+    } catch (error: unknown) {
+      return { success: false, error: describeAuthError(error, 'Failed to send verification code.') }
     }
   }, [])
 
   const verifyEmailOtp = useCallback(
     async (email: string, otp: string): Promise<VerifyOtpResult> => {
       try {
-        const res = await runAuthCall(() => authClient.signIn.emailOtp({ email, otp }))
-        if (res?.error) {
-          const msg = res.error.message?.toLowerCase() ?? ''
-          if (msg.includes('invalid') || msg.includes('otp') || msg.includes('code')) {
-            return { success: false, error: 'Invalid or expired verification code.' }
-          }
-          if (msg.includes('rate limit') || msg.includes('too many')) {
-            return { success: false, error: 'Too many attempts. Please try again later.' }
-          }
-          return { success: false, error: res.error.message || 'Verification failed.' }
-        }
-
-        try {
-          const profileData = await fetchMyProfile()
-          setUser(mapProfileToUser(profileData))
-          setProfileComplete(profileData.profileComplete)
-          return { success: true, profileComplete: profileData.profileComplete }
-        } catch {
-          return { success: true, profileComplete: false }
-        }
-      } catch {
-        return { success: false, error: 'Verification failed. Please try again.' }
+        await signInCustomerWithCode(email, otp)
+      } catch (error: unknown) {
+        return { success: false, error: describeAuthError(error, 'Invalid or expired verification code.') }
       }
+      return finishSignIn()
     },
-    [],
+    [finishSignIn],
   )
-
-  const signInWithGoogle = useCallback(async (callbackPath = '/'): Promise<void> => {
-    const origin = typeof window !== 'undefined' ? window.location.origin : ''
-    const callbackURL = `${origin}${callbackPath.startsWith('/') ? callbackPath : `/${callbackPath}`}`
-    await authClient.signIn.social({
-      provider: 'google',
-      callbackURL,
-    })
-  }, [])
 
   const completeProfile = useCallback(
     async (input: CompleteProfileInput): Promise<AuthResult> => {
@@ -294,15 +304,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = useCallback(async (): Promise<void> => {
     try {
-      await authClient.signOut()
+      await signOutCustomer()
     } catch {
     } finally {
-      clearAccessToken()
-      setUser(null)
-      setProfileComplete(false)
-      setIsProfileDrawerOpen(false)
+      clearSession()
     }
-  }, [])
+  }, [clearSession])
 
   const refreshMe = useCallback(async (): Promise<void> => {
     await loadProfile()
@@ -320,9 +327,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         isProfileDrawerOpen,
         openProfileDrawer,
         closeProfileDrawer,
+        authConfig,
+        signInWithPassword,
+        signUpWithPassword,
         sendEmailOtp,
         verifyEmailOtp,
-        signInWithGoogle,
         completeProfile,
         updateProfile,
         updateAvatar,

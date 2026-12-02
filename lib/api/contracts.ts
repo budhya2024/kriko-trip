@@ -115,3 +115,9 @@ export type SubmitReviewResult = PackageReviewsEndpoint['post']['responses'][201
 
 export type ToggleHelpfulResult =
   paths['/reviews/{id}/helpful']['post']['responses'][200]['content']['application/json']['data']
+
+export type AuthConfig =
+  paths['/auth/config']['get']['responses'][200]['content']['application/json']['data']
+
+export type AuthUser =
+  paths['/auth/customer/sign-up']['post']['responses'][201]['content']['application/json']['data']['user']
