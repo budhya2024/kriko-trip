@@ -8,8 +8,9 @@ import {
   getPackageSlugs,
   getRelatedPackages,
 } from "@/lib/api/server/packages";
+import { toTourPackage } from "@/lib/tour-package";
 import type { TourPackage } from "@/components/tour-packages/types";
-import type { PackageDetail, PackageListItem } from "@/lib/api/contracts";
+import type { PackageDetail } from "@/lib/api/contracts";
 
 type PageParams = { slug: string };
 
@@ -107,6 +108,9 @@ const mapDetailToTourPackage = (detail: PackageDetail): TourPackage => {
       meals: d.meals,
       stay: d.stay,
       activities: d.activities,
+      images: [...d.media]
+        .sort((first, second) => first.sortOrder - second.sortOrder)
+        .map((media) => media.url),
     })),
     inclusions: detail.inclusions || [],
     exclusions: detail.exclusions || [],
@@ -115,41 +119,6 @@ const mapDetailToTourPackage = (detail: PackageDetail): TourPackage => {
     hotel: detail.hotel,
     tripFacts: detail.tripFacts,
     faqs: detail.faqs || [],
-  };
-};
-
-const mapListItemToTourPackage = (item: PackageListItem): TourPackage => {
-  const fallbackImage =
-    "https://images.unsplash.com/photo-1544644181-1484b3fdfc62?auto=format&fit=crop&w=1200&q=80";
-  const cover = item.coverImageUrl || fallbackImage;
-
-  return {
-    id: item.id,
-    slug: item.slug,
-    title: item.title,
-    subtitle: item.subtitle,
-    location: item.locationLabel || `${item.destination.name}, ${item.country}`,
-    destination: item.destination.name,
-    duration: `${item.days} Days / ${item.nights} Nights`,
-    days: item.days,
-    nights: item.nights,
-    travelType: item.travelType,
-    category: item.category,
-    price: Math.round(item.pricePaise / 100),
-    pricePaise: item.pricePaise,
-    originalPrice: item.originalPricePaise
-      ? Math.round(item.originalPricePaise / 100)
-      : undefined,
-    originalPricePaise: item.originalPricePaise,
-    rating: item.ratingAvg,
-    reviewsCount: item.reviewsCount,
-    description:
-      item.subtitle ||
-      `${item.days} Days package in ${item.destination.name}`,
-    image: cover,
-    images: [cover],
-    featured: item.isFeatured,
-    badgeLabel: item.badgeLabel,
   };
 };
 
@@ -167,7 +136,7 @@ async function PackageDetailsContent({
   }
 
   const pkg = mapDetailToTourPackage(detail);
-  const relatedPackages = relatedItems.map(mapListItemToTourPackage);
+  const relatedPackages = relatedItems.map(toTourPackage);
 
   return (
     <div className="min-h-screen bg-white flex flex-col font-sans">

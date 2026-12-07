@@ -42,6 +42,7 @@ export default function TourPackagesContent({
   const selectedTheme = searchParams.get("theme") || initialTheme;
   const selectedBudget = searchParams.get("budget") || initialBudget;
   const selectedDestination = searchParams.get("destination") || initialDestination;
+  const searchQuery = searchParams.get("q")?.trim() ?? "";
   const sortBy = (searchParams.get("sort") as SortOption) || initialSort;
 
   const updateFilters = (updates: Record<string, string | null>) => {
@@ -80,6 +81,10 @@ export default function TourPackagesContent({
     updateFilters({ sort });
   };
 
+  const handleClearSearch = () => {
+    updateFilters({ q: null });
+  };
+
   const handleClearAll = () => {
     router.push("/tour-packages");
   };
@@ -94,7 +99,8 @@ export default function TourPackagesContent({
     (selectedTravelType ? 1 : 0) +
     (selectedTheme ? 1 : 0) +
     (selectedBudget ? 1 : 0) +
-    (selectedDestination ? 1 : 0);
+    (selectedDestination ? 1 : 0) +
+    (searchQuery ? 1 : 0);
 
   const budgetLabelMap: Record<string, string> = {
     "0-20k": "₹0 - ₹20k",
@@ -105,30 +111,30 @@ export default function TourPackagesContent({
   };
 
   return (
-    <section className="w-full bg-[#f8f9fb] py-10 sm:py-14 lg:py-16">
+    <section className="w-full bg-[#f8f9fb] py-8 md:py-16">
       <div className="container">
-        <div className="flex items-center justify-between gap-4 mb-6">
-          <span className="text-xs sm:text-sm font-semibold text-gray-600">
+        <div className="sticky top-0 z-30 bg-[#f8f9fb]/95 backdrop-blur-sm -mx-4 px-4 py-3 border-b border-gray-200/70 mb-4 lg:static lg:z-auto lg:bg-transparent lg:backdrop-blur-none lg:mx-0 lg:px-0 lg:py-0 lg:border-b-0 lg:mb-6 flex items-center justify-between gap-4">
+          <span className="text-xs sm:text-sm font-normal text-gray-500">
             Showing{" "}
-            <strong className="text-gray-950 font-bold">
+            <span className="text-gray-700 font-medium">
               {packages.length}
-            </strong>{" "}
+            </span>{" "}
             of{" "}
-            <strong className="text-gray-950 font-bold">
+            <span className="text-gray-700 font-medium">
               {total}
-            </strong>{" "}
+            </span>{" "}
             Packages
           </span>
 
           <button
             type="button"
             onClick={() => setIsMobileFilterOpen(true)}
-            className="lg:hidden inline-flex items-center gap-2 px-4 py-2.5 rounded-full border border-gray-200 bg-white text-gray-800 text-xs sm:text-sm font-semibold shadow-xs hover:bg-gray-50 transition-colors cursor-pointer"
+            className="lg:hidden inline-flex items-center gap-2 px-4 py-2.5 rounded-full border border-gray-200 bg-white text-gray-600 text-xs sm:text-sm font-medium shadow-2xs hover:bg-gray-50 transition-colors cursor-pointer"
           >
             <SlidersHorizontal className="w-4 h-4 text-[#1877F2]" />
             <span>Filters</span>
             {activeFiltersCount > 0 && (
-              <span className="w-5 h-5 rounded-full bg-[#1877F2] text-white text-[11px] font-bold flex items-center justify-center">
+              <span className="w-5 h-5 rounded-full bg-[#1877F2] text-white text-[11px] font-medium flex items-center justify-center">
                 {activeFiltersCount}
               </span>
             )}
@@ -137,18 +143,29 @@ export default function TourPackagesContent({
 
         {activeFiltersCount > 0 && (
           <div className="flex flex-wrap items-center gap-2 mb-6 animate-in fade-in">
-            <span className="text-xs font-semibold text-gray-400">
+            <span className="text-xs font-medium text-gray-400">
               Active Filters:
             </span>
+
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={handleClearSearch}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-blue-50 border border-blue-200 text-[#1877F2] text-xs font-medium hover:bg-blue-100 transition-colors cursor-pointer"
+              >
+                <span>Search: {searchQuery}</span>
+                <span className="text-sm font-normal">×</span>
+              </button>
+            )}
 
             {selectedDestination && (
               <button
                 type="button"
                 onClick={() => handleSelectDestination(null)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-blue-50 border border-blue-200 text-[#1877F2] text-xs font-semibold hover:bg-blue-100 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-blue-50 border border-blue-200 text-[#1877F2] text-xs font-medium hover:bg-blue-100 transition-colors cursor-pointer"
               >
                 <span>Dest: {selectedDestination}</span>
-                <span className="text-sm font-bold">×</span>
+                <span className="text-sm font-normal">×</span>
               </button>
             )}
 
@@ -156,10 +173,10 @@ export default function TourPackagesContent({
               <button
                 type="button"
                 onClick={() => handleSelectTravelType(null)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-blue-50 border border-blue-200 text-[#1877F2] text-xs font-semibold hover:bg-blue-100 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-blue-50 border border-blue-200 text-[#1877F2] text-xs font-medium hover:bg-blue-100 transition-colors cursor-pointer"
               >
                 <span>Type: {selectedTravelType}</span>
-                <span className="text-sm font-bold">×</span>
+                <span className="text-sm font-normal">×</span>
               </button>
             )}
 
@@ -167,10 +184,10 @@ export default function TourPackagesContent({
               <button
                 type="button"
                 onClick={() => handleSelectTheme(null)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-blue-50 border border-blue-200 text-[#1877F2] text-xs font-semibold hover:bg-blue-100 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-blue-50 border border-blue-200 text-[#1877F2] text-xs font-medium hover:bg-blue-100 transition-colors cursor-pointer"
               >
                 <span>Theme: {selectedTheme}</span>
-                <span className="text-sm font-bold">×</span>
+                <span className="text-sm font-normal">×</span>
               </button>
             )}
 
@@ -178,17 +195,17 @@ export default function TourPackagesContent({
               <button
                 type="button"
                 onClick={() => handleSelectBudget(null)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-blue-50 border border-blue-200 text-[#1877F2] text-xs font-semibold hover:bg-blue-100 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-blue-50 border border-blue-200 text-[#1877F2] text-xs font-medium hover:bg-blue-100 transition-colors cursor-pointer"
               >
                 <span>Budget: {budgetLabelMap[selectedBudget] || selectedBudget}</span>
-                <span className="text-sm font-bold">×</span>
+                <span className="text-sm font-normal">×</span>
               </button>
             )}
 
             <button
               type="button"
               onClick={handleClearAll}
-              className="text-xs text-red-500 hover:text-red-700 font-semibold underline underline-offset-2 ml-1 cursor-pointer"
+              className="text-xs text-red-500 hover:text-red-700 font-medium underline underline-offset-2 ml-1 cursor-pointer"
             >
               Reset all
             </button>
@@ -267,7 +284,7 @@ export default function TourPackagesContent({
                 <div className="w-16 h-16 rounded-full bg-blue-50 text-[#1877F2] flex items-center justify-center mx-auto mb-4">
                   <Search className="w-8 h-8 stroke-[1.8]" />
                 </div>
-                <h3 className="text-lg font-bold text-gray-950">
+                <h3 className="text-lg font-medium text-gray-700">
                   No Tour Packages Found
                 </h3>
                 <p className="text-sm text-gray-500 mt-2 leading-relaxed">

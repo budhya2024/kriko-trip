@@ -4,10 +4,12 @@ import GeneralQuestionsFAQ from "@/components/shared/GeneralQuestionsFAQ";
 import {
   HeroSection,
   StatsBar,
-  FeaturedDestinations,
+  TopDestinations,
   SpecialOffers,
+  TrendingDeals,
   PopularPackages,
   TravelThemesSection,
+  HoneymoonSpecialsSection,
   GallerySection,
   TravelInspirations,
   TestimonialsSection,
@@ -30,11 +32,19 @@ export default function Home() {
         </Suspense>
 
         <Suspense fallback={null}>
-          <FeaturedDestinations />
+          <TrendingDeals />
+        </Suspense>
+
+        <Suspense fallback={null}>
+          <TopDestinations />
         </Suspense>
 
         <Suspense fallback={null}>
           <TravelThemesSection />
+        </Suspense>
+
+        <Suspense fallback={null}>
+          <HoneymoonSpecialsSection />
         </Suspense>
 
         <Suspense fallback={null}>
@@ -44,7 +54,10 @@ export default function Home() {
         <Suspense fallback={null}>
           <GallerySection />
         </Suspense>
-        <TestimonialsSection />
+
+        <Suspense fallback={null}>
+          <TestimonialsSection />
+        </Suspense>
 
         <GeneralQuestionsFAQ />
 

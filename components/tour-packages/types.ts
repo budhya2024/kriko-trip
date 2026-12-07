@@ -6,6 +6,7 @@ export interface ItineraryDay {
   meals?: string | null
   stay?: string | null
   activities?: string[]
+  images?: string[]
 }
 
 export interface PackageFaq {
@@ -25,7 +26,11 @@ export interface HotelInfo {
 export interface TripFacts {
   groupSize?: string
   languages?: string
+  ageRange?: string
   bestSeason?: string
+  meals?: string
+  transport?: string
+  departureTime?: string
   startingPoint?: string
   endingPoint?: string
   [key: string]: string | undefined
@@ -68,3 +73,17 @@ export interface TourPackage {
 }
 
 export type SortOption = 'popular' | 'price-low' | 'price-high' | 'duration' | 'newest'
+
+export interface AppliedCoupon {
+  code: string
+  discountPaise: number
+  discountText: string
+}
+
+export interface SubmittedEnquiry {
+  reference: string
+  name: string
+  travelDate: string
+  travellers: number
+  phone: string
+}

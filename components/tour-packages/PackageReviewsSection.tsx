@@ -9,7 +9,6 @@ import {
   MessageSquarePlus,
   Send,
   X,
-  UserCheck,
   Lock,
   LogIn,
   AlertCircle,
@@ -17,6 +16,8 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/components/shared/AuthContext";
 import AuthModal from "@/components/shared/AuthModal";
+import { useScrollLock } from "@/components/shared/useScrollLock";
+import { MdVerifiedUser } from "react-icons/md";
 import {
   fetchPackageReviews,
   submitReview,
@@ -29,7 +30,6 @@ import { getInitials } from "@/lib/format";
 
 interface PackageReviewsSectionProps {
   packageTitle: string;
-  destination: string;
   rating: number;
   reviewsCount: number;
   packageSlug?: string;
@@ -39,7 +39,6 @@ const MIN_REVIEW_LENGTH = 10;
 
 export default function PackageReviewsSection({
   packageTitle,
-  destination,
   rating,
   reviewsCount,
   packageSlug,
@@ -118,14 +117,12 @@ export default function PackageReviewsSection({
       if (e.key === "Escape") setIsWritingReview(false);
     };
     window.addEventListener("keydown", handleKeyDown);
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
-      document.body.style.overflow = prevOverflow;
     };
   }, [isWritingReview]);
+
+  useScrollLock(isWritingReview);
 
   const handleToggleHelpful = async (reviewId: string) => {
     if (!isLoggedIn) {
@@ -236,7 +233,7 @@ export default function PackageReviewsSection({
     <div id="traveler-reviews" className="mt-10 scroll-mt-24">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
         <div>
-          <h2 className="text-2xl sm:text-[26px] font-semibold text-gray-900 tracking-tight">
+          <h2 className="text-[22px] sm:text-[26px] font-semibold text-gray-900 mb-4 tracking-tight">
             Traveler Reviews
           </h2>
           <p className="text-xs sm:text-sm text-gray-500 mt-0.5 font-normal">
@@ -253,7 +250,7 @@ export default function PackageReviewsSection({
           <button
             type="button"
             onClick={() => setIsWritingReview(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-gray-200 hover:border-[#1877F2] bg-white hover:bg-blue-50/40 text-[#00285C] text-xs sm:text-sm font-medium shadow-2xs transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-sm border border-gray-200 hover:border-[#1877F2] bg-white hover:bg-blue-50/40 text-[#00285C] text-xs sm:text-sm font-medium shadow-2xs transition-colors cursor-pointer"
           >
             <MessageSquarePlus className="w-4 h-4 text-[#1877F2]" />
             <span>Share Your Experience</span>
@@ -270,7 +267,7 @@ export default function PackageReviewsSection({
 
       {isWritingReview && (
         <div
-          className="fixed inset-0 z-[130] flex items-center justify-center p-4"
+          className="fixed inset-0 z-[140] flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="share-experience-modal-title"
@@ -289,15 +286,12 @@ export default function PackageReviewsSection({
                 >
                   Share Your Experience
                 </h3>
-                <p className="text-xs text-gray-500 truncate mt-0.5">
-                  {destination}
-                </p>
               </div>
               <button
                 type="button"
                 onClick={() => setIsWritingReview(false)}
                 aria-label="Close modal"
-                className="w-8 h-8 rounded-lg hover:bg-gray-200/80 text-gray-500 hover:text-gray-800 flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                className="w-8 h-8 rounded-full hover:bg-gray-200/80 text-gray-500 hover:text-gray-800 flex items-center justify-center transition-colors cursor-pointer shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -320,7 +314,7 @@ export default function PackageReviewsSection({
                   <button
                     type="button"
                     onClick={() => setIsWritingReview(false)}
-                    className="px-4 py-2.5 rounded-lg border border-gray-200 hover:bg-gray-50 text-xs sm:text-sm font-medium text-gray-700 transition-colors cursor-pointer"
+                    className="px-4 py-2.5 rounded-sm border border-gray-200 hover:bg-gray-50 text-xs sm:text-sm font-medium text-gray-700 transition-colors cursor-pointer"
                   >
                     Cancel
                   </button>
@@ -330,7 +324,7 @@ export default function PackageReviewsSection({
                       setIsWritingReview(false);
                       setIsAuthModalOpen(true);
                     }}
-                    className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg bg-[#1877F2] hover:bg-[#00285C] text-white text-xs sm:text-sm font-medium shadow-2xs transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-sm bg-[#1877F2] hover:bg-[#00285C] text-white text-xs sm:text-sm font-medium shadow-2xs transition-colors cursor-pointer"
                   >
                     <LogIn className="w-4 h-4" />
                     <span>Sign In to Review</span>
@@ -349,7 +343,7 @@ export default function PackageReviewsSection({
                   </div>
                 )}
 
-                <div className="flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-lg bg-blue-50/70 border border-blue-100">
+                <div className="flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-sm bg-blue-50/70 border border-blue-100">
                   <div className="min-w-0">
                     <span className="block text-[10px] uppercase tracking-wider text-gray-500 font-medium">
                       Selected Package
@@ -358,10 +352,10 @@ export default function PackageReviewsSection({
                       {packageTitle}
                     </span>
                   </div>
-                  <CheckCircle2 className="w-4 h-4 text-[#1877F2] shrink-0" />
+                  <CheckCircle2 className="w-4 h-4 text-green-600 shrink-0" />
                 </div>
 
-                <div className="flex items-center justify-between p-3 rounded-lg bg-[#F8FAFC] border border-gray-200/80">
+                <div className="flex items-center justify-between p-3 rounded-sm bg-[#F8FAFC] border border-gray-200/80">
                   <span className="text-xs sm:text-sm font-medium text-gray-700">
                     Overall Rating <span className="text-red-500">*</span>
                   </span>
@@ -393,7 +387,7 @@ export default function PackageReviewsSection({
                   <select
                     value={reviewTripType}
                     onChange={(e) => setReviewTripType(e.target.value as "couple" | "family" | "friends" | "solo")}
-                    className="w-full px-3 py-2 rounded-lg border border-gray-300 bg-white text-xs sm:text-sm text-gray-800 outline-none focus:border-[#1877F2]"
+                    className="w-full px-3 py-2 rounded-sm border border-gray-300 bg-white text-xs sm:text-sm text-gray-800 outline-none focus:border-[#1877F2]"
                   >
                     <option value="family">Family Trip</option>
                     <option value="couple">Couple Trip</option>
@@ -412,7 +406,7 @@ export default function PackageReviewsSection({
                     placeholder="e.g. Memorable family vacation with great hospitality"
                     value={reviewTitle}
                     onChange={(e) => setReviewTitle(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-gray-300 bg-white text-xs sm:text-sm text-gray-800 outline-none focus:border-[#1877F2]"
+                    className="w-full px-3 py-2 rounded-sm border border-gray-300 bg-white text-xs sm:text-sm text-gray-800 outline-none focus:border-[#1877F2]"
                   />
                 </div>
 
@@ -434,7 +428,7 @@ export default function PackageReviewsSection({
                     value={reviewComment}
                     onChange={(e) => setReviewComment(e.target.value)}
                     aria-describedby="review-comment-hint"
-                    className="w-full px-3 py-2.5 rounded-lg border border-gray-300 focus:border-[#1877F2] bg-white text-xs sm:text-sm text-gray-800 outline-none resize-none"
+                    className="w-full px-3 py-2.5 rounded-sm border border-gray-300 focus:border-[#1877F2] bg-white text-xs sm:text-sm text-gray-800 outline-none resize-none"
                   />
                   {reviewComment.trim().length < MIN_REVIEW_LENGTH && (
                     <p id="review-comment-hint" className="mt-1 text-[11px] text-gray-500">
@@ -447,14 +441,14 @@ export default function PackageReviewsSection({
                   <button
                     type="button"
                     onClick={() => setIsWritingReview(false)}
-                    className="px-4 py-2 rounded-lg border border-gray-200 hover:bg-gray-50 text-xs sm:text-sm font-medium text-gray-700 transition-colors cursor-pointer"
+                    className="px-4 py-2 rounded-sm border border-gray-200 hover:bg-gray-50 text-xs sm:text-sm font-medium text-gray-700 transition-colors cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={isSubmitting || reviewComment.trim().length < MIN_REVIEW_LENGTH}
-                    className="inline-flex items-center gap-1.5 px-5 py-2 rounded-lg bg-[#1877F2] hover:bg-[#00285C] disabled:opacity-50 text-white text-xs sm:text-sm font-medium shadow-2xs transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-5 py-2 rounded-sm bg-[#1877F2] hover:bg-[#00285C] disabled:opacity-50 text-white text-xs sm:text-sm font-medium shadow-2xs transition-colors cursor-pointer"
                   >
                     <Send className="w-3.5 h-3.5" />
                     <span>{isSubmitting ? "Submitting..." : "Submit Review"}</span>
@@ -496,8 +490,8 @@ export default function PackageReviewsSection({
               </div>
             </div>
             <div className="text-right sm:text-left">
-              <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200/70 px-2 py-0.5 rounded-md">
-                <UserCheck className="w-3 h-3" />
+              <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600">
+                <MdVerifiedUser className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                 Verified Ratings
               </span>
               <p className="text-[11px] sm:text-xs text-gray-500 mt-1">
@@ -626,9 +620,9 @@ export default function PackageReviewsSection({
                           {review.authorName}
                         </span>
                         {review.verifiedBooking && (
-                          <span className="inline-flex items-center gap-0.5 text-[10.5px] font-medium text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">
-                            <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                            Verified Traveller
+                          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600">
+                            <MdVerifiedUser className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                            <span>Verified Traveller</span>
                           </span>
                         )}
                       </div>

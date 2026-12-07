@@ -41,6 +41,7 @@ import {
 import { fetchMyBookings, fetchMyBookingDetail } from "@/lib/api/enquiries";
 import { useAuth, TripHistoryItem } from "./AuthContext";
 import CountryPhoneSelect from "./CountryPhoneSelect";
+import { useScrollLock } from "./useScrollLock";
 import { profileFormSchema } from "@/lib/validation/forms";
 import { validateForm } from "@/lib/validation/field-errors";
 import { toUserMessage } from "@/lib/api/errors";
@@ -94,6 +95,8 @@ export default function UserProfileDrawer() {
     updateProfile,
     refreshMe,
   } = useAuth();
+
+  useScrollLock(isProfileDrawerOpen);
 
   const [activeTab, setActiveTab] = useState<"profile" | "trips" | "loyalty">("profile");
   const [selectedTrip, setSelectedTrip] = useState<TripHistoryItem | null>(null);
@@ -306,9 +309,9 @@ export default function UserProfileDrawer() {
         onClick={closeProfileDrawer}
       />
 
-      <div className="fixed inset-y-0 right-0 max-w-full flex pl-4 sm:pl-10">
+      <div className="fixed inset-y-0 right-0 max-w-full flex pl-0 sm:pl-10">
         <div
-          className={`w-screen max-w-[460px] bg-[#F8FAFC] border-l border-gray-200 flex flex-col shadow-2xl transition-transform duration-300 ease-out ${
+          className={`w-screen max-w-full sm:max-w-[460px] bg-[#F8FAFC] border-l-0 sm:border-l border-gray-200 flex flex-col shadow-2xl transition-transform duration-300 ease-out ${
             isProfileDrawerOpen ? "translate-x-0" : "translate-x-full"
           }`}
         >
@@ -380,9 +383,6 @@ export default function UserProfileDrawer() {
                     <h3 className="text-base font-bold text-white truncate">
                       {user.name}
                     </h3>
-                    <span className="px-2 py-0.5 rounded-md bg-amber-400 text-gray-950 text-[10px] font-bold tracking-wide">
-                      {user.tier}
-                    </span>
                   </div>
                   <p className="text-xs text-gray-300 truncate mt-0.5 font-normal">
                     {user.email}
@@ -790,7 +790,7 @@ export default function UserProfileDrawer() {
                     )}
 
                     <div className="p-3 rounded-lg bg-white border border-gray-200/80 shadow-2xs space-y-2 text-xs">
-                      <span className="text-xs font-bold text-gray-900 block">
+                      <span className="text-xs font-semibold text-gray-900 block">
                         Payment &amp; Rewards
                       </span>
 

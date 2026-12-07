@@ -1,10 +1,10 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import footerBg from "@/public/assets/images/footer-bg-1-2-2.webp";
-import { Phone, Mail } from "lucide-react";
+import { Phone, Mail, ChevronDown } from "lucide-react";
 import { useSiteSettings, DEFAULT_SITE_SETTINGS } from "./SettingsContext";
 import { useSiteNavigation } from "./SiteNavigationContext";
 import { destinationHref, featuredFirst, themeHref } from "@/lib/navigation";
@@ -15,17 +15,72 @@ export interface FooterProps {
   settings?: SiteSettings;
 }
 
-const FOOTER_LINK_LIMIT = 11;
+const FOOTER_LINK_LIMIT = 10;
 
 const resources = [
   { label: "About KrikoTrip", href: "/about-us" },
   { label: "Travel Gallery", href: "/gallery" },
+  { label: "Health & Safety Measure", href: "/health-and-safety" },
   { label: "Customize Tour", href: "/contact-us" },
   { label: "Travel Inspirations", href: "/blogs" },
   { label: "All Tour Packages", href: "/tour-packages" },
   { label: "Terms & Condition", href: "/terms-of-service" },
   { label: "Sitemap", href: "/sitemap.xml" },
 ];
+
+type FooterSection = "destinations" | "searches" | "resources";
+
+interface FooterLink {
+  key: string;
+  label: string;
+  href: string;
+}
+
+interface FooterLinkColumnProps {
+  title: string;
+  links: FooterLink[];
+  isOpen: boolean;
+  onToggle: () => void;
+  className: string;
+}
+
+function FooterLinkColumn({ title, links, isOpen, onToggle, className }: FooterLinkColumnProps) {
+  return (
+    <div className={`${className} text-left border-b border-white/10 pb-3 sm:border-b-0 sm:pb-0`}>
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={isOpen}
+        className="w-full flex items-center justify-between text-white font-semibold sm:font-bold text-[16px] sm:text-[18px] sm:mb-5 tracking-tight sm:pointer-events-none cursor-pointer sm:cursor-default"
+      >
+        <span>{title}</span>
+        <ChevronDown
+          className={`w-4 h-4 text-white/80 sm:hidden transition-transform duration-300 ease-out ${isOpen ? "rotate-180" : ""}`}
+        />
+      </button>
+      <div
+        className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out sm:grid-rows-[1fr] sm:opacity-100 ${
+          isOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+        }`}
+      >
+        <div className="overflow-hidden">
+          <ul className="pt-3 sm:pt-0 space-y-2.5 sm:space-y-3">
+            {links.map((link) => (
+              <li key={link.key}>
+                <Link
+                  href={link.href}
+                  className="text-xs sm:text-sm font-medium text-white/80 hover:text-white transition-colors duration-150 inline-block"
+                >
+                  {link.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function Footer({ settings }: FooterProps = {}) {
   const contextSettings = useSiteSettings();
@@ -38,11 +93,27 @@ export default function Footer({ settings }: FooterProps = {}) {
   const mailHref = "mailto:" + supportEmail;
   const socialLinks = configuredSocialLinks(currentSettings.socialLinks ?? {});
   const { destinations, themes } = useSiteNavigation();
-  const topDestinations = featuredFirst(destinations).slice(0, FOOTER_LINK_LIMIT);
-  const popularThemes = themes.slice(0, FOOTER_LINK_LIMIT);
+  const [openSection, setOpenSection] = useState<FooterSection | null>(null);
+  const topDestinationLinks: FooterLink[] = featuredFirst(destinations)
+    .slice(0, FOOTER_LINK_LIMIT)
+    .map((destination) => ({
+      key: destination.slug,
+      label: destination.name,
+      href: destinationHref(destination.slug),
+    }));
+  const popularThemeLinks: FooterLink[] = themes.slice(0, FOOTER_LINK_LIMIT).map((theme) => ({
+    key: theme.slug,
+    label: `${theme.name} Packages`,
+    href: themeHref(theme.slug),
+  }));
+  const resourceLinks: FooterLink[] = resources.map((resource) => ({ key: resource.href, ...resource }));
+
+  const toggleSection = (section: FooterSection) => {
+    setOpenSection((current) => (current === section ? null : section));
+  };
 
   return (
-    <footer className="w-full bg-[#073571] text-white relative overflow-hidden pt-8 md:pt-16 pb-6 md:pb-12">
+    <footer className="w-full bg-[#073571] text-white relative overflow-hidden pt-8 md:pt-16 pb-6 md:pb-12 print:hidden">
       <div className="absolute inset-0 pointer-events-none z-0">
         <Image
           src={footerBg}
@@ -52,8 +123,6 @@ export default function Footer({ settings }: FooterProps = {}) {
           className="object-cover object-bottom"
         />
       </div>
-
-
 
       <div className="container relative z-10">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-8">
@@ -103,64 +172,31 @@ export default function Footer({ settings }: FooterProps = {}) {
                 </Link>
               ))}
             </div>
-
-
-
           </div>
 
-          <div className="lg:col-span-3 text-left">
-            <h3 className="text-white font-bold text-[17px] sm:text-[18px] mb-4 sm:mb-5 tracking-tight">
-              Top Destination
-            </h3>
-            <ul className="space-y-2.5 sm:space-y-3">
-              {topDestinations.map((destination) => (
-                <li key={destination.slug}>
-                  <Link
-                    href={destinationHref(destination.slug)}
-                    className="text-xs sm:text-sm font-medium text-white/80 hover:text-white transition-colors duration-150 inline-block"
-                  >
-                    {destination.name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
+          <FooterLinkColumn
+            title="Top Destination"
+            links={topDestinationLinks}
+            isOpen={openSection === "destinations"}
+            onToggle={() => toggleSection("destinations")}
+            className="lg:col-span-3"
+          />
 
-          <div className="lg:col-span-3 text-left">
-            <h3 className="text-white font-bold text-[17px] sm:text-[18px] mb-4 sm:mb-5 tracking-tight">
-              Popular Search
-            </h3>
-            <ul className="space-y-2.5 sm:space-y-3">
-              {popularThemes.map((theme) => (
-                <li key={theme.slug}>
-                  <Link
-                    href={themeHref(theme.slug)}
-                    className="text-xs sm:text-sm font-medium text-white/80 hover:text-white transition-colors duration-150 inline-block"
-                  >
-                    {theme.name} Packages
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
+          <FooterLinkColumn
+            title="Popular Search"
+            links={popularThemeLinks}
+            isOpen={openSection === "searches"}
+            onToggle={() => toggleSection("searches")}
+            className="lg:col-span-3"
+          />
 
-          <div className="lg:col-span-2 text-left">
-            <h3 className="text-white font-bold text-[17px] sm:text-[18px] mb-4 sm:mb-5 tracking-tight">
-              Resources
-            </h3>
-            <ul className="space-y-2.5 sm:space-y-3">
-              {resources.map((resource) => (
-                <li key={resource.href}>
-                  <Link
-                    href={resource.href}
-                    className="text-xs sm:text-sm font-medium text-white/80 hover:text-white transition-colors duration-150 inline-block"
-                  >
-                    {resource.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
+          <FooterLinkColumn
+            title="Resources"
+            links={resourceLinks}
+            isOpen={openSection === "resources"}
+            onToggle={() => toggleSection("resources")}
+            className="lg:col-span-2"
+          />
 
         </div>
 
@@ -181,6 +217,6 @@ export default function Footer({ settings }: FooterProps = {}) {
           </div>
         </div>
       </div>
-    </footer >
+    </footer>
   );
 }

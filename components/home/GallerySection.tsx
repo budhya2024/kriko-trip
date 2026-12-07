@@ -47,7 +47,7 @@ export default async function GallerySection() {
           </div>
 
           <div className="w-full lg:w-[68%] xl:w-[70%] relative">
-            <div className="flex gap-1.5 sm:gap-2.5 items-start relative">
+            <div className="flex gap-1.5 sm:gap-2.5 items-stretch relative">
               <div className="w-[64%] sm:w-[65%] flex flex-col gap-1.5 sm:gap-2.5">
                 <div className="flex items-end gap-1.5 sm:gap-2.5">
                   <div className="relative w-[52%] aspect-[4/3] overflow-hidden shadow-xs group">
@@ -126,8 +126,8 @@ export default async function GallerySection() {
                 </div>
               </div>
 
-              <div className="w-[36%] sm:w-[35%] flex flex-col gap-1.5 sm:gap-2.5">
-                <div className="relative w-full aspect-[4/3] overflow-hidden shadow-xs mt-3 sm:mt-6 lg:mt-8 group">
+              <div className="w-[36%] sm:w-[35%] flex flex-col gap-1.5 sm:gap-2.5 h-full">
+                <div className="relative w-full aspect-[4/3] overflow-hidden shadow-xs mt-3 sm:mt-6 lg:mt-8 group shrink-0">
                   <Image
                     src={img5}
                     alt={items[4]?.title || "Travelers group selfie"}
@@ -138,13 +138,13 @@ export default async function GallerySection() {
                   />
                 </div>
 
-                <div className="relative w-full aspect-[4/3] sm:aspect-auto overflow-hidden shadow-xs group flex-1 min-h-[140px]">
+                <div className="relative w-full overflow-hidden shadow-xs group flex-1 min-h-[260px] xs:min-h-[300px] sm:min-h-[360px] md:min-h-[420px]">
                   <Image
                     src={img6}
-                    alt={items[5]?.title || "Indian Heritage Monument"}
+                    alt={items[5]?.title || "Bali Temple Gate"}
                     fill
-                    sizes="(max-width: 640px) 50vw, 30vw"
-                    className="object-cover transition-transform duration-500 group-hover:scale-105"
+                    sizes="(max-width: 1024px) 40vw, 30vw"
+                    className="object-cover object-center transition-transform duration-500 group-hover:scale-105"
                     priority
                   />
                 </div>

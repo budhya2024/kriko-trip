@@ -1,12 +1,17 @@
 import React, { Suspense } from "react";
-import { Header, Footer, PageHeader } from "@/components/shared";
+import {
+  Header,
+  Footer,
+  PageHeader,
+  TourListFloatingCallbackButton,
+} from "@/components/shared";
 import TourPackagesContent from "@/components/tour-packages/TourPackagesContent";
 import { getPackages, type GetPackagesFilters } from "@/lib/api/server/packages";
 import { getAllDestinations } from "@/lib/api/server/destinations";
 import { getTravelThemes } from "@/lib/api/server/themes";
 import { toPaise } from "@/lib/format";
-import type { TourPackage, SortOption } from "@/components/tour-packages/types";
-import type { PackageListItem } from "@/lib/api/contracts";
+import { toTourPackage } from "@/lib/tour-package";
+import type { SortOption } from "@/components/tour-packages/types";
 
 export const metadata = {
   title: "Tour Packages | KrikoTrip Travel Agency",
@@ -17,44 +22,6 @@ export const metadata = {
 interface TourPackagesPageProps {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }
-
-const mapItemToTourPackage = (item: PackageListItem): TourPackage => {
-  const fallbackImage =
-    "https://images.unsplash.com/photo-1544644181-1484b3fdfc62?auto=format&fit=crop&w=1200&q=80";
-  const cover = item.coverImageUrl || fallbackImage;
-
-  return {
-    id: item.id,
-    slug: item.slug,
-    title: item.title,
-    subtitle: item.subtitle,
-    location: item.locationLabel || `${item.destination.name}, ${item.country}`,
-    destination: item.destination.name,
-    duration: `${item.days} Days / ${item.nights} Nights`,
-    days: item.days,
-    nights: item.nights,
-    travelType: item.travelType,
-    category: item.category,
-    price: Math.round(item.pricePaise / 100),
-    pricePaise: item.pricePaise,
-    originalPrice: item.originalPricePaise
-      ? Math.round(item.originalPricePaise / 100)
-      : undefined,
-    originalPricePaise: item.originalPricePaise,
-    rating: item.ratingAvg,
-    reviewsCount: item.reviewsCount,
-    description:
-      item.subtitle ||
-      `${item.days} Days and ${item.nights} Nights package in ${item.destination.name}`,
-    image: cover,
-    images: [cover],
-    featured: item.isFeatured,
-    badgeLabel: item.badgeLabel,
-    itinerary: [],
-    inclusions: [],
-    exclusions: [],
-  };
-};
 
 const BUDGET_RANGES_RUPEES: Record<string, { min: number; max?: number }> = {
   "0-20k": { min: 0, max: 20000 },
@@ -109,7 +76,7 @@ async function TourPackagesLoader({
     getTravelThemes(),
   ]);
 
-  const mappedPackages = packagesResult.data.map(mapItemToTourPackage);
+  const mappedPackages = packagesResult.data.map(toTourPackage);
   const formattedDestinations = destinationsList.map((d) => ({
     id: d.id,
     label: d.name,
@@ -160,6 +127,8 @@ export default function TourPackagesPage({ searchParams }: TourPackagesPageProps
           <TourPackagesLoader searchParams={searchParams} />
         </Suspense>
       </main>
+
+      <TourListFloatingCallbackButton />
 
       <Footer />
     </div>

@@ -6,7 +6,7 @@ import {
   Calendar,
   ChevronLeft,
   ChevronRight,
-  ChevronDown,
+  X,
 } from "lucide-react";
 
 interface BankingDatePickerProps {
@@ -17,7 +17,8 @@ interface BankingDatePickerProps {
   minDate?: string;
   className?: string;
   inline?: boolean;
-  align?: "left" | "right";
+  align?: "left" | "right" | "center";
+  centerModal?: boolean;
   onClose?: () => void;
 }
 
@@ -52,6 +53,33 @@ function startOfToday(): Date {
   return now;
 }
 
+function parseDayStart(dateStr: string): Date {
+  const parts = dateStr.split("-");
+  const date = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
+  date.setHours(0, 0, 0, 0);
+  return date;
+}
+
+function endOfDayOneYearAfter(date: Date): Date {
+  const max = new Date(date.getFullYear() + 1, date.getMonth(), date.getDate());
+  max.setHours(23, 59, 59, 999);
+  return max;
+}
+
+function isMonthOnOrBefore(month: Date, reference: Date): boolean {
+  return (
+    month.getFullYear() < reference.getFullYear() ||
+    (month.getFullYear() === reference.getFullYear() && month.getMonth() <= reference.getMonth())
+  );
+}
+
+function isMonthOnOrAfter(month: Date, reference: Date): boolean {
+  return (
+    month.getFullYear() > reference.getFullYear() ||
+    (month.getFullYear() === reference.getFullYear() && month.getMonth() >= reference.getMonth())
+  );
+}
+
 interface MonthNavigation {
   forValue: string;
   month: Date;
@@ -65,16 +93,15 @@ export default function BankingDatePicker({
   className = "",
   inline = false,
   align = "left",
+  centerModal = false,
   onClose,
 }: BankingDatePickerProps) {
   const [isOpen, setIsOpen] = useState(inline);
   const [returnDate, setReturnDate] = useState<string>("");
-  const [isMonthPickerOpen, setIsMonthPickerOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
   const handleClose = () => {
     setIsOpen(false);
-    setIsMonthPickerOpen(false);
     if (onClose) onClose();
   };
 
@@ -95,12 +122,9 @@ export default function BankingDatePicker({
     setMonthNavigation({ forValue: value, month });
   };
 
-  const effectiveMinDate = minDate
-    ? (() => {
-      const parts = minDate.split("-");
-      return new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
-    })()
-    : today;
+  const effectiveMinDate = minDate ? parseDayStart(minDate) : today;
+  const maxDate = today ? endOfDayOneYearAfter(today) : null;
+  const isCentered = align === "center" || centerModal;
 
   const closeOnOutsideClick = useEffectEvent((event: MouseEvent | TouchEvent) => {
     if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
@@ -146,11 +170,11 @@ export default function BankingDatePicker({
     })()
     : null;
 
-  const isPrevMonthDisabled = today
-    ? viewDate.getFullYear() < today.getFullYear() ||
-    (viewDate.getFullYear() === today.getFullYear() &&
-      viewDate.getMonth() <= today.getMonth())
+  const isPrevMonthDisabled = effectiveMinDate
+    ? isMonthOnOrBefore(viewDate, effectiveMinDate)
     : false;
+
+  const isNextMonthDisabled = maxDate ? isMonthOnOrAfter(viewDate, maxDate) : false;
 
   const handlePrevMonth = (e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
@@ -160,6 +184,7 @@ export default function BankingDatePicker({
 
   const handleNextMonth = (e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
+    if (isNextMonthDisabled) return;
     setViewDate(new Date(viewDate.getFullYear(), viewDate.getMonth() + 1, 1));
   };
 
@@ -197,9 +222,6 @@ export default function BankingDatePicker({
     });
   };
 
-  const currentYear = today ? today.getFullYear() : 2026;
-  const yearOptions = Array.from({ length: 11 }, (_, i) => currentYear + i);
-
   const year = viewDate.getFullYear();
   const month = viewDate.getMonth();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
@@ -229,7 +251,9 @@ export default function BankingDatePicker({
     const isWeekendSat = dayOfWeek === 5;
     const isWeekendSun = dayOfWeek === 6;
 
-    const isDisabled = effectiveMinDate ? cellDate < effectiveMinDate : false;
+    const isPast = effectiveMinDate ? cellDate < effectiveMinDate : false;
+    const isTooFarFuture = maxDate ? cellDate > maxDate : false;
+    const isDisabled = isPast || isTooFarFuture;
 
     const isStart =
       selectedStartObj && cellDate.getTime() === selectedStartObj.getTime();
@@ -260,21 +284,18 @@ export default function BankingDatePicker({
         <button
           type="button"
           onClick={() => setIsOpen(!isOpen)}
-          className="w-full h-[46px] flex items-center justify-between gap-1.5 px-3 py-2.5 rounded-lg border border-gray-300 hover:border-gray-400 focus:border-[#1877F2] bg-white transition-colors text-left cursor-pointer group min-w-0"
+          className="w-full h-[46px] flex items-center gap-2 px-3 py-2.5 rounded-lg border border-gray-300 hover:border-gray-400 focus:border-[#1877F2] bg-white transition-colors text-left cursor-pointer group min-w-0"
         >
-          <div className="flex items-center gap-2 min-w-0 flex-1 overflow-hidden">
-            <Calendar className="w-4 h-4 text-[#1877F2] shrink-0" />
-            {value ? (
-              <span className="text-xs sm:text-sm font-medium text-gray-900 truncate">
-                {formatTriggerDisplay(selectedStartObj)}
-              </span>
-            ) : (
-              <span className="text-xs sm:text-sm font-normal text-gray-400 select-none truncate">
-                {placeholder}
-              </span>
-            )}
-          </div>
-          <ChevronDown className="w-3.5 h-3.5 text-gray-400 group-hover:text-gray-600 shrink-0 transition-transform duration-200" />
+          <Calendar className="w-4 h-4 text-[#1877F2] shrink-0" />
+          {value ? (
+            <span className="text-xs sm:text-sm font-medium text-gray-900 truncate">
+              {formatTriggerDisplay(selectedStartObj)}
+            </span>
+          ) : (
+            <span className="text-xs sm:text-sm font-normal text-gray-400 select-none truncate">
+              {placeholder}
+            </span>
+          )}
         </button>
       )}
 
@@ -282,7 +303,9 @@ export default function BankingDatePicker({
         <>
           {!inline && (
             <div
-              className="sm:hidden fixed inset-0 z-[120] bg-black/35 backdrop-blur-xs animate-in fade-in duration-150"
+              className={`fixed inset-0 z-[130] bg-black/45 backdrop-blur-xs transition-opacity ${
+                isCentered ? "block" : "sm:hidden block"
+              }`}
               onClick={handleClose}
             />
           )}
@@ -290,28 +313,22 @@ export default function BankingDatePicker({
           <div
             className={
               inline
-                ? "relative w-full bg-white rounded-lg border border-gray-200 p-3 sm:p-4 z-50 animate-in fade-in duration-150"
-                : `fixed sm:absolute left-1/2 -translate-x-1/2 sm:translate-x-0 ${align === "right"
-                  ? "sm:right-0 sm:left-auto"
-                  : "sm:left-0 sm:right-auto"
-                } top-1/2 -translate-y-1/2 sm:translate-y-0 sm:top-[calc(100%+6px)] z-[130] sm:z-50 w-[80vw] max-w-[340px] sm:w-[360px] bg-white rounded-xl border border-gray-200/90 p-3.5 sm:p-4 shadow-xl sm:shadow-lg animate-in fade-in duration-150 max-h-[92vh] overflow-y-auto`
+                ? "relative w-full bg-white rounded-lg border border-gray-200 p-3 sm:p-4 z-50"
+                : isCentered
+                  ? "fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-[140] w-[90vw] max-w-[360px] bg-white rounded-2xl border border-gray-200 p-4 shadow-2xl max-h-[92vh] overflow-y-auto"
+                  : `fixed sm:absolute left-1/2 -translate-x-1/2 sm:translate-x-0 ${
+                      align === "right" ? "sm:right-0 sm:left-auto" : "sm:left-0 sm:right-auto"
+                    } top-1/2 -translate-y-1/2 sm:translate-y-0 sm:top-[calc(100%+6px)] z-[130] sm:z-50 w-[80vw] max-w-[340px] sm:w-[360px] bg-white rounded-xl border border-gray-200/90 p-3.5 sm:p-4 shadow-xl sm:shadow-lg max-h-[92vh] overflow-y-auto`
             }
           >
-
-
             <div className="relative">
-              <div className="mb-2 px-1 flex items-center justify-between relative">
-                <button
-                  type="button"
-                  onClick={() => setIsMonthPickerOpen((prev) => !prev)}
-                  className="flex items-center gap-1.5 text-sm sm:text-base font-bold text-[#0F172A] hover:text-[#1877F2] transition-colors cursor-pointer group"
-                >
+              <div className="mb-4 px-1 flex items-center justify-between relative">
+                <div className="flex items-center gap-1.5 text-sm sm:text-base font-bold text-[#0F172A] select-none">
                   <span>{MONTH_NAMES[month]}</span>
-                  <span className="text-xs font-normal text-gray-400 group-hover:text-gray-600">
+                  <span className="text-xs font-normal text-gray-500">
                     {year}
                   </span>
-                  <ChevronDown className="w-3.5 h-3.5 text-gray-400 group-hover:text-[#1877F2]" />
-                </button>
+                </div>
 
                 <div className="flex items-center gap-1">
                   <button
@@ -328,54 +345,27 @@ export default function BankingDatePicker({
                   </button>
                   <button
                     type="button"
+                    disabled={isNextMonthDisabled}
                     onClick={() => handleNextMonth()}
-                    className="w-6 h-6 rounded-md flex items-center justify-center text-[#3b82f6] hover:bg-blue-50 transition-colors cursor-pointer"
+                    className={`w-6 h-6 rounded-md flex items-center justify-center transition-colors ${isNextMonthDisabled
+                      ? "text-gray-300 cursor-not-allowed"
+                      : "text-[#3b82f6] hover:bg-blue-50 cursor-pointer"
+                      }`}
                     aria-label="Next Month"
                   >
                     <ChevronRight className="w-4 h-4 stroke-[2.5]" />
                   </button>
+                  {!inline && (
+                    <button
+                      type="button"
+                      onClick={handleClose}
+                      className="w-6 h-6 rounded-md text-gray-400 hover:text-gray-700 hover:bg-gray-100 flex items-center justify-center transition-colors cursor-pointer ml-1"
+                      aria-label="Close Calendar"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
                 </div>
-
-                {isMonthPickerOpen && (
-                  <div className="absolute top-7 left-0 z-30 bg-white rounded-lg border border-gray-200 p-2.5 w-[240px] animate-in fade-in duration-100">
-                    <div className="flex items-center justify-between pb-1.5 mb-1.5 border-b border-gray-100">
-                      <span className="text-[11px] font-semibold text-gray-600">Month & Year</span>
-                      <select
-                        value={year}
-                        onChange={(e) => {
-                          const newY = parseInt(e.target.value);
-                          setViewDate(new Date(newY, month, 1));
-                        }}
-                        className="text-xs font-bold text-[#1877F2] bg-blue-50 px-1.5 py-0.5 rounded cursor-pointer border-none outline-none"
-                      >
-                        {yearOptions.map((y) => (
-                          <option key={y} value={y}>
-                            {y}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div className="grid grid-cols-3 gap-1">
-                      {MONTH_NAMES.map((name, idx) => (
-                        <button
-                          key={name}
-                          type="button"
-                          onClick={() => {
-                            setViewDate(new Date(year, idx, 1));
-                            setIsMonthPickerOpen(false);
-                          }}
-                          className={`py-1 px-1.5 rounded text-xs font-medium transition-colors ${idx === month
-                            ? "bg-[#1877F2] text-white font-semibold"
-                            : "text-gray-700 hover:bg-gray-100"
-                            }`}
-                        >
-                          {name.slice(0, 3)}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
               </div>
 
               <div className="grid grid-cols-7 gap-y-0.5 mb-1 text-center select-none">

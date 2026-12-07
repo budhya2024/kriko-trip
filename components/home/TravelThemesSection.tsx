@@ -18,7 +18,7 @@ export default async function TravelThemesSection() {
       <div className="container relative z-10">
         <div className="mb-6 md:mb-8 text-left">
           <h2 className="section-title">
-            Choose Your Travel Theme
+            Kriko Trips Travel Theme
           </h2>
         </div>
 

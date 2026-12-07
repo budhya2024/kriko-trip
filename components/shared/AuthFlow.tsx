@@ -588,7 +588,7 @@ export default function AuthFlow({
             <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
               Mobile Number <span className="text-red-500">*</span>
             </label>
-            <div className="flex rounded-lg border border-gray-300 focus-within:border-[#1877F2] focus-within:ring-2 focus-within:ring-blue-500/20 overflow-hidden bg-white">
+            <div className="flex rounded-lg border border-gray-300 focus-within:border-[#1877F2] focus-within:ring-2 focus-within:ring-blue-500/20 bg-white">
               <CountryPhoneSelect
                 value={phoneCountryCode}
                 onChange={(code) => setPhoneCountryCode(code)}

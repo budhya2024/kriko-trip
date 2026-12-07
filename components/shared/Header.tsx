@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
+import React, { Suspense, useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { usePathname } from "next/navigation";
 import brandLogo from "@/public/assets/images/brand-logo.png";
 import {
   Search,
@@ -12,7 +13,21 @@ import {
   Plus,
   Minus,
   Menu,
+  Sparkles,
+  ArrowRight,
 } from "lucide-react";
+import AuthModal from "./AuthModal";
+import BodyPortal from "./BodyPortal";
+import SearchModal from "./SearchModal";
+import UserProfileDrawer from "./UserProfileDrawer";
+import DestinationsDropdown, { groupDestinationsByRegion } from "./DestinationsDropdown";
+import { useScrollLock } from "./useScrollLock";
+import { useAuth } from "./AuthContext";
+import { useSiteSettings } from "./SettingsContext";
+import { useSiteNavigation } from "./SiteNavigationContext";
+import { destinationHref, themeHref } from "@/lib/navigation";
+import { apiGet } from "@/lib/api/http";
+import type { OfferItem, SiteSettings } from "@/lib/api/contracts";
 
 function WhatsAppIcon({ className, fill = "currentColor" }: { className?: string; fill?: string }) {
   return (
@@ -22,16 +37,17 @@ function WhatsAppIcon({ className, fill = "currentColor" }: { className?: string
   );
 }
 
+const ANNOUNCEMENT_INTERVAL_MS = 3500;
+
 const navItems = [
   {
     name: "Home",
     href: "/",
-    isActive: true,
     hasDropdown: false,
   },
   {
     name: "Destinations",
-    href: "/#featured-destinations",
+    href: "/#top-destinations",
     hasDropdown: true,
     isMegaMenu: true,
   },
@@ -63,23 +79,173 @@ const navItems = [
   },
 ];
 
-import AuthModal from "./AuthModal";
-import BodyPortal from "./BodyPortal";
-import SearchModal from "./SearchModal";
-import UserProfileDrawer from "./UserProfileDrawer";
-import { useAuth } from "./AuthContext";
-import { useSiteSettings, DEFAULT_SITE_SETTINGS } from "./SettingsContext";
-import { useSiteNavigation } from "./SiteNavigationContext";
-import { destinationHref, featuredFirst, themeHref } from "@/lib/navigation";
-import type { SiteSettings } from "@/lib/api/contracts";
-
 export interface HeaderProps {
   settings?: SiteSettings;
 }
 
+interface HeaderContentProps extends HeaderProps {
+  pathname: string | null;
+}
+
+interface AnnouncementBarProps {
+  offers: OfferItem[];
+  activeIndex: number;
+}
+
+const isRouteActive = (pathname: string | null, href: string): boolean => {
+  if (pathname === null || href.startsWith("/#")) {
+    return false;
+  }
+  if (href === "/") {
+    return pathname === "/";
+  }
+  return pathname === href || pathname.startsWith(`${href}/`);
+};
+
+function useAnnouncementOffers() {
+  const [offers, setOffers] = useState<OfferItem[]>([]);
+  const [activeIndex, setActiveIndex] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    apiGet<OfferItem[]>("/offers", { signal: controller.signal })
+      .then(setOffers)
+      .catch(() => {});
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    if (offers.length < 2) return;
+    const timer = setInterval(() => {
+      setActiveIndex((prev) => (prev + 1) % offers.length);
+    }, ANNOUNCEMENT_INTERVAL_MS);
+    return () => clearInterval(timer);
+  }, [offers.length]);
+
+  return { offers, activeIndex: offers.length > 0 ? activeIndex % offers.length : 0 };
+}
+
+function MobileAnnouncementBar({ offers, activeIndex }: AnnouncementBarProps) {
+  if (offers.length === 0) return null;
+
+  return (
+    <div className="lg:hidden w-full bg-[#00285C] text-white px-3">
+      <div className="h-8 overflow-hidden relative">
+        <div
+          className="h-full transition-transform duration-500 ease-out"
+          style={{ transform: `translateY(-${activeIndex * 100}%)` }}
+        >
+          {offers.map((offer) => (
+            <Link
+              key={offer.id}
+              href={offer.linkUrl}
+              className="h-8 flex items-center justify-center gap-2 text-[11px] sm:text-xs font-normal tracking-wide text-center"
+            >
+              {offer.badgeLabel && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-gradient-to-r from-[#F59E0B] to-[#EA580C] text-white text-[10px] font-medium shrink-0">
+                  <Sparkles className="w-2.5 h-2.5" />
+                  <span>{offer.badgeLabel}</span>
+                </span>
+              )}
+              <span className="truncate text-white/95">{offer.title}</span>
+              <ArrowRight className="w-3 h-3 text-sky-300 shrink-0" />
+            </Link>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function DesktopAnnouncementBar({ offers, activeIndex }: AnnouncementBarProps) {
+  return (
+    <div className="w-full h-10 bg-[#f4f5f7] hover:bg-[#eceef2] rounded-full overflow-hidden transition-colors">
+      <div
+        className="h-full transition-transform duration-500 ease-out"
+        style={{ transform: `translateY(-${activeIndex * 100}%)` }}
+      >
+        {offers.map((offer) => (
+          <Link
+            key={offer.id}
+            href={offer.linkUrl}
+            className="group h-10 w-full px-3 flex items-center justify-between gap-2.5"
+          >
+            {offer.badgeLabel && (
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-[#F59E0B] to-[#EA580C] text-white text-[11px] font-medium shrink-0">
+                <Sparkles className="w-3 h-3" />
+                <span>{offer.badgeLabel}</span>
+              </span>
+            )}
+            <span className="flex-1 text-[13px] font-medium text-gray-700 group-hover:text-[#00285C] truncate">
+              {offer.title}
+            </span>
+            <span className="inline-flex items-center gap-1 text-xs font-medium text-[#1877F2] shrink-0 pr-1">
+              <span>Explore</span>
+              <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+            </span>
+          </Link>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function DesktopSearchBar({ onOpen }: { onOpen: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className="relative w-full text-left cursor-pointer group"
+    >
+      <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-gray-400 group-hover:text-[#1877F2] transition-colors">
+        <Search className="w-[18px] h-[18px] stroke-[2]" />
+      </div>
+      <div className="w-full bg-[#f4f5f7] hover:bg-[#eceef2] text-gray-400 hover:text-gray-600 text-sm font-normal pl-11 pr-4 py-2.5 rounded-full border border-transparent transition-all duration-200">
+        Find Your Perfect Tour Package
+      </div>
+    </button>
+  );
+}
+
+interface MobileDrawerLinkProps {
+  href: string;
+  label: string;
+  isActive: boolean;
+  onNavigate: () => void;
+}
+
+function MobileDrawerLink({ href, label, isActive, onNavigate }: MobileDrawerLinkProps) {
+  return (
+    <div className="py-2.5 border-b border-gray-50">
+      <Link
+        href={href}
+        onClick={onNavigate}
+        className={`block text-[16px] font-bold transition-colors ${
+          isActive ? "text-[#1877F2]" : "text-gray-900 hover:text-[#1877F2]"
+        }`}
+      >
+        {label}
+      </Link>
+    </div>
+  );
+}
+
 export default function Header({ settings }: HeaderProps = {}) {
+  return (
+    <Suspense fallback={<HeaderContent settings={settings} pathname={null} />}>
+      <PathnameAwareHeader settings={settings} />
+    </Suspense>
+  );
+}
+
+function PathnameAwareHeader({ settings }: HeaderProps) {
+  const pathname = usePathname();
+  return <HeaderContent settings={settings} pathname={pathname} />;
+}
+
+function HeaderContent({ settings, pathname }: HeaderContentProps) {
   const contextSettings = useSiteSettings();
-  const currentSettings = settings ?? contextSettings ?? DEFAULT_SITE_SETTINGS;
+  const currentSettings = settings ?? contextSettings;
   const supportPhone = currentSettings.supportPhone;
   const supportEmail = currentSettings.contactEmail;
   const whatsappNumber = currentSettings.whatsappNumber || currentSettings.supportPhone;
@@ -98,7 +264,12 @@ export default function Header({ settings }: HeaderProps = {}) {
 
   const [openMobileSection, setOpenMobileSection] = useState<string | null>("Destinations");
   const { destinations, themes } = useSiteNavigation();
-  const menuDestinations = featuredFirst(destinations);
+  const destinationGroups = groupDestinationsByRegion(destinations);
+  const [openMobileRegion, setOpenMobileRegion] = useState<string | null>(
+    destinationGroups[0]?.region ?? null
+  );
+  const { offers, activeIndex } = useAnnouncementOffers();
+  const closeMobileDrawer = () => setIsMobileDrawerOpen(false);
   const themeLinks = [
     { label: "All Packages", href: "/tour-packages" },
     ...themes.map((theme) => ({ label: theme.name, href: themeHref(theme.slug) })),
@@ -133,16 +304,7 @@ export default function Header({ settings }: HeaderProps = {}) {
     };
   }, []);
 
-  useEffect(() => {
-    if (isMobileDrawerOpen) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "";
-    }
-    return () => {
-      document.body.style.overflow = "";
-    };
-  }, [isMobileDrawerOpen]);
+  useScrollLock(isMobileDrawerOpen);
 
   const handleMouseEnter = (name: string) => {
     if (timeoutRef.current) clearTimeout(timeoutRef.current);
@@ -156,361 +318,352 @@ export default function Header({ settings }: HeaderProps = {}) {
   };
 
   return (
-    <header className="w-full bg-white relative z-50 shadow-[0_2px_15px_-3px_rgba(0,0,0,0.07)]">
-      <div className="container">
-        <div className="flex items-center justify-between h-20 gap-3">
+    <>
+      <header className="w-full bg-white relative z-50 shadow-[0_2px_15px_-3px_rgba(0,0,0,0.07)] print:hidden">
+        <MobileAnnouncementBar offers={offers} activeIndex={activeIndex} />
 
-          <Link href="/" className="flex items-center shrink-0">
-            <Image
-              src={brandLogo}
-              alt="KrikoTrip Logo"
-              priority
-              className="h-10 sm:h-11 w-auto object-contain"
-            />
-          </Link>
+        <div className="container">
+          <div className="flex items-center justify-between h-20 gap-3">
 
-          <div className="hidden lg:flex flex-1 max-w-xl mx-4 lg:mx-8">
-            <button
-              type="button"
-              onClick={() => setIsSearchModalOpen(true)}
-              className="relative w-full text-left cursor-pointer group"
-            >
-              <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-gray-400 group-hover:text-[#1877F2] transition-colors">
-                <Search className="w-[18px] h-[18px] stroke-[2]" />
-              </div>
-              <div className="w-full bg-[#f4f5f7] hover:bg-[#eceef2] text-gray-400 hover:text-gray-600 text-sm font-normal pl-11 pr-4 py-2.5 rounded-lg border border-transparent transition-all duration-200 flex items-center justify-between">
-                <span>Find Your Perfect Tour Package</span>
-
-              </div>
-            </button>
-          </div>
-
-          <div className="hidden lg:flex items-center gap-5 shrink-0">
-            <Link
-              href="/contact-us"
-              className="text-sm font-semibold text-[#0284c7] hover:text-[#0369a1] transition-colors"
-            >
-              Need Help?
+            <Link href="/" className="flex items-center shrink-0">
+              <Image
+                src={brandLogo}
+                alt="KrikoTrip Logo"
+                priority
+                className="h-10 sm:h-11 w-auto object-contain"
+              />
             </Link>
 
-            <div className="h-4 w-px bg-gray-200" />
+            <div className="hidden lg:flex flex-1 max-w-xl mx-4 lg:mx-8 justify-center">
+              {offers.length > 0 ? (
+                <DesktopAnnouncementBar offers={offers} activeIndex={activeIndex} />
+              ) : (
+                <DesktopSearchBar onOpen={() => setIsSearchModalOpen(true)} />
+              )}
+            </div>
 
-            {isLoggedIn && user ? (
+            <div className="hidden lg:flex items-center gap-4 shrink-0">
               <button
                 type="button"
-                onClick={openProfileDrawer}
-                className="w-10 h-10 rounded-full border-2 border-[#1877F2] hover:border-[#00285C] relative cursor-pointer shadow-xs hover:shadow-md transition-all active:scale-95 flex items-center justify-center overflow-hidden bg-gradient-to-br from-blue-50 to-blue-100/60"
-                title={`${user.name} - Open Profile`}
-                aria-label="Open profile drawer"
+                onClick={() => setIsSearchModalOpen(true)}
+                className="w-9 h-9 rounded-full border border-gray-200 flex items-center justify-center text-gray-700 hover:text-[#1877F2] hover:border-blue-300 transition-colors cursor-pointer"
+                aria-label="Search tour packages"
               >
-                {user.avatar ? (
-                  <Image
-                    src={user.avatar}
-                    alt={user.name}
-                    fill
-                    sizes="40px"
-                    className="object-cover"
-                  />
-                ) : (
-                  <span className="font-bold text-sm text-[#1877F2] select-none">
-                    {user.name ? user.name.charAt(0).toUpperCase() : "U"}
-                  </span>
-                )}
+                <Search className="w-4 h-4 stroke-[2]" />
               </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => {
-                  setAuthModalMode("login");
-                  setIsAuthModalOpen(true);
-                }}
-                className="flex items-center gap-2 bg-[#121820] hover:bg-black text-white px-5 py-2.5 rounded-full font-medium text-sm shadow-xs transition-all duration-200 active:scale-95 cursor-pointer"
+
+              <Link
+                href="/contact-us"
+                className={`text-sm font-semibold transition-colors ${
+                  pathname === "/contact-us"
+                    ? "text-[#1877F2]"
+                    : "text-gray-700 hover:text-[#1877F2]"
+                }`}
               >
-                <User className="w-4 h-4" />
-                <span>Login</span>
-              </button>
-            )}
-          </div>
+                Need Help?
+              </Link>
 
-          <div className="flex lg:hidden items-center gap-2 sm:gap-2.5">
-            {isLoggedIn && user ? (
-              <button
-                type="button"
-                onClick={openProfileDrawer}
-                className="w-10 h-10 rounded-full border-2 border-[#1877F2] hover:border-[#00285C] relative cursor-pointer shadow-xs active:scale-95 flex items-center justify-center overflow-hidden bg-gradient-to-br from-blue-50 to-blue-100/60"
-                aria-label="Open profile drawer"
-              >
-                {user.avatar ? (
-                  <Image
-                    src={user.avatar}
-                    alt={user.name}
-                    fill
-                    sizes="40px"
-                    className="object-cover"
-                  />
-                ) : (
-                  <span className="font-bold text-sm text-[#1877F2] select-none">
-                    {user.name ? user.name.charAt(0).toUpperCase() : "U"}
-                  </span>
-                )}
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => {
-                  setAuthModalMode("login");
-                  setIsAuthModalOpen(true);
-                }}
-                className="w-10 h-10 rounded-full border border-gray-200 flex items-center justify-center bg-white text-gray-800 hover:bg-gray-50 transition-colors focus:outline-none cursor-pointer"
-                aria-label="Login"
-              >
-                <User className="w-4 h-4 stroke-[2]" />
-              </button>
-            )}
+              <div className="h-4 w-px bg-gray-200" />
 
-            <button
-              type="button"
-              onClick={() => setIsSearchModalOpen(true)}
-              className="w-10 h-10 rounded-full border border-gray-200 flex items-center justify-center bg-white text-gray-800 hover:bg-gray-50 transition-colors focus:outline-none cursor-pointer"
-              aria-label="Search"
-            >
-              <Search className="w-4 h-4 stroke-[2]" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setIsMobileDrawerOpen(true)}
-              className="w-10 h-10 rounded-full border border-gray-200 flex items-center justify-center bg-white hover:bg-gray-50 text-gray-900 transition-colors focus:outline-none cursor-pointer"
-              aria-label="Open navigation menu"
-            >
-              <Menu className="w-5 h-5 stroke-[2.2]" />
-            </button>
-          </div>
-
-        </div>
-      </div>
-
-      <div className="hidden lg:block border-t border-gray-100/90 relative">
-        <div className="container">
-          <div className="flex items-center justify-between h-14">
-
-            <nav className="flex items-center gap-7">
-              {navItems.map((item) => (
-                <div
-                  key={item.name}
-                  className="relative"
-                  onMouseEnter={() => item.hasDropdown && handleMouseEnter(item.name)}
-                  onMouseLeave={() => item.hasDropdown && handleMouseLeave()}
+              {isLoggedIn && user ? (
+                <button
+                  type="button"
+                  onClick={openProfileDrawer}
+                  className="w-10 h-10 rounded-full border-2 border-[#1877F2] hover:border-[#00285C] relative cursor-pointer shadow-xs hover:shadow-md transition-all active:scale-95 flex items-center justify-center overflow-hidden bg-gradient-to-br from-blue-50 to-blue-100/60"
+                  title={`${user.name} - Open Profile`}
+                  aria-label="Open profile drawer"
                 >
-                  <Link
-                    href={item.href}
-                    className={`flex items-center gap-1.5 text-[15px] font-semibold tracking-tight transition-colors py-4 ${item.isActive
-                      ? "text-[#0284c7]"
-                      : "text-gray-800 hover:text-[#0284c7]"
-                      }`}
-                  >
-                    <span>{item.name}</span>
-                    {item.hasDropdown && (
-                      <ChevronDown
-                        className={`w-3.5 h-3.5 transition-transform duration-200 ${activeDropdown === item.name ? "rotate-180 text-[#0284c7]" : "text-gray-600"
-                          }`}
-                      />
-                    )}
-                  </Link>
-
-                  {item.hasDropdown && !item.isMegaMenu && (
-                    <div
-                      onMouseEnter={() => handleMouseEnter(item.name)}
-                      onMouseLeave={handleMouseLeave}
-                      className={`absolute left-0 top-full pt-1 transition-all duration-200 ${activeDropdown === item.name
-                        ? "opacity-100 visible translate-y-0"
-                        : "opacity-0 invisible -translate-y-2 pointer-events-none"
-                        }`}
-                    >
-                      <div className="w-[min(30rem,calc(100vw-2rem))] max-h-[70vh] overflow-y-auto bg-white rounded-xl shadow-xl border border-gray-100 p-2 grid grid-cols-2 gap-x-1">
-                        {themeLinks.map((link) => (
-                          <Link
-                            key={link.href}
-                            href={link.href}
-                            title={link.label}
-                            className="block truncate rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors"
-                          >
-                            {link.label}
-                          </Link>
-                        ))}
-                      </div>
-                    </div>
+                  {user.avatar ? (
+                    <Image
+                      src={user.avatar}
+                      alt={user.name}
+                      fill
+                      sizes="40px"
+                      className="object-cover"
+                    />
+                  ) : (
+                    <span className="font-bold text-sm text-[#1877F2] select-none">
+                      {user.name ? user.name.charAt(0).toUpperCase() : "U"}
+                    </span>
                   )}
-                </div>
-              ))}
-            </nav>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthModalMode("login");
+                    setIsAuthModalOpen(true);
+                  }}
+                  className="flex items-center gap-2 bg-[#121820] hover:bg-black text-white px-5 py-2.5 rounded-full font-medium text-sm shadow-xs transition-all duration-200 active:scale-95 cursor-pointer"
+                >
+                  <User className="w-4 h-4" />
+                  <span>Login</span>
+                </button>
+              )}
+            </div>
 
-            <div ref={supportDropdownRef} className="relative ml-auto lg:ml-0">
+            <div className="flex lg:hidden items-center gap-2 sm:gap-2.5">
+              {isLoggedIn && user ? (
+                <button
+                  type="button"
+                  onClick={openProfileDrawer}
+                  className="w-10 h-10 rounded-full border-2 border-[#1877F2] hover:border-[#00285C] relative cursor-pointer shadow-xs active:scale-95 flex items-center justify-center overflow-hidden bg-gradient-to-br from-blue-50 to-blue-100/60"
+                  aria-label="Open profile drawer"
+                >
+                  {user.avatar ? (
+                    <Image
+                      src={user.avatar}
+                      alt={user.name}
+                      fill
+                      sizes="40px"
+                      className="object-cover"
+                    />
+                  ) : (
+                    <span className="font-bold text-sm text-[#1877F2] select-none">
+                      {user.name ? user.name.charAt(0).toUpperCase() : "U"}
+                    </span>
+                  )}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthModalMode("login");
+                    setIsAuthModalOpen(true);
+                  }}
+                  className="w-10 h-10 rounded-full border border-gray-200 flex items-center justify-center bg-white text-gray-800 hover:bg-gray-50 transition-colors focus:outline-none cursor-pointer"
+                  aria-label="Login"
+                >
+                  <User className="w-4 h-4 stroke-[2]" />
+                </button>
+              )}
+
               <button
                 type="button"
-                onClick={() => setIsSupportDropdownOpen(!isSupportDropdownOpen)}
-                className="flex items-center gap-3 px-1 py-1.5 cursor-pointer bg-transparent hover:bg-transparent text-left outline-none border-0"
+                onClick={() => setIsSearchModalOpen(true)}
+                className="w-10 h-10 rounded-full border border-gray-200 flex items-center justify-center bg-white text-gray-800 hover:bg-gray-50 transition-colors focus:outline-none cursor-pointer"
+                aria-label="Search"
               >
-                <div className="w-9 h-9 rounded-full bg-white shadow-xs border border-gray-100 flex items-center justify-center shrink-0">
-                  <WhatsAppIcon className="w-5 h-5" fill="#25D366" />
-                </div>
-
-                <div className="flex flex-col text-left">
-                  <span className="text-[12px] font-medium text-gray-500 leading-none">
-                    WhatsApp
-                  </span>
-                  <div className="flex items-center gap-1.5 mt-0.5">
-                    <span className="text-[15px] font-bold text-gray-900 leading-tight tracking-tight">
-                      {whatsappNumber}
-                    </span>
-                    <svg
-                      viewBox="0 0 10 6"
-                      fill="currentColor"
-                      className={`w-2.5 h-2.5 text-gray-900 transition-transform duration-300 ml-1 shrink-0 ${isSupportDropdownOpen ? "rotate-180" : ""
-                        }`}
-                    >
-                      <path d="M0 0L5 6L10 0H0Z" />
-                    </svg>
-                  </div>
-                </div>
+                <Search className="w-4 h-4 stroke-[2]" />
               </button>
 
-              <div
-                className={`absolute right-0 top-full pt-1.5 z-50 transition-all duration-300 ease-out origin-top ${isSupportDropdownOpen
-                  ? "opacity-100 translate-y-0 scale-100 pointer-events-auto"
-                  : "opacity-0 -translate-y-2.5 scale-95 pointer-events-none"
-                  }`}
+              <button
+                type="button"
+                onClick={() => setIsMobileDrawerOpen(true)}
+                className="w-10 h-10 rounded-full border border-gray-200 flex items-center justify-center bg-white hover:bg-gray-50 text-gray-900 transition-colors focus:outline-none cursor-pointer"
+                aria-label="Open navigation menu"
               >
-                <div className="w-[280px] bg-white rounded-none shadow-[0_15px_35px_rgba(0,0,0,0.14)] border border-gray-100 p-4 flex flex-col gap-3.5">
-                  <a
-                    href={whatsappHref}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-3.5 p-1 rounded-none hover:bg-gray-50/80 transition-colors group"
-                  >
-                    <div className="w-11 h-11 rounded-full bg-white shadow-xs border border-gray-100 flex items-center justify-center shrink-0">
-                      <WhatsAppIcon className="w-6 h-6" fill="#25D366" />
+                <Menu className="w-5 h-5 stroke-[2.2]" />
+              </button>
+            </div>
+
+          </div>
+        </div>
+
+        <div className="hidden lg:block border-t border-gray-100/90 relative">
+          <div className="container">
+            <div className="flex items-center justify-between h-14">
+
+              <nav className="flex items-center gap-7">
+                {navItems.map((item) => {
+                  const isActive = isRouteActive(pathname, item.href);
+                  return (
+                    <div
+                      key={item.name}
+                      className="relative"
+                      onMouseEnter={() => item.hasDropdown && handleMouseEnter(item.name)}
+                      onMouseLeave={() => item.hasDropdown && handleMouseLeave()}
+                    >
+                      <Link
+                        href={item.href}
+                        className={`flex items-center gap-1.5 text-[15px] font-semibold tracking-tight transition-colors py-4 ${
+                          isActive ? "text-[#1877F2]" : "text-gray-800 hover:text-[#1877F2]"
+                        }`}
+                      >
+                        <span>{item.name}</span>
+                        {item.hasDropdown && (
+                          <ChevronDown
+                            className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                              activeDropdown === item.name
+                                ? "rotate-180 text-[#1877F2]"
+                                : isActive
+                                  ? "text-[#1877F2]"
+                                  : "text-gray-500"
+                            }`}
+                          />
+                        )}
+                      </Link>
+
+                      {item.hasDropdown && !item.isMegaMenu && (
+                        <div
+                          onMouseEnter={() => handleMouseEnter(item.name)}
+                          onMouseLeave={handleMouseLeave}
+                          className={`absolute left-0 top-full pt-1 transition-all duration-200 ${
+                            activeDropdown === item.name
+                              ? "opacity-100 visible translate-y-0"
+                              : "opacity-0 invisible -translate-y-2 pointer-events-none"
+                          }`}
+                        >
+                          <div className="w-[min(30rem,calc(100vw-2rem))] max-h-[70vh] overflow-y-auto bg-white rounded-xl shadow-xl border border-gray-100 p-2 grid grid-cols-2 gap-x-1">
+                            {themeLinks.map((link) => (
+                              <Link
+                                key={link.href}
+                                href={link.href}
+                                title={link.label}
+                                className="block truncate rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 hover:bg-blue-50 hover:text-[#1877F2] transition-colors"
+                              >
+                                {link.label}
+                              </Link>
+                            ))}
+                          </div>
+                        </div>
+                      )}
                     </div>
-                    <div className="flex flex-col text-left">
-                      <span className="text-[13px] font-medium text-gray-500 leading-none">
-                        WhatsApp Chat
-                      </span>
-                      <span className="text-[15px] font-bold text-gray-900 group-hover:text-emerald-600 transition-colors mt-1">
+                  );
+                })}
+              </nav>
+
+              <div ref={supportDropdownRef} className="relative ml-auto lg:ml-0">
+                <button
+                  type="button"
+                  onClick={() => setIsSupportDropdownOpen(!isSupportDropdownOpen)}
+                  className="flex items-center gap-3 px-1 py-1.5 cursor-pointer bg-transparent hover:bg-transparent text-left outline-none border-0"
+                >
+                  <div className="w-9 h-9 rounded-full bg-white shadow-xs border border-gray-100 flex items-center justify-center shrink-0">
+                    <WhatsAppIcon className="w-5 h-5" fill="#25D366" />
+                  </div>
+
+                  <div className="flex flex-col text-left">
+                    <span className="text-[12px] font-medium text-gray-500 leading-none">
+                      WhatsApp
+                    </span>
+                    <div className="flex items-center gap-1.5 mt-0.5">
+                      <span className="text-[15px] font-bold text-gray-900 leading-tight tracking-tight">
                         {whatsappNumber}
                       </span>
-                    </div>
-                  </a>
-
-                  <a
-                    href={mailHref}
-                    className="flex items-center gap-3.5 p-1 rounded-none hover:bg-gray-50/80 transition-colors group"
-                  >
-                    <div className="w-11 h-11 rounded-full bg-white shadow-xs border border-gray-100 flex items-center justify-center shrink-0">
-                      <svg viewBox="0 0 32 32" fill="none" className="w-6 h-6">
-                        <rect x="4" y="10" width="24" height="16" rx="2" fill="#FBBF24" stroke="#1F2937" strokeWidth="1.5" />
-                        <rect x="7" y="5" width="18" height="10" rx="1.5" fill="white" stroke="#1F2937" strokeWidth="1.5" />
-                        <path d="M10 8H22" stroke="#4B5563" strokeWidth="1.2" strokeLinecap="round" />
-                        <path d="M10 11H18" stroke="#4B5563" strokeWidth="1.2" strokeLinecap="round" />
-                        <path d="M4 12L16 20L28 12" stroke="#1F2937" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                        <path d="M4 25L12 18" stroke="#1F2937" strokeWidth="1.5" strokeLinecap="round" />
-                        <path d="M28 25L20 18" stroke="#1F2937" strokeWidth="1.5" strokeLinecap="round" />
+                      <svg
+                        viewBox="0 0 10 6"
+                        fill="currentColor"
+                        className={`w-2.5 h-2.5 text-gray-900 transition-transform duration-300 ml-1 shrink-0 ${isSupportDropdownOpen ? "rotate-180" : ""
+                          }`}
+                      >
+                        <path d="M0 0L5 6L10 0H0Z" />
                       </svg>
                     </div>
-                    <div className="flex flex-col text-left">
-                      <span className="text-[13px] font-medium text-gray-500 leading-none">
-                        Mail Support
-                      </span>
-                      <span className="text-[15px] font-bold text-gray-900 group-hover:text-blue-600 transition-colors mt-1">
-                        {supportEmail}
-                      </span>
-                    </div>
-                  </a>
+                  </div>
+                </button>
 
-                  <a
-                    href={telHref}
-                    className="flex items-center gap-3.5 p-1 rounded-none hover:bg-gray-50/80 transition-colors group"
-                  >
-                    <div className="w-11 h-11 rounded-full bg-white shadow-xs border border-gray-100 flex items-center justify-center shrink-0">
-                      <svg viewBox="0 0 32 32" fill="none" className="w-6 h-6">
-                        <rect x="3" y="6" width="26" height="16" rx="3.5" fill="#EF4444" />
-                        <path d="M7 22L5 27L12 22H7Z" fill="#EF4444" />
-                        <text
-                          x="16"
-                          y="16.5"
-                          fill="white"
-                          fontSize="8"
-                          fontWeight="800"
-                          textAnchor="middle"
-                          fontFamily="sans-serif"
-                          letterSpacing="0.5"
-                        >
-                          LIVE
-                        </text>
-                      </svg>
-                    </div>
-                    <div className="flex flex-col text-left">
-                      <span className="text-[13px] font-medium text-gray-500 leading-none">
-                        More Inquery
-                      </span>
-                      <span className="text-[15px] font-bold text-gray-900 group-hover:text-blue-600 transition-colors mt-1">
-                        {supportPhone}
-                      </span>
-                    </div>
-                  </a>
+                <div
+                  className={`absolute right-0 top-full pt-1.5 z-50 transition-all duration-300 ease-out origin-top ${isSupportDropdownOpen
+                    ? "opacity-100 translate-y-0 scale-100 pointer-events-auto"
+                    : "opacity-0 -translate-y-2.5 scale-95 pointer-events-none"
+                    }`}
+                >
+                  <div className="w-[280px] bg-white rounded-none shadow-[0_15px_35px_rgba(0,0,0,0.14)] border border-gray-100 p-4 flex flex-col gap-3.5">
+                    <a
+                      href={whatsappHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-3.5 p-1 rounded-none hover:bg-gray-50/80 transition-colors group"
+                    >
+                      <div className="w-11 h-11 rounded-full bg-white shadow-xs border border-gray-100 flex items-center justify-center shrink-0">
+                        <WhatsAppIcon className="w-6 h-6" fill="#25D366" />
+                      </div>
+                      <div className="flex flex-col text-left">
+                        <span className="text-[13px] font-medium text-gray-500 leading-none">
+                          WhatsApp Chat
+                        </span>
+                        <span className="text-[15px] font-bold text-gray-900 group-hover:text-emerald-600 transition-colors mt-1">
+                          {whatsappNumber}
+                        </span>
+                      </div>
+                    </a>
 
+                    <a
+                      href={mailHref}
+                      className="flex items-center gap-3.5 p-1 rounded-none hover:bg-gray-50/80 transition-colors group"
+                    >
+                      <div className="w-11 h-11 rounded-full bg-white shadow-xs border border-gray-100 flex items-center justify-center shrink-0">
+                        <svg viewBox="0 0 32 32" fill="none" className="w-6 h-6">
+                          <rect x="4" y="10" width="24" height="16" rx="2" fill="#FBBF24" stroke="#1F2937" strokeWidth="1.5" />
+                          <rect x="7" y="5" width="18" height="10" rx="1.5" fill="white" stroke="#1F2937" strokeWidth="1.5" />
+                          <path d="M10 8H22" stroke="#4B5563" strokeWidth="1.2" strokeLinecap="round" />
+                          <path d="M10 11H18" stroke="#4B5563" strokeWidth="1.2" strokeLinecap="round" />
+                          <path d="M4 12L16 20L28 12" stroke="#1F2937" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                          <path d="M4 25L12 18" stroke="#1F2937" strokeWidth="1.5" strokeLinecap="round" />
+                          <path d="M28 25L20 18" stroke="#1F2937" strokeWidth="1.5" strokeLinecap="round" />
+                        </svg>
+                      </div>
+                      <div className="flex flex-col text-left">
+                        <span className="text-[13px] font-medium text-gray-500 leading-none">
+                          Mail Support
+                        </span>
+                        <span className="text-[15px] font-bold text-gray-900 group-hover:text-blue-600 transition-colors mt-1">
+                          {supportEmail}
+                        </span>
+                      </div>
+                    </a>
+
+                    <a
+                      href={telHref}
+                      className="flex items-center gap-3.5 p-1 rounded-none hover:bg-gray-50/80 transition-colors group"
+                    >
+                      <div className="w-11 h-11 rounded-full bg-white shadow-xs border border-gray-100 flex items-center justify-center shrink-0">
+                        <svg viewBox="0 0 32 32" fill="none" className="w-6 h-6">
+                          <rect x="3" y="6" width="26" height="16" rx="3.5" fill="#EF4444" />
+                          <path d="M7 22L5 27L12 22H7Z" fill="#EF4444" />
+                          <text
+                            x="16"
+                            y="16.5"
+                            fill="white"
+                            fontSize="8"
+                            fontWeight="800"
+                            textAnchor="middle"
+                            fontFamily="sans-serif"
+                            letterSpacing="0.5"
+                          >
+                            LIVE
+                          </text>
+                        </svg>
+                      </div>
+                      <div className="flex flex-col text-left">
+                        <span className="text-[13px] font-medium text-gray-500 leading-none">
+                          More Inquery
+                        </span>
+                        <span className="text-[15px] font-bold text-gray-900 group-hover:text-blue-600 transition-colors mt-1">
+                          {supportPhone}
+                        </span>
+                      </div>
+                    </a>
+
+                  </div>
                 </div>
               </div>
-            </div>
 
-          </div>
-        </div>
-
-        <div
-          onMouseEnter={() => handleMouseEnter("Destinations")}
-          onMouseLeave={handleMouseLeave}
-          className={`absolute left-0 right-0 top-full bg-white border-t border-gray-100 shadow-[0_20px_45px_rgba(0,0,0,0.12)] transition-all duration-300 z-50 ${activeDropdown === "Destinations"
-            ? "opacity-100 visible translate-y-0"
-            : "opacity-0 invisible -translate-y-2 pointer-events-none"
-            }`}
-        >
-          <div className="container relative py-10 px-6 sm:px-8">
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-x-8 gap-y-8">
-              {menuDestinations.map((destination) => (
-                <Link
-                  key={destination.slug}
-                  href={destinationHref(destination.slug)}
-                  className="flex flex-col text-sm font-normal text-gray-700 hover:text-[#0284c7] transition-all group py-0.5"
-                >
-                  <span className="font-semibold text-gray-950 group-hover:text-[#0284c7] group-hover:translate-x-1 transition-transform duration-150">
-                    {destination.name}
-                  </span>
-                  <span className="text-xs text-gray-500">{destination.region}</span>
-                </Link>
-              ))}
-              <Link
-                href="/tour-packages"
-                className="flex items-center text-sm font-semibold text-[#0284c7] hover:underline py-0.5"
-              >
-                View all packages
-              </Link>
             </div>
           </div>
-        </div>
 
-      </div>
+          <DestinationsDropdown
+            groups={destinationGroups}
+            isOpen={activeDropdown === "Destinations"}
+            onMouseEnter={() => handleMouseEnter("Destinations")}
+            onMouseLeave={handleMouseLeave}
+          />
+        </div>
+      </header>
 
       <div
-        onClick={() => setIsMobileDrawerOpen(false)}
-        className={`lg:hidden fixed inset-0 bg-black/50 backdrop-blur-xs z-50 transition-opacity duration-300 ${isMobileDrawerOpen ? "opacity-100 visible" : "opacity-0 invisible pointer-events-none"
+        onClick={closeMobileDrawer}
+        className={`lg:hidden fixed inset-0 bg-black/50 backdrop-blur-xs z-[110] transition-opacity duration-300 ${isMobileDrawerOpen ? "opacity-100 visible" : "opacity-0 invisible pointer-events-none"
           }`}
       />
 
       <aside
-        className={`lg:hidden fixed top-0 left-0 bottom-0 w-[300px] sm:w-[330px] max-w-[85vw] bg-white z-50 shadow-2xl flex flex-col justify-between transition-transform duration-300 ease-in-out ${isMobileDrawerOpen ? "translate-x-0" : "-translate-x-full"
+        className={`lg:hidden fixed top-0 left-0 bottom-0 w-[300px] sm:w-[330px] max-w-[85vw] bg-white z-[110] shadow-2xl flex flex-col justify-between transition-transform duration-300 ease-in-out ${isMobileDrawerOpen ? "translate-x-0" : "-translate-x-full"
           }`}
       >
         <div className="p-5 pb-3 flex items-center justify-between border-b border-gray-100">
-          <Link href="/" onClick={() => setIsMobileDrawerOpen(false)} className="flex items-center">
+          <Link href="/" onClick={closeMobileDrawer} className="flex items-center">
             <Image
               src={brandLogo}
               alt="KrikoTrip Logo"
@@ -521,7 +674,7 @@ export default function Header({ settings }: HeaderProps = {}) {
 
           <button
             type="button"
-            onClick={() => setIsMobileDrawerOpen(false)}
+            onClick={closeMobileDrawer}
             className="w-9 h-9 rounded-full border border-gray-200/90 flex items-center justify-center text-gray-700 hover:bg-gray-100 transition-colors focus:outline-none"
             aria-label="Close menu"
           >
@@ -530,15 +683,12 @@ export default function Header({ settings }: HeaderProps = {}) {
         </div>
 
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-1">
-          <div className="py-2.5 border-b border-gray-50">
-            <Link
-              href="/"
-              onClick={() => setIsMobileDrawerOpen(false)}
-              className="block text-[16px] font-bold text-[#0284c7] hover:text-blue-600"
-            >
-              Home
-            </Link>
-          </div>
+          <MobileDrawerLink
+            href="/"
+            label="Home"
+            isActive={pathname === "/"}
+            onNavigate={closeMobileDrawer}
+          />
 
           <div className="py-2.5 border-b border-gray-50">
             <button
@@ -548,12 +698,13 @@ export default function Header({ settings }: HeaderProps = {}) {
                   openMobileSection === "Destinations" ? null : "Destinations"
                 )
               }
-              className={`w-full flex items-center justify-between text-[16px] font-bold text-left transition-colors ${openMobileSection === "Destinations" ? "text-[#0284c7]" : "text-gray-900"
-                }`}
+              className={`w-full flex items-center justify-between text-[16px] font-bold text-left transition-colors ${
+                openMobileSection === "Destinations" ? "text-[#1877F2]" : "text-gray-900"
+              }`}
             >
               <span>Destinations</span>
               {openMobileSection === "Destinations" ? (
-                <Minus className="w-4 h-4 text-[#0284c7] stroke-[2.5]" />
+                <Minus className="w-4 h-4 text-[#1877F2] stroke-[2.5]" />
               ) : (
                 <Plus className="w-4 h-4 text-gray-900 stroke-[2.5]" />
               )}
@@ -561,17 +712,40 @@ export default function Header({ settings }: HeaderProps = {}) {
 
             {openMobileSection === "Destinations" && (
               <div className="mt-3 pl-2 space-y-2 animate-in fade-in duration-200">
-                {menuDestinations.map((destination) => (
-                  <Link
-                    key={destination.slug}
-                    href={destinationHref(destination.slug)}
-                    onClick={() => setIsMobileDrawerOpen(false)}
-                    className="flex items-center justify-between py-2 border-b border-gray-100 text-sm font-normal text-gray-700 hover:text-blue-600 transition-colors"
-                  >
-                    <span>{destination.name}</span>
-                    <span className="text-xs text-gray-400">{destination.region}</span>
-                  </Link>
-                ))}
+                {destinationGroups.map((group) => {
+                  const isExpanded = openMobileRegion === group.region;
+                  return (
+                    <div key={group.region} className="pt-1">
+                      <button
+                        type="button"
+                        onClick={() => setOpenMobileRegion(isExpanded ? null : group.region)}
+                        className="w-full flex items-center justify-between text-[15px] font-bold text-gray-900 py-1.5 text-left"
+                      >
+                        <span>{group.region}</span>
+                        {isExpanded ? (
+                          <Minus className="w-3.5 h-3.5 text-gray-800 stroke-[2.5]" />
+                        ) : (
+                          <Plus className="w-3.5 h-3.5 text-gray-800 stroke-[2.5]" />
+                        )}
+                      </button>
+
+                      {isExpanded && (
+                        <div className="mt-2 pl-2 space-y-0 border-l border-gray-100">
+                          {group.destinations.map((destination) => (
+                            <Link
+                              key={destination.slug}
+                              href={destinationHref(destination.slug)}
+                              onClick={closeMobileDrawer}
+                              className="flex items-center py-2 border-b border-gray-100 text-sm font-normal text-gray-700 hover:text-[#1877F2] transition-colors"
+                            >
+                              <span>{destination.name}</span>
+                            </Link>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             )}
           </div>
@@ -584,12 +758,15 @@ export default function Header({ settings }: HeaderProps = {}) {
                   openMobileSection === "Travel Package" ? null : "Travel Package"
                 )
               }
-              className={`w-full flex items-center justify-between text-[16px] font-bold text-left ${openMobileSection === "Travel Package" ? "text-[#0284c7]" : "text-gray-900"
-                }`}
+              className={`w-full flex items-center justify-between text-[16px] font-bold text-left transition-colors ${
+                openMobileSection === "Travel Package" || isRouteActive(pathname, "/tour-packages")
+                  ? "text-[#1877F2]"
+                  : "text-gray-900"
+              }`}
             >
               <span>Travel Package</span>
               {openMobileSection === "Travel Package" ? (
-                <Minus className="w-4 h-4 text-[#0284c7] stroke-[2.5]" />
+                <Minus className="w-4 h-4 text-[#1877F2] stroke-[2.5]" />
               ) : (
                 <Plus className="w-4 h-4 text-gray-900 stroke-[2.5]" />
               )}
@@ -600,8 +777,8 @@ export default function Header({ settings }: HeaderProps = {}) {
                   <Link
                     key={link.href}
                     href={link.href}
-                    onClick={() => setIsMobileDrawerOpen(false)}
-                    className="block text-sm font-medium text-gray-600 hover:text-blue-600 py-1"
+                    onClick={closeMobileDrawer}
+                    className="block text-sm font-medium text-gray-600 hover:text-[#1877F2] py-1"
                   >
                     {link.label}
                   </Link>
@@ -610,47 +787,30 @@ export default function Header({ settings }: HeaderProps = {}) {
             )}
           </div>
 
-
-
-          <div className="py-2.5 border-b border-gray-50">
-            <Link
-              href="/gallery"
-              onClick={() => setIsMobileDrawerOpen(false)}
-              className="block text-[16px] font-bold text-gray-900 hover:text-blue-600"
-            >
-              Gallery
-            </Link>
-          </div>
-
-          <div className="py-2.5 border-b border-gray-50">
-            <Link
-              href="/blogs"
-              onClick={() => setIsMobileDrawerOpen(false)}
-              className="block text-[16px] font-bold text-gray-900 hover:text-blue-600"
-            >
-              Blogs &amp; Stories
-            </Link>
-          </div>
-
-          <div className="py-2.5 border-b border-gray-50">
-            <Link
-              href="/about-us"
-              onClick={() => setIsMobileDrawerOpen(false)}
-              className="block text-[16px] font-bold text-gray-900 hover:text-blue-600"
-            >
-              About Us
-            </Link>
-          </div>
-
-          <div className="py-2.5 border-b border-gray-50">
-            <Link
-              href="/contact-us"
-              onClick={() => setIsMobileDrawerOpen(false)}
-              className="block text-[16px] font-bold text-gray-900 hover:text-blue-600"
-            >
-              Contact Us
-            </Link>
-          </div>
+          <MobileDrawerLink
+            href="/gallery"
+            label="Gallery"
+            isActive={isRouteActive(pathname, "/gallery")}
+            onNavigate={closeMobileDrawer}
+          />
+          <MobileDrawerLink
+            href="/blogs"
+            label="Blogs & Stories"
+            isActive={isRouteActive(pathname, "/blogs")}
+            onNavigate={closeMobileDrawer}
+          />
+          <MobileDrawerLink
+            href="/about-us"
+            label="About Us"
+            isActive={isRouteActive(pathname, "/about-us")}
+            onNavigate={closeMobileDrawer}
+          />
+          <MobileDrawerLink
+            href="/contact-us"
+            label="Contact Us"
+            isActive={isRouteActive(pathname, "/contact-us")}
+            onNavigate={closeMobileDrawer}
+          />
         </div>
 
         <div className="p-5 pt-3 border-t border-gray-100 bg-white">
@@ -688,7 +848,7 @@ export default function Header({ settings }: HeaderProps = {}) {
                 href={whatsappHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                onClick={() => setIsMobileDrawerOpen(false)}
+                onClick={closeMobileDrawer}
                 className="flex items-center gap-3 p-2 rounded-md hover:bg-emerald-50/60 transition-colors group"
               >
                 <div className="w-9 h-9 rounded-full bg-emerald-50 border border-emerald-100 flex items-center justify-center shrink-0">
@@ -706,7 +866,7 @@ export default function Header({ settings }: HeaderProps = {}) {
 
               <a
                 href={mailHref}
-                onClick={() => setIsMobileDrawerOpen(false)}
+                onClick={closeMobileDrawer}
                 className="flex items-center gap-3 p-2 rounded-md hover:bg-amber-50/60 transition-colors group"
               >
                 <div className="w-9 h-9 rounded-full bg-white border border-gray-100 shadow-2xs flex items-center justify-center shrink-0">
@@ -732,7 +892,7 @@ export default function Header({ settings }: HeaderProps = {}) {
 
               <a
                 href={telHref}
-                onClick={() => setIsMobileDrawerOpen(false)}
+                onClick={closeMobileDrawer}
                 className="flex items-center gap-3 p-2 rounded-md hover:bg-red-50/60 transition-colors group"
               >
                 <div className="w-9 h-9 rounded-full bg-white border border-gray-100 shadow-2xs flex items-center justify-center shrink-0">
@@ -779,6 +939,6 @@ export default function Header({ settings }: HeaderProps = {}) {
         />
         <UserProfileDrawer />
       </BodyPortal>
-    </header>
+    </>
   );
 }

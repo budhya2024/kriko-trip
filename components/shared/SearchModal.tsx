@@ -8,6 +8,7 @@ import type { PackageListItem } from "@/lib/api/contracts";
 import { apiGet } from "@/lib/api/http";
 import { destinationHref, featuredFirst } from "@/lib/navigation";
 import { useSiteNavigation } from "./SiteNavigationContext";
+import { useScrollLock } from "./useScrollLock";
 
 interface SearchModalProps {
   isOpen: boolean;
@@ -33,23 +34,18 @@ interface SearchModalPanelProps {
 export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
   const [featuredPackages, setFeaturedPackages] = useState<PackageListItem[]>([]);
 
+  useScrollLock(isOpen);
+
   useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = "hidden";
+    if (!isOpen) return;
 
-      const controller = new AbortController();
-      apiGet<PackageListItem[]>("/packages?featured=true&limit=3", { signal: controller.signal })
-        .then(setFeaturedPackages)
-        .catch(() => {});
+    const controller = new AbortController();
+    apiGet<PackageListItem[]>("/packages?featured=true&limit=3", { signal: controller.signal })
+      .then(setFeaturedPackages)
+      .catch(() => {});
 
-      return () => {
-        controller.abort();
-      };
-    } else {
-      document.body.style.overflow = "";
-    }
     return () => {
-      document.body.style.overflow = "";
+      controller.abort();
     };
   }, [isOpen]);
 
@@ -113,7 +109,7 @@ function SearchModalPanel({ featuredPackages, onClose }: SearchModalPanelProps) 
   }, [trimmedQuery]);
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col justify-start sm:items-center sm:justify-start sm:p-4 bg-black/60 backdrop-blur-xs transition-opacity animate-in fade-in duration-150">
+    <div className="fixed inset-0 z-[140] flex flex-col justify-start sm:items-center sm:justify-start sm:p-4 bg-black/60 backdrop-blur-xs transition-opacity animate-in fade-in duration-150">
       <div
         className="fixed inset-0 z-0"
         onClick={onClose}

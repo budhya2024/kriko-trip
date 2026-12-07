@@ -4,9 +4,10 @@ import React, { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { MapPin, Clock, ArrowUpRight, ChevronLeft, ChevronRight, Tag } from "lucide-react";
+import { openCallbackModal } from "@/components/shared/RequestCallbackWidget";
 import type { TourPackage } from "./types";
 import { getPricingDisplay } from "@/lib/pricing-display";
-import { toPaise } from "@/lib/format";
+import { fromPaise, toPaise } from "@/lib/format";
 
 interface PackageCardProps {
   pkg: TourPackage;
@@ -36,11 +37,27 @@ export default function PackageCard({ pkg }: PackageCardProps) {
     setCurrentImageIndex((prev) => (prev === images.length - 1 ? 0 : prev + 1));
   };
 
+  const stopTouchPropagation = (e: React.TouchEvent) => {
+    e.stopPropagation();
+  };
+
   const pricePaise = pkg.pricePaise || toPaise(pkg.price);
   const origPaise =
     pkg.originalPricePaise ?? (pkg.originalPrice ? toPaise(pkg.originalPrice) : null);
   const pricing = getPricingDisplay(pricePaise, origPaise);
   const targetHref = `/tour-packages/${pkg.slug || pkg.id}`;
+
+  const handleGetOffer = () => {
+    openCallbackModal({
+      destination: pkg.location,
+      title: pkg.title,
+      price: fromPaise(pricing.pricePaise),
+      originalPrice: pricing.originalPricePaise
+        ? fromPaise(pricing.originalPricePaise)
+        : undefined,
+      savings: fromPaise(pricing.savePaise),
+    });
+  };
 
   return (
     <div className="bg-white rounded-xl overflow-hidden border border-gray-200/90 shadow-xs hover:shadow-lg transition-all duration-300 flex flex-col group h-full">
@@ -90,16 +107,18 @@ export default function PackageCard({ pkg }: PackageCardProps) {
             <button
               type="button"
               onClick={handlePrev}
+              onTouchStart={stopTouchPropagation}
               aria-label="Previous photo"
-              className="absolute left-2.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-black/45 hover:bg-black/75 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity z-20 cursor-pointer shadow-sm"
+              className="swiper-no-swiping absolute left-2.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-black/45 hover:bg-black/75 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity z-20 cursor-pointer shadow-sm"
             >
               <ChevronLeft className="w-4 h-4 stroke-[2.5]" />
             </button>
             <button
               type="button"
               onClick={handleNext}
+              onTouchStart={stopTouchPropagation}
               aria-label="Next photo"
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-black/45 hover:bg-black/75 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity z-20 cursor-pointer shadow-sm"
+              className="swiper-no-swiping absolute right-2.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-black/45 hover:bg-black/75 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity z-20 cursor-pointer shadow-sm"
             >
               <ChevronRight className="w-4 h-4 stroke-[2.5]" />
             </button>
@@ -109,7 +128,10 @@ export default function PackageCard({ pkg }: PackageCardProps) {
         <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/85 via-black/45 to-transparent pointer-events-none z-10" />
 
         {images.length > 1 && (
-          <div className="absolute bottom-9 left-1/2 -translate-x-1/2 flex items-center gap-1.5 z-20">
+          <div
+            onTouchStart={stopTouchPropagation}
+            className="swiper-no-swiping absolute bottom-9 left-1/2 -translate-x-1/2 flex items-center gap-1.5 z-20"
+          >
             {images.map((_, idx) => (
               <button
                 key={idx}
@@ -157,10 +179,10 @@ export default function PackageCard({ pkg }: PackageCardProps) {
         <div className="mt-3.5 pt-3 border-t border-gray-100 flex items-center justify-between gap-2 min-w-0">
           <Link
             href={targetHref}
-            className="btn-water-fill inline-flex items-center gap-1 px-3.5 sm:px-4 py-1.5 rounded-full bg-[#1877F2] text-white text-[11px] sm:text-xs font-semibold shadow-2xs hover:shadow-md active:scale-95 shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1 px-3.5 sm:px-4 py-1.5 rounded-full border border-[#1877F2] text-[#1877F2] hover:bg-[#1877F2] hover:text-white text-[11px] sm:text-xs font-medium transition-colors active:scale-95 shrink-0 cursor-pointer"
           >
-            <span className="relative z-10">Book Now</span>
-            <ArrowUpRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 stroke-[2] text-white relative z-10" />
+            <span>View Details</span>
+            <ArrowUpRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 stroke-[2]" />
           </Link>
 
           <div className="flex flex-col text-right items-end shrink-0 min-w-0">
@@ -169,7 +191,7 @@ export default function PackageCard({ pkg }: PackageCardProps) {
                 Starting From
               </span>
               {pricing.hasDiscount && (
-                <span className="badge-shine relative overflow-hidden inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-[#C2410C] text-[9px] font-bold leading-none">
+                <span className="badge-shine relative overflow-hidden inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-[#C2410C] text-[9px] font-medium leading-none">
                   <Tag className="w-2 h-2 stroke-[2.2]" />
                   Save {pricing.saveFormatted}
                 </span>
@@ -181,12 +203,21 @@ export default function PackageCard({ pkg }: PackageCardProps) {
                   {pricing.originalPriceFormatted}
                 </span>
               )}
-              <span className="text-[12.5px] sm:text-[13px] font-bold text-gray-900 leading-tight">
+              <span className="text-[12.5px] sm:text-[13px] font-semibold text-gray-900 leading-tight">
                 {pricing.priceFormatted}
               </span>
             </div>
           </div>
         </div>
+
+        <button
+          type="button"
+          onClick={handleGetOffer}
+          className="mt-3 w-full py-2.5 px-3 rounded-lg bg-[#1877F2] hover:bg-[#00285C] active:scale-[0.99] text-white text-xs sm:text-[13px] font-medium flex items-center justify-center gap-1.5 shadow-2xs transition-colors cursor-pointer"
+        >
+          <Tag className="w-3.5 h-3.5 shrink-0" />
+          <span>Get Offer</span>
+        </button>
       </div>
     </div>
   );

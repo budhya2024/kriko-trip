@@ -3,6 +3,7 @@
 import React from 'react'
 import { X } from 'lucide-react'
 import AuthFlow, { type AuthFlowStep } from './AuthFlow'
+import { useScrollLock } from './useScrollLock'
 
 interface AuthModalProps {
   isOpen: boolean
@@ -12,6 +13,8 @@ interface AuthModalProps {
 }
 
 export default function AuthModal({ isOpen, onClose, initialStep = 'input' }: AuthModalProps) {
+  useScrollLock(isOpen)
+
   if (!isOpen) {
     return null
   }

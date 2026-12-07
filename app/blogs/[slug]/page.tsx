@@ -124,14 +124,10 @@ async function BlogDetailsContent({ params }: BlogDetailsPageProps) {
                     Blogs
                   </Link>
                   <span className="text-white/40">/</span>
-                  <span className="text-sky-300 font-medium truncate max-w-xs sm:max-w-md">
+                  <span className="text-white font-medium truncate max-w-xs sm:max-w-md">
                     {post.title}
                   </span>
                 </nav>
-
-                <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-white tracking-tight leading-snug">
-                  {post.title}
-                </h1>
               </div>
             </div>
           </div>
@@ -405,8 +401,8 @@ async function BlogDetailsContent({ params }: BlogDetailsPageProps) {
           <section className="bg-[#F8FAFC] py-8 sm:py-16">
             <div className="container">
               <div className="mb-8 text-left">
-                <h2 className="text-2xl sm:text-3xl font-bold text-[#00285C] mt-2 tracking-tight">
-                  Related Stories & Guides
+                <h2 className="section-title">
+                  Related Blog Posts
                 </h2>
               </div>
 

@@ -2,10 +2,11 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
-import { Search, Check } from "lucide-react";
-import { FaSuitcaseRolling, FaBed } from "react-icons/fa";
+import { Search, Check, MapPin } from "lucide-react";
+import { FaSuitcaseRolling } from "react-icons/fa";
 import BankingDatePicker from "@/components/shared/DateTimePicker";
+import { openCallbackModal } from "@/components/shared/RequestCallbackWidget";
+import type { PackageListItem } from "@/lib/api/contracts";
 
 export interface HeroSearchDestination {
   id: string;
@@ -24,15 +25,50 @@ interface HeroSearchFormProps {
   themes?: HeroSearchTheme[];
 }
 
+interface TourTypeOption {
+  key: string;
+  label: string;
+  paramKey: "theme" | "type";
+  paramValue: string;
+}
+
+interface TravelTypeOption {
+  label: string;
+  travelType: PackageListItem["travelType"];
+}
+
+const DESTINATION_PLACEHOLDER = "Select";
+const TOUR_TYPE_PLACEHOLDER = "Select";
+
+const TRAVEL_TYPE_OPTIONS: TravelTypeOption[] = [
+  { label: "Family Packages", travelType: "family" },
+  { label: "Group Tours", travelType: "group" },
+];
+
+const toTourTypeOptions = (themes: HeroSearchTheme[]): TourTypeOption[] => [
+  ...themes.map((theme) => ({
+    key: `theme:${theme.slug}`,
+    label: theme.name,
+    paramKey: "theme" as const,
+    paramValue: theme.slug,
+  })),
+  ...TRAVEL_TYPE_OPTIONS.map((option) => ({
+    key: `type:${option.travelType}`,
+    label: option.label,
+    paramKey: "type" as const,
+    paramValue: option.travelType,
+  })),
+];
+
 export default function HeroSearchForm({
   destinations = [],
   themes = [],
 }: HeroSearchFormProps) {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<"tours" | "hotels" | "visa" | "experience">("tours");
 
-  const [selectedDestination, setSelectedDestination] = useState<string>("Select");
+  const [selectedDestination, setSelectedDestination] = useState<string>(DESTINATION_PLACEHOLDER);
   const [selectedDestinationSlug, setSelectedDestinationSlug] = useState<string>("");
+  const [destinationQuery, setDestinationQuery] = useState<string>("");
   const [isDestinationOpen, setIsDestinationOpen] = useState(false);
 
   const [selectedDate, setSelectedDate] = useState<{
@@ -46,21 +82,47 @@ export default function HeroSearchForm({
   });
   const [isDateOpen, setIsDateOpen] = useState(false);
 
-  const [selectedTourType, setSelectedTourType] = useState<string>("Select");
-  const [selectedTourTypeSlug, setSelectedTourTypeSlug] = useState<string>("");
+  const [selectedTourType, setSelectedTourType] = useState<TourTypeOption | null>(null);
   const [isTourTypeOpen, setIsTourTypeOpen] = useState(false);
 
   const destinationRef = useRef<HTMLDivElement>(null);
   const dateRef = useRef<HTMLDivElement>(null);
   const tourTypeRef = useRef<HTMLDivElement>(null);
 
+  const tourTypeOptions = toTourTypeOptions(themes);
+  const trimmedDestinationQuery = destinationQuery.trim();
+  const filteredDestinations = destinations.filter((dest) =>
+    dest.name.toLowerCase().includes(trimmedDestinationQuery.toLowerCase())
+  );
+  const hasExactDestinationMatch = filteredDestinations.some(
+    (dest) => dest.name.toLowerCase() === trimmedDestinationQuery.toLowerCase()
+  );
+  const hasSelectedDestination = selectedDestination !== DESTINATION_PLACEHOLDER;
+
+  const selectListedDestination = (dest: HeroSearchDestination) => {
+    setSelectedDestination(dest.name);
+    setSelectedDestinationSlug(dest.slug);
+    setDestinationQuery("");
+    setIsDestinationOpen(false);
+  };
+
+  const selectCustomDestination = (query: string) => {
+    setSelectedDestination(query);
+    setSelectedDestinationSlug("");
+    setIsDestinationOpen(false);
+  };
+
   const handleSearch = () => {
     const params = new URLSearchParams();
     if (selectedDestinationSlug) {
       params.set("destination", selectedDestinationSlug);
+    } else if (hasSelectedDestination) {
+      params.set("q", selectedDestination);
+    } else if (trimmedDestinationQuery) {
+      params.set("q", trimmedDestinationQuery);
     }
-    if (selectedTourTypeSlug) {
-      params.set("type", selectedTourTypeSlug);
+    if (selectedTourType) {
+      params.set(selectedTourType.paramKey, selectedTourType.paramValue);
     }
     if (selectedDate.raw) {
       params.set("travelDate", selectedDate.raw);
@@ -71,22 +133,16 @@ export default function HeroSearchForm({
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent | TouchEvent) {
-      if (
-        destinationRef.current &&
-        !destinationRef.current.contains(e.target as Node)
-      ) {
+      if (!(e.target instanceof Node)) {
+        return;
+      }
+      if (destinationRef.current && !destinationRef.current.contains(e.target)) {
         setIsDestinationOpen(false);
       }
-      if (
-        dateRef.current &&
-        !dateRef.current.contains(e.target as Node)
-      ) {
+      if (dateRef.current && !dateRef.current.contains(e.target)) {
         setIsDateOpen(false);
       }
-      if (
-        tourTypeRef.current &&
-        !tourTypeRef.current.contains(e.target as Node)
-      ) {
+      if (tourTypeRef.current && !tourTypeRef.current.contains(e.target)) {
         setIsTourTypeOpen(false);
       }
     }
@@ -102,56 +158,10 @@ export default function HeroSearchForm({
   return (
     <div className="w-full max-w-[1280px] mx-auto">
       <div className="flex items-center gap-2 sm:gap-2.5 px-2 sm:px-6 -mb-3 relative z-30 overflow-x-auto scrollbar-none pb-1">
-        <button
-          type="button"
-          onClick={() => setActiveTab("tours")}
-          className={`shrink-0 flex items-center gap-1.5 sm:gap-2 px-4 sm:px-5 py-2 sm:py-2.5 rounded-full font-semibold text-xs sm:text-[15px] transition-all duration-200 cursor-pointer ${
-            activeTab === "tours"
-              ? "bg-[#1877F2] text-white shadow-md shadow-blue-500/20"
-              : "bg-white text-gray-800 hover:bg-gray-50 shadow-sm"
-          }`}
-        >
+        <span className="shrink-0 flex items-center gap-1.5 sm:gap-2 px-4 sm:px-5 py-2 sm:py-2.5 rounded-full font-semibold text-xs sm:text-[15px] bg-[#1877F2] text-white shadow-md shadow-blue-500/20">
           <FaSuitcaseRolling className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
           <span>Tours</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab("hotels")}
-          className={`shrink-0 flex items-center gap-1.5 sm:gap-2 px-4 sm:px-5 py-2 sm:py-2.5 rounded-full font-semibold text-xs sm:text-[15px] transition-all duration-200 cursor-pointer ${
-            activeTab === "hotels"
-              ? "bg-[#1877F2] text-white shadow-md shadow-blue-500/20"
-              : "bg-white text-gray-800 hover:bg-gray-50 shadow-sm"
-          }`}
-        >
-          <FaBed className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#C5943A]" />
-          <span>Hotels</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab("experience")}
-          className={`shrink-0 flex items-center gap-1.5 sm:gap-2 px-4 sm:px-5 py-2 sm:py-2.5 rounded-full font-semibold text-xs sm:text-[15px] transition-all duration-200 cursor-pointer ${
-            activeTab === "experience"
-              ? "bg-brand-primary text-white shadow-md shadow-blue-500/20"
-              : "bg-white text-gray-800 hover:bg-gray-50 shadow-sm"
-          }`}
-        >
-          <span className="w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-deep-red flex items-center justify-center text-white shrink-0 shadow-xs">
-            <svg
-              className="w-2.5 h-2.5 sm:w-3.5 sm:h-3.5"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="3"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
-            </svg>
-          </span>
-          <span>Experience</span>
-        </button>
+        </span>
       </div>
 
       <div className="bg-white rounded-xl shadow-[0_15px_40px_rgba(0,0,0,0.12)] p-4 sm:pt-6 sm:pb-5 sm:px-7 border border-gray-100 relative z-20">
@@ -195,24 +205,61 @@ export default function HeroSearchForm({
             </button>
 
             {isDestinationOpen && (
-              <div className="absolute left-0 top-[calc(100%+6px)] w-full max-h-60 overflow-y-auto bg-white rounded-xl shadow-xl border border-gray-100 py-2 z-50 animate-in fade-in duration-150">
-                {destinations.map((dest) => (
-                  <button
-                    key={dest.id}
-                    type="button"
-                    onClick={() => {
-                      setSelectedDestination(dest.name);
-                      setSelectedDestinationSlug(dest.slug);
-                      setIsDestinationOpen(false);
-                    }}
-                    className="w-full text-left px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors flex items-center justify-between cursor-pointer"
-                  >
-                    <span>{dest.name}</span>
-                    {selectedDestinationSlug === dest.slug && (
-                      <Check className="w-4 h-4 text-[#1877F2]" />
-                    )}
-                  </button>
-                ))}
+              <div className="absolute left-0 top-[calc(100%+6px)] w-full sm:min-w-[300px] bg-white rounded-xl shadow-xl border border-gray-100 py-2 z-50 animate-in fade-in duration-150">
+                <div className="px-3 pb-2 pt-1 border-b border-gray-100">
+                  <div className="relative flex items-center">
+                    <Search className="w-3.5 h-3.5 text-gray-400 absolute left-2.5 pointer-events-none" />
+                    <input
+                      autoFocus
+                      type="text"
+                      value={destinationQuery}
+                      onChange={(e) => setDestinationQuery(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" && trimmedDestinationQuery) {
+                          e.preventDefault();
+                          selectCustomDestination(trimmedDestinationQuery);
+                        }
+                      }}
+                      placeholder="Search or type custom destination..."
+                      className="w-full pl-8 pr-3 py-1.5 text-xs sm:text-sm bg-gray-50 border border-gray-200 rounded-lg text-gray-800 placeholder:text-gray-400 focus:outline-none focus:border-[#1877F2] focus:bg-white transition-colors"
+                    />
+                  </div>
+                </div>
+
+                <div className="max-h-60 overflow-y-auto py-1">
+                  {filteredDestinations.map((dest) => (
+                    <button
+                      key={dest.id}
+                      type="button"
+                      onClick={() => selectListedDestination(dest)}
+                      className="w-full text-left px-4 py-2 text-sm font-medium text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors flex items-center justify-between cursor-pointer"
+                    >
+                      <span className="truncate">{dest.name}</span>
+                      {selectedDestinationSlug === dest.slug && (
+                        <Check className="w-4 h-4 text-[#1877F2] shrink-0" />
+                      )}
+                    </button>
+                  ))}
+
+                  {trimmedDestinationQuery && !hasExactDestinationMatch && (
+                    <button
+                      type="button"
+                      onClick={() => selectCustomDestination(trimmedDestinationQuery)}
+                      className="w-full text-left px-4 py-2 text-sm font-medium text-[#1877F2] bg-blue-50/60 hover:bg-blue-50 transition-colors flex items-center gap-2 cursor-pointer border-t border-gray-100 mt-1"
+                    >
+                      <MapPin className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate">
+                        Search &ldquo;{trimmedDestinationQuery}&rdquo;
+                      </span>
+                    </button>
+                  )}
+
+                  {filteredDestinations.length === 0 && !trimmedDestinationQuery && (
+                    <div className="px-4 py-3 text-xs text-gray-400 text-center">
+                      No destinations found
+                    </div>
+                  )}
+                </div>
               </div>
             )}
           </div>
@@ -269,10 +316,10 @@ export default function HeroSearchForm({
             {isDateOpen && (
               <>
                 <div
-                  className="sm:hidden fixed inset-0 z-[140] bg-black/40 backdrop-blur-xs animate-in fade-in duration-150"
+                  className="sm:hidden fixed inset-0 z-[140] bg-black/40 backdrop-blur-xs"
                   onClick={() => setIsDateOpen(false)}
                 />
-                <div className="fixed sm:absolute inset-x-2 sm:inset-x-auto sm:left-0 sm:translate-x-0 top-1/2 -translate-y-1/2 sm:translate-y-0 sm:top-[calc(100%+6px)] z-[150] w-[calc(100vw-24px)] max-w-[430px] sm:w-[410px] mx-auto sm:mx-0 animate-in fade-in duration-150">
+                <div className="fixed sm:absolute inset-x-2 sm:inset-x-auto sm:left-0 sm:translate-x-0 top-1/2 -translate-y-1/2 sm:translate-y-0 sm:top-[calc(100%+6px)] z-[150] w-[calc(100vw-24px)] max-w-[430px] sm:w-[410px] mx-auto sm:mx-0">
                   <BankingDatePicker
                     inline={true}
                     value={selectedDate.raw}
@@ -339,7 +386,7 @@ export default function HeroSearchForm({
 
               <div className="flex-1 min-w-0">
                 <div className="text-[16px] font-semibold text-gray-900 truncate leading-snug">
-                  {selectedTourType}
+                  {selectedTourType?.label ?? TOUR_TYPE_PLACEHOLDER}
                 </div>
                 <div className="text-[13px] font-normal text-gray-500 leading-none mt-1">
                   Tour Types
@@ -348,20 +395,19 @@ export default function HeroSearchForm({
             </button>
 
             {isTourTypeOpen && (
-              <div className="absolute left-0 top-[calc(100%+6px)] w-full max-h-60 overflow-y-auto bg-white rounded-lg shadow-xl border border-gray-100 py-2 z-50 animate-in fade-in duration-150">
-                {themes.map((theme) => (
+              <div className="absolute left-0 top-[calc(100%+6px)] w-full bg-white rounded-lg shadow-xl border border-gray-100 py-2 z-50 animate-in fade-in duration-150 max-h-64 overflow-y-auto">
+                {tourTypeOptions.map((option) => (
                   <button
-                    key={theme.id}
+                    key={option.key}
                     type="button"
                     onClick={() => {
-                      setSelectedTourType(theme.name);
-                      setSelectedTourTypeSlug(theme.slug);
+                      setSelectedTourType(option);
                       setIsTourTypeOpen(false);
                     }}
                     className="w-full text-left px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors flex items-center justify-between cursor-pointer"
                   >
-                    <span>{theme.name}</span>
-                    {selectedTourTypeSlug === theme.slug && (
+                    <span>{option.label}</span>
+                    {selectedTourType?.key === option.key && (
                       <Check className="w-4 h-4 text-[#1877F2]" />
                     )}
                   </button>
@@ -385,12 +431,13 @@ export default function HeroSearchForm({
         <div className="mt-4 pt-1 text-left">
           <p className="text-sm text-gray-600">
             Can&apos;t find what you&apos;re looking for? create your{" "}
-            <Link
-              href="/contact-us"
+            <button
+              type="button"
+              onClick={() => openCallbackModal(hasSelectedDestination ? selectedDestination : "")}
               className="text-[#1877F2] font-semibold hover:underline cursor-pointer"
             >
               Custom Itinerary
-            </Link>
+            </button>
           </p>
         </div>
       </div>

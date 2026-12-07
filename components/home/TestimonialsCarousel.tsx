@@ -4,6 +4,7 @@ import React from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Quote } from "lucide-react";
+import { MdVerifiedUser } from "react-icons/md";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Autoplay } from "swiper/modules";
 import PersonAvatar from "@/components/shared/PersonAvatar";
@@ -19,6 +20,7 @@ interface CardTestimonial {
   comment: string;
   name: string;
   role: string;
+  verified: boolean;
   avatar: string | null;
   packageTitle?: string;
   packageSlug?: string;
@@ -38,7 +40,7 @@ function TestimonialCard({
         isMobile
           ? "w-full h-[255px] sm:h-[270px] shadow-xs"
           : `${item.width || "w-[340px] sm:w-[370px]"} h-[265px] sm:h-[280px] shrink-0`
-      } bg-white rounded-2xl p-5 sm:p-7 border-0 flex flex-col justify-between select-none cursor-pointer transition-shadow hover:shadow-md`}
+      } bg-white rounded-lg p-5 sm:p-7 border-0 flex flex-col justify-between select-none cursor-pointer transition-shadow hover:shadow-md`}
     >
       <div>
         <div className="flex items-center justify-between gap-2 mb-3">
@@ -78,9 +80,12 @@ function TestimonialCard({
           className="w-9.5 h-9.5 sm:w-10 sm:h-10 border border-gray-100"
         />
         <div className="flex flex-col text-left min-w-0">
-          <span className="text-[14px] font-semibold text-gray-900 leading-tight truncate">
-            {item.name}
-          </span>
+          <div className="flex items-center gap-1 min-w-0">
+            <span className="text-[14px] font-semibold text-gray-900 leading-tight truncate">
+              {item.name}
+            </span>
+            {item.verified && <MdVerifiedUser className="w-3.5 h-3.5 text-emerald-600 shrink-0" />}
+          </div>
           <span className="text-[11.5px] font-normal text-gray-400 mt-0.5 truncate">
             {item.role}
           </span>
@@ -112,6 +117,7 @@ const toCardTestimonial = (testimonial: Testimonial, index: number): CardTestimo
   role: [testimonial.verifiedBooking ? "Verified booking" : "KrikoTrip traveller", tripTypeLabel(testimonial.tripType)]
     .filter(Boolean)
     .join(" • "),
+  verified: testimonial.verifiedBooking,
   avatar: testimonial.authorAvatarUrl,
   packageTitle: testimonial.packageTitle,
   packageSlug: testimonial.packageSlug,
@@ -154,7 +160,7 @@ export default function TestimonialsCarousel({ testimonials }: { testimonials: T
               experiences that match your dreams!
             </p>
 
-            <div className="hidden lg:block bg-white rounded-2xl p-6 sm:p-8 border-0 shadow-xs relative mt-6 sm:mt-10">
+            <div className="hidden lg:block bg-white rounded-lg p-6 sm:p-8 border-0 shadow-xs relative mt-6 sm:mt-10">
               <div className="absolute top-6 right-6 text-blue-100 pointer-events-none">
                 <Quote className="w-10 h-10 sm:w-12 sm:h-12 rotate-180" />
               </div>
@@ -198,8 +204,9 @@ export default function TestimonialsCarousel({ testimonials }: { testimonials: T
                   <span className="text-[14.5px] sm:text-base font-semibold text-gray-900 leading-tight truncate">
                     {featured.name}
                   </span>
-                  <span className="text-[11.5px] sm:text-[12.5px] text-gray-400 font-normal mt-0.5 truncate">
-                    {featured.role}
+                  <span className="text-[11.5px] sm:text-[12.5px] text-gray-500 font-normal mt-0.5 inline-flex items-center gap-1 min-w-0">
+                    {featured.verified && <MdVerifiedUser className="w-3.5 h-3.5 text-emerald-600 shrink-0" />}
+                    <span className="truncate">{featured.role}</span>
                   </span>
                 </div>
               </div>
