@@ -455,6 +455,9 @@ export default function RequestCallbackWidget() {
           phone: contact.phone,
           pagePath: pathname,
           packageSlug,
+          travelDate: formData.travelDate || null,
+          travellers: formData.guests,
+          ...(adults + children === formData.guests ? { adults, children } : {}),
           message: buildCallbackMessage({
             title: modalMeta.title,
             destination: contact.destination,
