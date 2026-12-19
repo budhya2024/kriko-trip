@@ -39,7 +39,9 @@ import {
   type LoyaltyTransactionItem,
 } from "@/lib/api/customer";
 import { fetchMyBookings, fetchMyBookingDetail } from "@/lib/api/enquiries";
+import type { CustomerBookingDetail } from "@/lib/api/contracts";
 import { useAuth, TripHistoryItem } from "./AuthContext";
+import BookingPaymentsCard from "./BookingPaymentsCard";
 import CountryPhoneSelect from "./CountryPhoneSelect";
 import { useScrollLock } from "./useScrollLock";
 import { profileFormSchema } from "@/lib/validation/forms";
@@ -99,7 +101,8 @@ export default function UserProfileDrawer() {
   useScrollLock(isProfileDrawerOpen);
 
   const [activeTab, setActiveTab] = useState<"profile" | "trips" | "loyalty">("profile");
-  const [selectedTrip, setSelectedTrip] = useState<TripHistoryItem | null>(null);
+  const [selectedTrip, setSelectedTrip] = useState<TripHistoryItem | CustomerBookingDetail | null>(null);
+  const selectedTripPayments = selectedTrip && "payments" in selectedTrip ? selectedTrip.payments : null;
   const [voucherNotice, setVoucherNotice] = useState<string | null>(null);
 
   const [trips, setTrips] = useState<TripHistoryItem[]>([]);
@@ -840,15 +843,6 @@ export default function UserProfileDrawer() {
                         </span>
                       </div>
 
-                      {selectedTrip.paymentMode && (
-                        <div className="flex items-center justify-between text-gray-600">
-                          <span>Payment Mode</span>
-                          <span className="text-emerald-700 font-semibold bg-emerald-50 px-2 py-0.5 rounded-md text-[11px]">
-                            {selectedTrip.paymentMode}
-                          </span>
-                        </div>
-                      )}
-
                       {selectedTrip.pointsEarned > 0 && (
                         <div className="flex items-center justify-between pt-1.5 border-t border-gray-100 text-emerald-700 font-semibold">
                           <span>Rewards Points Earned</span>
@@ -856,6 +850,8 @@ export default function UserProfileDrawer() {
                         </div>
                       )}
                     </div>
+
+                    {selectedTripPayments && <BookingPaymentsCard payments={selectedTripPayments} />}
 
                     {voucherNotice && (
                       <div className="p-2.5 rounded-lg bg-blue-50 border border-blue-200 text-blue-800 text-xs flex items-center justify-between">

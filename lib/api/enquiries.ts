@@ -1,6 +1,7 @@
 import { apiGet, apiSend } from './http'
 import type {
   CustomerBooking,
+  CustomerBookingDetail,
   SubmitCallbackInput,
   SubmitCallbackResult,
   SubmitEnquiryInput,
@@ -35,6 +36,6 @@ export async function fetchMyBookings(): Promise<CustomerBooking[]> {
   return apiGet<CustomerBooking[]>('/me/bookings?limit=50')
 }
 
-export async function fetchMyBookingDetail(reference: string): Promise<CustomerBooking> {
-  return apiGet<CustomerBooking>(`/me/bookings/${encodeURIComponent(reference)}`)
+export async function fetchMyBookingDetail(reference: string): Promise<CustomerBookingDetail> {
+  return apiGet<CustomerBookingDetail>(`/me/bookings/${encodeURIComponent(reference)}`)
 }

@@ -10928,7 +10928,6 @@ export interface paths {
                                 mealPlan?: string;
                                 pickupPoint?: string;
                                 inclusions?: string[];
-                                paymentMode?: string;
                                 /** @enum {string} */
                                 paymentStatus: "unpaid" | "partially_paid" | "paid" | "refunded";
                                 appliedCoupon?: {
@@ -11023,7 +11022,6 @@ export interface paths {
                                 mealPlan?: string;
                                 pickupPoint?: string;
                                 inclusions?: string[];
-                                paymentMode?: string;
                                 /** @enum {string} */
                                 paymentStatus: "unpaid" | "partially_paid" | "paid" | "refunded";
                                 appliedCoupon?: {
@@ -11035,6 +11033,33 @@ export interface paths {
                                     discountAmount: number;
                                 };
                                 createdAt: string;
+                                payments: {
+                                    finalPricePaise: number | null;
+                                    receivedPaise: number;
+                                    balancePaise: number | null;
+                                    /** @enum {string} */
+                                    paymentStatus: "unpaid" | "partially_paid" | "paid" | "refunded";
+                                    plan: {
+                                        label: string;
+                                        amountPaise: number;
+                                        paidPaise: number;
+                                        /** @enum {string} */
+                                        dueOn: "date" | "trip_start" | "trip_end";
+                                        dueDate: string | null;
+                                        /** @enum {string} */
+                                        status: "paid" | "partly_paid" | "overdue" | "due" | "upcoming";
+                                    }[];
+                                    receipts: {
+                                        receiptNumber: string;
+                                        /** @enum {string} */
+                                        kind: "payment" | "refund";
+                                        amountPaise: number;
+                                        /** @enum {string} */
+                                        method: "cash" | "upi" | "bank_transfer" | "card" | "cheque" | "other";
+                                        receivedAt: string;
+                                        receivedBy: string;
+                                    }[];
+                                };
                             };
                         };
                     };
@@ -11123,7 +11148,6 @@ export interface paths {
                                 vendorPayoutPaise: number | null;
                                 agencyMarginPaise: number | null;
                                 amountPaidPaise: number;
-                                paymentMode: string | null;
                                 hotelCategory: string | null;
                                 mealPlan: string | null;
                                 pickupPoint: string | null;
@@ -11250,7 +11274,6 @@ export interface paths {
                                 vendorPayoutPaise: number | null;
                                 agencyMarginPaise: number | null;
                                 amountPaidPaise: number;
-                                paymentMode: string | null;
                                 hotelCategory: string | null;
                                 mealPlan: string | null;
                                 pickupPoint: string | null;
@@ -11261,6 +11284,7 @@ export interface paths {
                                 cancelledAt: string | null;
                                 createdAt: string;
                                 updatedAt: string;
+                                vendorCollectionAllowed: boolean;
                                 message: string | null;
                                 pagePath: string | null;
                                 adults: number | null;
@@ -11397,7 +11421,6 @@ export interface paths {
                                 vendorPayoutPaise: number | null;
                                 agencyMarginPaise: number | null;
                                 amountPaidPaise: number;
-                                paymentMode: string | null;
                                 hotelCategory: string | null;
                                 mealPlan: string | null;
                                 pickupPoint: string | null;
@@ -11408,6 +11431,7 @@ export interface paths {
                                 cancelledAt: string | null;
                                 createdAt: string;
                                 updatedAt: string;
+                                vendorCollectionAllowed: boolean;
                                 message: string | null;
                                 pagePath: string | null;
                                 adults: number | null;
@@ -11518,7 +11542,6 @@ export interface paths {
                                 vendorPayoutPaise: number | null;
                                 agencyMarginPaise: number | null;
                                 amountPaidPaise: number;
-                                paymentMode: string | null;
                                 hotelCategory: string | null;
                                 mealPlan: string | null;
                                 pickupPoint: string | null;
@@ -11529,6 +11552,7 @@ export interface paths {
                                 cancelledAt: string | null;
                                 createdAt: string;
                                 updatedAt: string;
+                                vendorCollectionAllowed: boolean;
                                 message: string | null;
                                 pagePath: string | null;
                                 adults: number | null;
@@ -17283,6 +17307,4264 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/enquiries/{enquiryId}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Payment summary, optional plan and ledger of one booking */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    enquiryId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Booking payments */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                enquiryId: string;
+                                reference: string;
+                                enquiryStatus: string;
+                                summary: {
+                                    finalPricePaise: number | null;
+                                    receivedPaise: number;
+                                    paymentsPaise: number;
+                                    refundsPaise: number;
+                                    pendingPaise: number;
+                                    balancePaise: number | null;
+                                    /** @enum {string} */
+                                    paymentStatus: "unpaid" | "partially_paid" | "paid" | "refunded";
+                                    planOutOfBalance: boolean;
+                                };
+                                plan: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    label: string;
+                                    amountPaise: number;
+                                    /** @enum {string} */
+                                    dueOn: "date" | "trip_start" | "trip_end";
+                                    dueDate: string | null;
+                                    /** @enum {string} */
+                                    collector: "agency" | "vendor";
+                                    paidPaise: number;
+                                    /** @enum {string} */
+                                    status: "paid" | "partly_paid" | "overdue" | "due" | "upcoming";
+                                }[];
+                                entries: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    enquiryId: string;
+                                    receiptNumber: string;
+                                    /** @enum {string} */
+                                    kind: "payment" | "refund";
+                                    amountPaise: number;
+                                    /** @enum {string} */
+                                    method: "cash" | "upi" | "bank_transfer" | "card" | "cheque" | "other";
+                                    receivedAt: string;
+                                    /** @enum {string} */
+                                    party: "agency" | "vendor";
+                                    vendorId: string | null;
+                                    vendorName: string | null;
+                                    handledByName: string;
+                                    reference: string | null;
+                                    note: string | null;
+                                    /** @enum {string} */
+                                    status: "confirmed" | "pending" | "rejected" | "void";
+                                    statusReason: string | null;
+                                    reviewedAt: string | null;
+                                    recordedByName: string | null;
+                                    /** @enum {string} */
+                                    recordedByRole: "admin" | "vendor_member";
+                                    createdAt: string;
+                                    editableUntil: string;
+                                    canEdit: boolean;
+                                }[];
+                                vendorCollectionAllowed: boolean;
+                                assignedVendor: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    businessName: string;
+                                } | null;
+                            };
+                        };
+                    };
+                };
+                /** @description Not allowed by the payment rules */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Not allowed for this user */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Locked or in the wrong state */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Record a payment or refund (confirmed immediately, editable for 10 minutes) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    enquiryId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /**
+                         * @default payment
+                         * @enum {string}
+                         */
+                        kind: "payment" | "refund";
+                        amountPaise: number;
+                        /** @enum {string} */
+                        method: "cash" | "upi" | "bank_transfer" | "card" | "cheque" | "other";
+                        /** Format: date-time */
+                        receivedAt: string;
+                        /**
+                         * @default agency
+                         * @enum {string}
+                         */
+                        party: "agency" | "vendor";
+                        handledByName?: string | null;
+                        reference?: string | null;
+                        note?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Booking payments */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                enquiryId: string;
+                                reference: string;
+                                enquiryStatus: string;
+                                summary: {
+                                    finalPricePaise: number | null;
+                                    receivedPaise: number;
+                                    paymentsPaise: number;
+                                    refundsPaise: number;
+                                    pendingPaise: number;
+                                    balancePaise: number | null;
+                                    /** @enum {string} */
+                                    paymentStatus: "unpaid" | "partially_paid" | "paid" | "refunded";
+                                    planOutOfBalance: boolean;
+                                };
+                                plan: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    label: string;
+                                    amountPaise: number;
+                                    /** @enum {string} */
+                                    dueOn: "date" | "trip_start" | "trip_end";
+                                    dueDate: string | null;
+                                    /** @enum {string} */
+                                    collector: "agency" | "vendor";
+                                    paidPaise: number;
+                                    /** @enum {string} */
+                                    status: "paid" | "partly_paid" | "overdue" | "due" | "upcoming";
+                                }[];
+                                entries: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    enquiryId: string;
+                                    receiptNumber: string;
+                                    /** @enum {string} */
+                                    kind: "payment" | "refund";
+                                    amountPaise: number;
+                                    /** @enum {string} */
+                                    method: "cash" | "upi" | "bank_transfer" | "card" | "cheque" | "other";
+                                    receivedAt: string;
+                                    /** @enum {string} */
+                                    party: "agency" | "vendor";
+                                    vendorId: string | null;
+                                    vendorName: string | null;
+                                    handledByName: string;
+                                    reference: string | null;
+                                    note: string | null;
+                                    /** @enum {string} */
+                                    status: "confirmed" | "pending" | "rejected" | "void";
+                                    statusReason: string | null;
+                                    reviewedAt: string | null;
+                                    recordedByName: string | null;
+                                    /** @enum {string} */
+                                    recordedByRole: "admin" | "vendor_member";
+                                    createdAt: string;
+                                    editableUntil: string;
+                                    canEdit: boolean;
+                                }[];
+                                vendorCollectionAllowed: boolean;
+                                assignedVendor: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    businessName: string;
+                                } | null;
+                            };
+                        };
+                    };
+                };
+                /** @description Not allowed by the payment rules */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Not allowed for this user */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Locked or in the wrong state */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/enquiries/{enquiryId}/payment-plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replace the optional payment plan; an empty list removes it */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    enquiryId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        items: {
+                            label: string;
+                            amountPaise: number;
+                            /** @enum {string} */
+                            dueOn: "date" | "trip_start" | "trip_end";
+                            dueDate?: string | null;
+                            /** @enum {string} */
+                            collector: "agency" | "vendor";
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Booking payments */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                enquiryId: string;
+                                reference: string;
+                                enquiryStatus: string;
+                                summary: {
+                                    finalPricePaise: number | null;
+                                    receivedPaise: number;
+                                    paymentsPaise: number;
+                                    refundsPaise: number;
+                                    pendingPaise: number;
+                                    balancePaise: number | null;
+                                    /** @enum {string} */
+                                    paymentStatus: "unpaid" | "partially_paid" | "paid" | "refunded";
+                                    planOutOfBalance: boolean;
+                                };
+                                plan: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    label: string;
+                                    amountPaise: number;
+                                    /** @enum {string} */
+                                    dueOn: "date" | "trip_start" | "trip_end";
+                                    dueDate: string | null;
+                                    /** @enum {string} */
+                                    collector: "agency" | "vendor";
+                                    paidPaise: number;
+                                    /** @enum {string} */
+                                    status: "paid" | "partly_paid" | "overdue" | "due" | "upcoming";
+                                }[];
+                                entries: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    enquiryId: string;
+                                    receiptNumber: string;
+                                    /** @enum {string} */
+                                    kind: "payment" | "refund";
+                                    amountPaise: number;
+                                    /** @enum {string} */
+                                    method: "cash" | "upi" | "bank_transfer" | "card" | "cheque" | "other";
+                                    receivedAt: string;
+                                    /** @enum {string} */
+                                    party: "agency" | "vendor";
+                                    vendorId: string | null;
+                                    vendorName: string | null;
+                                    handledByName: string;
+                                    reference: string | null;
+                                    note: string | null;
+                                    /** @enum {string} */
+                                    status: "confirmed" | "pending" | "rejected" | "void";
+                                    statusReason: string | null;
+                                    reviewedAt: string | null;
+                                    recordedByName: string | null;
+                                    /** @enum {string} */
+                                    recordedByRole: "admin" | "vendor_member";
+                                    createdAt: string;
+                                    editableUntil: string;
+                                    canEdit: boolean;
+                                }[];
+                                vendorCollectionAllowed: boolean;
+                                assignedVendor: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    businessName: string;
+                                } | null;
+                            };
+                        };
+                    };
+                };
+                /** @description Not allowed by the payment rules */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Not allowed for this user */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Locked or in the wrong state */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/enquiries/{enquiryId}/payment-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Allow or stop vendor collection on a booking */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    enquiryId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        vendorCollectionAllowed: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Booking payments */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                enquiryId: string;
+                                reference: string;
+                                enquiryStatus: string;
+                                summary: {
+                                    finalPricePaise: number | null;
+                                    receivedPaise: number;
+                                    paymentsPaise: number;
+                                    refundsPaise: number;
+                                    pendingPaise: number;
+                                    balancePaise: number | null;
+                                    /** @enum {string} */
+                                    paymentStatus: "unpaid" | "partially_paid" | "paid" | "refunded";
+                                    planOutOfBalance: boolean;
+                                };
+                                plan: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    label: string;
+                                    amountPaise: number;
+                                    /** @enum {string} */
+                                    dueOn: "date" | "trip_start" | "trip_end";
+                                    dueDate: string | null;
+                                    /** @enum {string} */
+                                    collector: "agency" | "vendor";
+                                    paidPaise: number;
+                                    /** @enum {string} */
+                                    status: "paid" | "partly_paid" | "overdue" | "due" | "upcoming";
+                                }[];
+                                entries: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    enquiryId: string;
+                                    receiptNumber: string;
+                                    /** @enum {string} */
+                                    kind: "payment" | "refund";
+                                    amountPaise: number;
+                                    /** @enum {string} */
+                                    method: "cash" | "upi" | "bank_transfer" | "card" | "cheque" | "other";
+                                    receivedAt: string;
+                                    /** @enum {string} */
+                                    party: "agency" | "vendor";
+                                    vendorId: string | null;
+                                    vendorName: string | null;
+                                    handledByName: string;
+                                    reference: string | null;
+                                    note: string | null;
+                                    /** @enum {string} */
+                                    status: "confirmed" | "pending" | "rejected" | "void";
+                                    statusReason: string | null;
+                                    reviewedAt: string | null;
+                                    recordedByName: string | null;
+                                    /** @enum {string} */
+                                    recordedByRole: "admin" | "vendor_member";
+                                    createdAt: string;
+                                    editableUntil: string;
+                                    canEdit: boolean;
+                                }[];
+                                vendorCollectionAllowed: boolean;
+                                assignedVendor: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    businessName: string;
+                                } | null;
+                            };
+                        };
+                    };
+                };
+                /** @description Not allowed by the payment rules */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Not allowed for this user */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Locked or in the wrong state */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/admin/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ledger of payments and refunds across all bookings */
+        get: {
+            parameters: {
+                query: {
+                    page: number;
+                    limit: number;
+                    kind?: "payment" | "refund";
+                    method?: "cash" | "upi" | "bank_transfer" | "card" | "cheque" | "other";
+                    party?: "agency" | "vendor";
+                    vendorId?: string;
+                    status?: "confirmed" | "pending" | "rejected" | "void";
+                    from?: string;
+                    to?: string;
+                    q?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Ledger */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                enquiryId: string;
+                                receiptNumber: string;
+                                /** @enum {string} */
+                                kind: "payment" | "refund";
+                                amountPaise: number;
+                                /** @enum {string} */
+                                method: "cash" | "upi" | "bank_transfer" | "card" | "cheque" | "other";
+                                receivedAt: string;
+                                /** @enum {string} */
+                                party: "agency" | "vendor";
+                                vendorId: string | null;
+                                vendorName: string | null;
+                                handledByName: string;
+                                reference: string | null;
+                                note: string | null;
+                                /** @enum {string} */
+                                status: "confirmed" | "pending" | "rejected" | "void";
+                                statusReason: string | null;
+                                reviewedAt: string | null;
+                                recordedByName: string | null;
+                                /** @enum {string} */
+                                recordedByRole: "admin" | "vendor_member";
+                                createdAt: string;
+                                editableUntil: string;
+                                canEdit: boolean;
+                                enquiryReference: string;
+                                customerName: string;
+                            }[];
+                            meta: {
+                                page: number;
+                                limit: number;
+                                total: number;
+                                totalPages: number;
+                                summary: {
+                                    receivedPaise: number;
+                                    refundedPaise: number;
+                                    pendingPaise: number;
+                                };
+                            };
+                        };
+                    };
+                };
+                /** @description Not allowed by the payment rules */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Not allowed for this user */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Locked or in the wrong state */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/payments/export.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ledger as CSV */
+        get: {
+            parameters: {
+                query?: {
+                    kind?: "payment" | "refund";
+                    method?: "cash" | "upi" | "bank_transfer" | "card" | "cheque" | "other";
+                    party?: "agency" | "vendor";
+                    vendorId?: string;
+                    status?: "confirmed" | "pending" | "rejected" | "void";
+                    from?: string;
+                    to?: string;
+                    q?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description CSV file */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not allowed by the payment rules */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Not allowed for this user */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Locked or in the wrong state */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/payments/receivables": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bookings with a balance due, sorted by travel date */
+        get: {
+            parameters: {
+                query: {
+                    page: number;
+                    limit: number;
+                    overdue?: "true" | "false";
+                    q?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Receivables */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                enquiryId: string;
+                                reference: string;
+                                customerName: string;
+                                phoneCountryCode: string;
+                                phone: string;
+                                status: string;
+                                travelDate: string | null;
+                                returnDate: string | null;
+                                vendorName: string | null;
+                                finalPricePaise: number | null;
+                                receivedPaise: number;
+                                balancePaise: number | null;
+                                /** @enum {string} */
+                                paymentStatus: "unpaid" | "partially_paid" | "paid" | "refunded";
+                                hasPlan: boolean;
+                                nextDue: {
+                                    label: string;
+                                    amountPaise: number;
+                                    /** @enum {string} */
+                                    dueOn: "date" | "trip_start" | "trip_end";
+                                    dueDate: string | null;
+                                    /** @enum {string} */
+                                    collector: "agency" | "vendor";
+                                    /** @enum {string} */
+                                    status: "paid" | "partly_paid" | "overdue" | "due" | "upcoming";
+                                } | null;
+                                overdue: boolean;
+                                overduePaise: number;
+                            }[];
+                            meta: {
+                                page: number;
+                                limit: number;
+                                total: number;
+                                totalPages: number;
+                                summary: {
+                                    outstandingPaise: number;
+                                    overduePaise: number;
+                                };
+                            };
+                        };
+                    };
+                };
+                /** @description Not allowed by the payment rules */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Not allowed for this user */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Locked or in the wrong state */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/payments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete your own entry within 10 minutes of recording it */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Booking payments */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                enquiryId: string;
+                                reference: string;
+                                enquiryStatus: string;
+                                summary: {
+                                    finalPricePaise: number | null;
+                                    receivedPaise: number;
+                                    paymentsPaise: number;
+                                    refundsPaise: number;
+                                    pendingPaise: number;
+                                    balancePaise: number | null;
+                                    /** @enum {string} */
+                                    paymentStatus: "unpaid" | "partially_paid" | "paid" | "refunded";
+                                    planOutOfBalance: boolean;
+                                };
+                                plan: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    label: string;
+                                    amountPaise: number;
+                                    /** @enum {string} */
+                                    dueOn: "date" | "trip_start" | "trip_end";
+                                    dueDate: string | null;
+                                    /** @enum {string} */
+                                    collector: "agency" | "vendor";
+                                    paidPaise: number;
+                                    /** @enum {string} */
+                                    status: "paid" | "partly_paid" | "overdue" | "due" | "upcoming";
+                                }[];
+                                entries: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    enquiryId: string;
+                                    receiptNumber: string;
+                                    /** @enum {string} */
+                                    kind: "payment" | "refund";
+                                    amountPaise: number;
+                                    /** @enum {string} */
+                                    method: "cash" | "upi" | "bank_transfer" | "card" | "cheque" | "other";
+                                    receivedAt: string;
+                                    /** @enum {string} */
+                                    party: "agency" | "vendor";
+                                    vendorId: string | null;
+                                    vendorName: string | null;
+                                    handledByName: string;
+                                    reference: string | null;
+                                    note: string | null;
+                                    /** @enum {string} */
+                                    status: "confirmed" | "pending" | "rejected" | "void";
+                                    statusReason: string | null;
+                                    reviewedAt: string | null;
+                                    recordedByName: string | null;
+                                    /** @enum {string} */
+                                    recordedByRole: "admin" | "vendor_member";
+                                    createdAt: string;
+                                    editableUntil: string;
+                                    canEdit: boolean;
+                                }[];
+                                vendorCollectionAllowed: boolean;
+                                assignedVendor: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    businessName: string;
+                                } | null;
+                            };
+                        };
+                    };
+                };
+                /** @description Not allowed by the payment rules */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Not allowed for this user */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Locked or in the wrong state */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /** Edit your own entry within 10 minutes of recording it */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        amountPaise?: number;
+                        /** @enum {string} */
+                        method?: "cash" | "upi" | "bank_transfer" | "card" | "cheque" | "other";
+                        /** Format: date-time */
+                        receivedAt?: string;
+                        handledByName?: string;
+                        reference?: string | null;
+                        note?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Booking payments */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                enquiryId: string;
+                                reference: string;
+                                enquiryStatus: string;
+                                summary: {
+                                    finalPricePaise: number | null;
+                                    receivedPaise: number;
+                                    paymentsPaise: number;
+                                    refundsPaise: number;
+                                    pendingPaise: number;
+                                    balancePaise: number | null;
+                                    /** @enum {string} */
+                                    paymentStatus: "unpaid" | "partially_paid" | "paid" | "refunded";
+                                    planOutOfBalance: boolean;
+                                };
+                                plan: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    label: string;
+                                    amountPaise: number;
+                                    /** @enum {string} */
+                                    dueOn: "date" | "trip_start" | "trip_end";
+                                    dueDate: string | null;
+                                    /** @enum {string} */
+                                    collector: "agency" | "vendor";
+                                    paidPaise: number;
+                                    /** @enum {string} */
+                                    status: "paid" | "partly_paid" | "overdue" | "due" | "upcoming";
+                                }[];
+                                entries: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    enquiryId: string;
+                                    receiptNumber: string;
+                                    /** @enum {string} */
+                                    kind: "payment" | "refund";
+                                    amountPaise: number;
+                                    /** @enum {string} */
+                                    method: "cash" | "upi" | "bank_transfer" | "card" | "cheque" | "other";
+                                    receivedAt: string;
+                                    /** @enum {string} */
+                                    party: "agency" | "vendor";
+                                    vendorId: string | null;
+                                    vendorName: string | null;
+                                    handledByName: string;
+                                    reference: string | null;
+                                    note: string | null;
+                                    /** @enum {string} */
+                                    status: "confirmed" | "pending" | "rejected" | "void";
+                                    statusReason: string | null;
+                                    reviewedAt: string | null;
+                                    recordedByName: string | null;
+                                    /** @enum {string} */
+                                    recordedByRole: "admin" | "vendor_member";
+                                    createdAt: string;
+                                    editableUntil: string;
+                                    canEdit: boolean;
+                                }[];
+                                vendorCollectionAllowed: boolean;
+                                assignedVendor: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    businessName: string;
+                                } | null;
+                            };
+                        };
+                    };
+                };
+                /** @description Not allowed by the payment rules */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Not allowed for this user */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Locked or in the wrong state */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/admin/payments/{id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm a collection recorded by a vendor */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Booking payments */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                enquiryId: string;
+                                reference: string;
+                                enquiryStatus: string;
+                                summary: {
+                                    finalPricePaise: number | null;
+                                    receivedPaise: number;
+                                    paymentsPaise: number;
+                                    refundsPaise: number;
+                                    pendingPaise: number;
+                                    balancePaise: number | null;
+                                    /** @enum {string} */
+                                    paymentStatus: "unpaid" | "partially_paid" | "paid" | "refunded";
+                                    planOutOfBalance: boolean;
+                                };
+                                plan: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    label: string;
+                                    amountPaise: number;
+                                    /** @enum {string} */
+                                    dueOn: "date" | "trip_start" | "trip_end";
+                                    dueDate: string | null;
+                                    /** @enum {string} */
+                                    collector: "agency" | "vendor";
+                                    paidPaise: number;
+                                    /** @enum {string} */
+                                    status: "paid" | "partly_paid" | "overdue" | "due" | "upcoming";
+                                }[];
+                                entries: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    enquiryId: string;
+                                    receiptNumber: string;
+                                    /** @enum {string} */
+                                    kind: "payment" | "refund";
+                                    amountPaise: number;
+                                    /** @enum {string} */
+                                    method: "cash" | "upi" | "bank_transfer" | "card" | "cheque" | "other";
+                                    receivedAt: string;
+                                    /** @enum {string} */
+                                    party: "agency" | "vendor";
+                                    vendorId: string | null;
+                                    vendorName: string | null;
+                                    handledByName: string;
+                                    reference: string | null;
+                                    note: string | null;
+                                    /** @enum {string} */
+                                    status: "confirmed" | "pending" | "rejected" | "void";
+                                    statusReason: string | null;
+                                    reviewedAt: string | null;
+                                    recordedByName: string | null;
+                                    /** @enum {string} */
+                                    recordedByRole: "admin" | "vendor_member";
+                                    createdAt: string;
+                                    editableUntil: string;
+                                    canEdit: boolean;
+                                }[];
+                                vendorCollectionAllowed: boolean;
+                                assignedVendor: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    businessName: string;
+                                } | null;
+                            };
+                        };
+                    };
+                };
+                /** @description Not allowed by the payment rules */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Not allowed for this user */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Locked or in the wrong state */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/payments/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject a collection recorded by a vendor */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Booking payments */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                enquiryId: string;
+                                reference: string;
+                                enquiryStatus: string;
+                                summary: {
+                                    finalPricePaise: number | null;
+                                    receivedPaise: number;
+                                    paymentsPaise: number;
+                                    refundsPaise: number;
+                                    pendingPaise: number;
+                                    balancePaise: number | null;
+                                    /** @enum {string} */
+                                    paymentStatus: "unpaid" | "partially_paid" | "paid" | "refunded";
+                                    planOutOfBalance: boolean;
+                                };
+                                plan: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    label: string;
+                                    amountPaise: number;
+                                    /** @enum {string} */
+                                    dueOn: "date" | "trip_start" | "trip_end";
+                                    dueDate: string | null;
+                                    /** @enum {string} */
+                                    collector: "agency" | "vendor";
+                                    paidPaise: number;
+                                    /** @enum {string} */
+                                    status: "paid" | "partly_paid" | "overdue" | "due" | "upcoming";
+                                }[];
+                                entries: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    enquiryId: string;
+                                    receiptNumber: string;
+                                    /** @enum {string} */
+                                    kind: "payment" | "refund";
+                                    amountPaise: number;
+                                    /** @enum {string} */
+                                    method: "cash" | "upi" | "bank_transfer" | "card" | "cheque" | "other";
+                                    receivedAt: string;
+                                    /** @enum {string} */
+                                    party: "agency" | "vendor";
+                                    vendorId: string | null;
+                                    vendorName: string | null;
+                                    handledByName: string;
+                                    reference: string | null;
+                                    note: string | null;
+                                    /** @enum {string} */
+                                    status: "confirmed" | "pending" | "rejected" | "void";
+                                    statusReason: string | null;
+                                    reviewedAt: string | null;
+                                    recordedByName: string | null;
+                                    /** @enum {string} */
+                                    recordedByRole: "admin" | "vendor_member";
+                                    createdAt: string;
+                                    editableUntil: string;
+                                    canEdit: boolean;
+                                }[];
+                                vendorCollectionAllowed: boolean;
+                                assignedVendor: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    businessName: string;
+                                } | null;
+                            };
+                        };
+                    };
+                };
+                /** @description Not allowed by the payment rules */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Not allowed for this user */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Locked or in the wrong state */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/payments/{id}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Void a confirmed entry with a reason */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Booking payments */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                enquiryId: string;
+                                reference: string;
+                                enquiryStatus: string;
+                                summary: {
+                                    finalPricePaise: number | null;
+                                    receivedPaise: number;
+                                    paymentsPaise: number;
+                                    refundsPaise: number;
+                                    pendingPaise: number;
+                                    balancePaise: number | null;
+                                    /** @enum {string} */
+                                    paymentStatus: "unpaid" | "partially_paid" | "paid" | "refunded";
+                                    planOutOfBalance: boolean;
+                                };
+                                plan: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    label: string;
+                                    amountPaise: number;
+                                    /** @enum {string} */
+                                    dueOn: "date" | "trip_start" | "trip_end";
+                                    dueDate: string | null;
+                                    /** @enum {string} */
+                                    collector: "agency" | "vendor";
+                                    paidPaise: number;
+                                    /** @enum {string} */
+                                    status: "paid" | "partly_paid" | "overdue" | "due" | "upcoming";
+                                }[];
+                                entries: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    enquiryId: string;
+                                    receiptNumber: string;
+                                    /** @enum {string} */
+                                    kind: "payment" | "refund";
+                                    amountPaise: number;
+                                    /** @enum {string} */
+                                    method: "cash" | "upi" | "bank_transfer" | "card" | "cheque" | "other";
+                                    receivedAt: string;
+                                    /** @enum {string} */
+                                    party: "agency" | "vendor";
+                                    vendorId: string | null;
+                                    vendorName: string | null;
+                                    handledByName: string;
+                                    reference: string | null;
+                                    note: string | null;
+                                    /** @enum {string} */
+                                    status: "confirmed" | "pending" | "rejected" | "void";
+                                    statusReason: string | null;
+                                    reviewedAt: string | null;
+                                    recordedByName: string | null;
+                                    /** @enum {string} */
+                                    recordedByRole: "admin" | "vendor_member";
+                                    createdAt: string;
+                                    editableUntil: string;
+                                    canEdit: boolean;
+                                }[];
+                                vendorCollectionAllowed: boolean;
+                                assignedVendor: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    businessName: string;
+                                } | null;
+                            };
+                        };
+                    };
+                };
+                /** @description Not allowed by the payment rules */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Not allowed for this user */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Locked or in the wrong state */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/vendors/{vendorId}/settlement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cash held by the vendor, amount owed and handovers */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    vendorId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Settlement */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                summary: {
+                                    completedSharePaise: number;
+                                    upcomingSharePaise: number;
+                                    payoutsPaidPaise: number;
+                                    collectedPaise: number;
+                                    refundedByVendorPaise: number;
+                                    handedOverPaise: number;
+                                    cashHeldPaise: number;
+                                    owedToVendorPaise: number;
+                                };
+                                bookings: {
+                                    /** Format: uuid */
+                                    enquiryId: string;
+                                    reference: string;
+                                    customerName: string;
+                                    status: string;
+                                    travelDate: string | null;
+                                    sharePaise: number;
+                                    collectedPaise: number;
+                                    handedOverPaise: number;
+                                    cashKeptPaise: number;
+                                    payoutsPaidPaise: number;
+                                    suggestedPayoutPaise: number;
+                                }[];
+                                handovers: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    vendorId: string;
+                                    enquiryId: string | null;
+                                    amountPaise: number;
+                                    /** @enum {string} */
+                                    method: "cash" | "upi" | "bank_transfer" | "card" | "cheque" | "other";
+                                    handedOverAt: string;
+                                    receivedByName: string;
+                                    reference: string | null;
+                                    note: string | null;
+                                    /** @enum {string} */
+                                    status: "confirmed" | "void";
+                                    statusReason: string | null;
+                                    createdAt: string;
+                                    editableUntil: string;
+                                    canEdit: boolean;
+                                }[];
+                            };
+                        };
+                    };
+                };
+                /** @description Not allowed by the payment rules */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Not allowed for this user */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Locked or in the wrong state */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/vendors/{vendorId}/handovers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record cash handed from the vendor to the agency */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    vendorId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        enquiryId?: string | null;
+                        amountPaise: number;
+                        /** @enum {string} */
+                        method: "cash" | "upi" | "bank_transfer" | "card" | "cheque" | "other";
+                        /** Format: date-time */
+                        handedOverAt: string;
+                        receivedByName: string;
+                        reference?: string | null;
+                        note?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Settlement */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                summary: {
+                                    completedSharePaise: number;
+                                    upcomingSharePaise: number;
+                                    payoutsPaidPaise: number;
+                                    collectedPaise: number;
+                                    refundedByVendorPaise: number;
+                                    handedOverPaise: number;
+                                    cashHeldPaise: number;
+                                    owedToVendorPaise: number;
+                                };
+                                bookings: {
+                                    /** Format: uuid */
+                                    enquiryId: string;
+                                    reference: string;
+                                    customerName: string;
+                                    status: string;
+                                    travelDate: string | null;
+                                    sharePaise: number;
+                                    collectedPaise: number;
+                                    handedOverPaise: number;
+                                    cashKeptPaise: number;
+                                    payoutsPaidPaise: number;
+                                    suggestedPayoutPaise: number;
+                                }[];
+                                handovers: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    vendorId: string;
+                                    enquiryId: string | null;
+                                    amountPaise: number;
+                                    /** @enum {string} */
+                                    method: "cash" | "upi" | "bank_transfer" | "card" | "cheque" | "other";
+                                    handedOverAt: string;
+                                    receivedByName: string;
+                                    reference: string | null;
+                                    note: string | null;
+                                    /** @enum {string} */
+                                    status: "confirmed" | "void";
+                                    statusReason: string | null;
+                                    createdAt: string;
+                                    editableUntil: string;
+                                    canEdit: boolean;
+                                }[];
+                            };
+                        };
+                    };
+                };
+                /** @description Not allowed by the payment rules */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Not allowed for this user */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Locked or in the wrong state */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/vendors/{vendorId}/handovers/{handoverId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete your own handover within 10 minutes */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    vendorId: string;
+                    handoverId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Settlement */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                summary: {
+                                    completedSharePaise: number;
+                                    upcomingSharePaise: number;
+                                    payoutsPaidPaise: number;
+                                    collectedPaise: number;
+                                    refundedByVendorPaise: number;
+                                    handedOverPaise: number;
+                                    cashHeldPaise: number;
+                                    owedToVendorPaise: number;
+                                };
+                                bookings: {
+                                    /** Format: uuid */
+                                    enquiryId: string;
+                                    reference: string;
+                                    customerName: string;
+                                    status: string;
+                                    travelDate: string | null;
+                                    sharePaise: number;
+                                    collectedPaise: number;
+                                    handedOverPaise: number;
+                                    cashKeptPaise: number;
+                                    payoutsPaidPaise: number;
+                                    suggestedPayoutPaise: number;
+                                }[];
+                                handovers: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    vendorId: string;
+                                    enquiryId: string | null;
+                                    amountPaise: number;
+                                    /** @enum {string} */
+                                    method: "cash" | "upi" | "bank_transfer" | "card" | "cheque" | "other";
+                                    handedOverAt: string;
+                                    receivedByName: string;
+                                    reference: string | null;
+                                    note: string | null;
+                                    /** @enum {string} */
+                                    status: "confirmed" | "void";
+                                    statusReason: string | null;
+                                    createdAt: string;
+                                    editableUntil: string;
+                                    canEdit: boolean;
+                                }[];
+                            };
+                        };
+                    };
+                };
+                /** @description Not allowed by the payment rules */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Not allowed for this user */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Locked or in the wrong state */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /** Edit your own handover within 10 minutes */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    vendorId: string;
+                    handoverId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        enquiryId?: string | null;
+                        amountPaise?: number;
+                        /** @enum {string} */
+                        method?: "cash" | "upi" | "bank_transfer" | "card" | "cheque" | "other";
+                        /** Format: date-time */
+                        handedOverAt?: string;
+                        receivedByName?: string;
+                        reference?: string | null;
+                        note?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Settlement */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                summary: {
+                                    completedSharePaise: number;
+                                    upcomingSharePaise: number;
+                                    payoutsPaidPaise: number;
+                                    collectedPaise: number;
+                                    refundedByVendorPaise: number;
+                                    handedOverPaise: number;
+                                    cashHeldPaise: number;
+                                    owedToVendorPaise: number;
+                                };
+                                bookings: {
+                                    /** Format: uuid */
+                                    enquiryId: string;
+                                    reference: string;
+                                    customerName: string;
+                                    status: string;
+                                    travelDate: string | null;
+                                    sharePaise: number;
+                                    collectedPaise: number;
+                                    handedOverPaise: number;
+                                    cashKeptPaise: number;
+                                    payoutsPaidPaise: number;
+                                    suggestedPayoutPaise: number;
+                                }[];
+                                handovers: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    vendorId: string;
+                                    enquiryId: string | null;
+                                    amountPaise: number;
+                                    /** @enum {string} */
+                                    method: "cash" | "upi" | "bank_transfer" | "card" | "cheque" | "other";
+                                    handedOverAt: string;
+                                    receivedByName: string;
+                                    reference: string | null;
+                                    note: string | null;
+                                    /** @enum {string} */
+                                    status: "confirmed" | "void";
+                                    statusReason: string | null;
+                                    createdAt: string;
+                                    editableUntil: string;
+                                    canEdit: boolean;
+                                }[];
+                            };
+                        };
+                    };
+                };
+                /** @description Not allowed by the payment rules */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Not allowed for this user */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Locked or in the wrong state */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/admin/vendors/{vendorId}/handovers/{handoverId}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Void a handover with a reason */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    vendorId: string;
+                    handoverId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Settlement */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                summary: {
+                                    completedSharePaise: number;
+                                    upcomingSharePaise: number;
+                                    payoutsPaidPaise: number;
+                                    collectedPaise: number;
+                                    refundedByVendorPaise: number;
+                                    handedOverPaise: number;
+                                    cashHeldPaise: number;
+                                    owedToVendorPaise: number;
+                                };
+                                bookings: {
+                                    /** Format: uuid */
+                                    enquiryId: string;
+                                    reference: string;
+                                    customerName: string;
+                                    status: string;
+                                    travelDate: string | null;
+                                    sharePaise: number;
+                                    collectedPaise: number;
+                                    handedOverPaise: number;
+                                    cashKeptPaise: number;
+                                    payoutsPaidPaise: number;
+                                    suggestedPayoutPaise: number;
+                                }[];
+                                handovers: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    vendorId: string;
+                                    enquiryId: string | null;
+                                    amountPaise: number;
+                                    /** @enum {string} */
+                                    method: "cash" | "upi" | "bank_transfer" | "card" | "cheque" | "other";
+                                    handedOverAt: string;
+                                    receivedByName: string;
+                                    reference: string | null;
+                                    note: string | null;
+                                    /** @enum {string} */
+                                    status: "confirmed" | "void";
+                                    statusReason: string | null;
+                                    createdAt: string;
+                                    editableUntil: string;
+                                    canEdit: boolean;
+                                }[];
+                            };
+                        };
+                    };
+                };
+                /** @description Not allowed by the payment rules */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Not allowed for this user */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Locked or in the wrong state */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/vendor/bookings/{id}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What to collect on this booking and your own collections */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Booking payments */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                collectionAllowed: boolean;
+                                balanceDuePaise: number | null;
+                                toCollect: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    label: string;
+                                    amountPaise: number;
+                                    /** @enum {string} */
+                                    dueOn: "date" | "trip_start" | "trip_end";
+                                    dueDate: string | null;
+                                    paidPaise: number;
+                                    /** @enum {string} */
+                                    status: "paid" | "partly_paid" | "overdue" | "due" | "upcoming";
+                                }[];
+                                entries: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    enquiryId: string;
+                                    receiptNumber: string;
+                                    /** @enum {string} */
+                                    kind: "payment" | "refund";
+                                    amountPaise: number;
+                                    /** @enum {string} */
+                                    method: "cash" | "upi" | "bank_transfer" | "card" | "cheque" | "other";
+                                    receivedAt: string;
+                                    /** @enum {string} */
+                                    party: "agency" | "vendor";
+                                    vendorId: string | null;
+                                    vendorName: string | null;
+                                    handledByName: string;
+                                    reference: string | null;
+                                    note: string | null;
+                                    /** @enum {string} */
+                                    status: "confirmed" | "pending" | "rejected" | "void";
+                                    statusReason: string | null;
+                                    reviewedAt: string | null;
+                                    recordedByName: string | null;
+                                    /** @enum {string} */
+                                    recordedByRole: "admin" | "vendor_member";
+                                    createdAt: string;
+                                    editableUntil: string;
+                                    canEdit: boolean;
+                                }[];
+                            };
+                        };
+                    };
+                };
+                /** @description Not allowed by the payment rules */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Not allowed for this user */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Locked or in the wrong state */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Record a collection; it awaits KrikoTrip confirmation (vendor_admin, vendor_manager) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        amountPaise: number;
+                        /** @enum {string} */
+                        method: "cash" | "upi" | "bank_transfer" | "card" | "cheque" | "other";
+                        /** Format: date-time */
+                        receivedAt: string;
+                        handledByName?: string | null;
+                        reference?: string | null;
+                        note?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Booking payments */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                collectionAllowed: boolean;
+                                balanceDuePaise: number | null;
+                                toCollect: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    label: string;
+                                    amountPaise: number;
+                                    /** @enum {string} */
+                                    dueOn: "date" | "trip_start" | "trip_end";
+                                    dueDate: string | null;
+                                    paidPaise: number;
+                                    /** @enum {string} */
+                                    status: "paid" | "partly_paid" | "overdue" | "due" | "upcoming";
+                                }[];
+                                entries: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    enquiryId: string;
+                                    receiptNumber: string;
+                                    /** @enum {string} */
+                                    kind: "payment" | "refund";
+                                    amountPaise: number;
+                                    /** @enum {string} */
+                                    method: "cash" | "upi" | "bank_transfer" | "card" | "cheque" | "other";
+                                    receivedAt: string;
+                                    /** @enum {string} */
+                                    party: "agency" | "vendor";
+                                    vendorId: string | null;
+                                    vendorName: string | null;
+                                    handledByName: string;
+                                    reference: string | null;
+                                    note: string | null;
+                                    /** @enum {string} */
+                                    status: "confirmed" | "pending" | "rejected" | "void";
+                                    statusReason: string | null;
+                                    reviewedAt: string | null;
+                                    recordedByName: string | null;
+                                    /** @enum {string} */
+                                    recordedByRole: "admin" | "vendor_member";
+                                    createdAt: string;
+                                    editableUntil: string;
+                                    canEdit: boolean;
+                                }[];
+                            };
+                        };
+                    };
+                };
+                /** @description Not allowed by the payment rules */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Not allowed for this user */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Locked or in the wrong state */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/vendor/payments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete your own collection within 10 minutes */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Booking payments */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                collectionAllowed: boolean;
+                                balanceDuePaise: number | null;
+                                toCollect: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    label: string;
+                                    amountPaise: number;
+                                    /** @enum {string} */
+                                    dueOn: "date" | "trip_start" | "trip_end";
+                                    dueDate: string | null;
+                                    paidPaise: number;
+                                    /** @enum {string} */
+                                    status: "paid" | "partly_paid" | "overdue" | "due" | "upcoming";
+                                }[];
+                                entries: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    enquiryId: string;
+                                    receiptNumber: string;
+                                    /** @enum {string} */
+                                    kind: "payment" | "refund";
+                                    amountPaise: number;
+                                    /** @enum {string} */
+                                    method: "cash" | "upi" | "bank_transfer" | "card" | "cheque" | "other";
+                                    receivedAt: string;
+                                    /** @enum {string} */
+                                    party: "agency" | "vendor";
+                                    vendorId: string | null;
+                                    vendorName: string | null;
+                                    handledByName: string;
+                                    reference: string | null;
+                                    note: string | null;
+                                    /** @enum {string} */
+                                    status: "confirmed" | "pending" | "rejected" | "void";
+                                    statusReason: string | null;
+                                    reviewedAt: string | null;
+                                    recordedByName: string | null;
+                                    /** @enum {string} */
+                                    recordedByRole: "admin" | "vendor_member";
+                                    createdAt: string;
+                                    editableUntil: string;
+                                    canEdit: boolean;
+                                }[];
+                            };
+                        };
+                    };
+                };
+                /** @description Not allowed by the payment rules */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Not allowed for this user */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Locked or in the wrong state */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /** Edit your own collection within 10 minutes */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        amountPaise?: number;
+                        /** @enum {string} */
+                        method?: "cash" | "upi" | "bank_transfer" | "card" | "cheque" | "other";
+                        /** Format: date-time */
+                        receivedAt?: string;
+                        handledByName?: string;
+                        reference?: string | null;
+                        note?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Booking payments */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                collectionAllowed: boolean;
+                                balanceDuePaise: number | null;
+                                toCollect: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    label: string;
+                                    amountPaise: number;
+                                    /** @enum {string} */
+                                    dueOn: "date" | "trip_start" | "trip_end";
+                                    dueDate: string | null;
+                                    paidPaise: number;
+                                    /** @enum {string} */
+                                    status: "paid" | "partly_paid" | "overdue" | "due" | "upcoming";
+                                }[];
+                                entries: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    enquiryId: string;
+                                    receiptNumber: string;
+                                    /** @enum {string} */
+                                    kind: "payment" | "refund";
+                                    amountPaise: number;
+                                    /** @enum {string} */
+                                    method: "cash" | "upi" | "bank_transfer" | "card" | "cheque" | "other";
+                                    receivedAt: string;
+                                    /** @enum {string} */
+                                    party: "agency" | "vendor";
+                                    vendorId: string | null;
+                                    vendorName: string | null;
+                                    handledByName: string;
+                                    reference: string | null;
+                                    note: string | null;
+                                    /** @enum {string} */
+                                    status: "confirmed" | "pending" | "rejected" | "void";
+                                    statusReason: string | null;
+                                    reviewedAt: string | null;
+                                    recordedByName: string | null;
+                                    /** @enum {string} */
+                                    recordedByRole: "admin" | "vendor_member";
+                                    createdAt: string;
+                                    editableUntil: string;
+                                    canEdit: boolean;
+                                }[];
+                            };
+                        };
+                    };
+                };
+                /** @description Not allowed by the payment rules */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Not allowed for this user */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Locked or in the wrong state */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/vendor/settlement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your share, cash you hold, handovers and the net balance */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Settlement */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                summary: {
+                                    completedSharePaise: number;
+                                    upcomingSharePaise: number;
+                                    payoutsPaidPaise: number;
+                                    collectedPaise: number;
+                                    refundedByVendorPaise: number;
+                                    handedOverPaise: number;
+                                    cashHeldPaise: number;
+                                    owedToVendorPaise: number;
+                                };
+                                bookings: {
+                                    /** Format: uuid */
+                                    enquiryId: string;
+                                    reference: string;
+                                    customerName: string;
+                                    status: string;
+                                    travelDate: string | null;
+                                    sharePaise: number;
+                                    collectedPaise: number;
+                                    handedOverPaise: number;
+                                    cashKeptPaise: number;
+                                    payoutsPaidPaise: number;
+                                    suggestedPayoutPaise: number;
+                                }[];
+                                handovers: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    vendorId: string;
+                                    enquiryId: string | null;
+                                    amountPaise: number;
+                                    /** @enum {string} */
+                                    method: "cash" | "upi" | "bank_transfer" | "card" | "cheque" | "other";
+                                    handedOverAt: string;
+                                    receivedByName: string;
+                                    reference: string | null;
+                                    note: string | null;
+                                    /** @enum {string} */
+                                    status: "confirmed" | "void";
+                                    statusReason: string | null;
+                                    createdAt: string;
+                                    editableUntil: string;
+                                    canEdit: boolean;
+                                }[];
+                            };
+                        };
+                    };
+                };
+                /** @description Not allowed by the payment rules */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Not allowed for this user */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Locked or in the wrong state */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/dashboard/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get dashboard KPI summary with change percentages */
+        get: {
+            parameters: {
+                query: {
+                    period: "all" | "year" | "month" | "week" | "today";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Dashboard KPI summary */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** @enum {string} */
+                                period: "all" | "year" | "month" | "week" | "today";
+                                totalRevenuePaise: number;
+                                totalRevenue: number;
+                                previousRevenuePaise: number;
+                                revenueChangePercent: number;
+                                activePackages: number;
+                                newEnquiries: number;
+                                pendingQuotes: number;
+                                activeTravelers: number;
+                                previousActiveTravelers: number;
+                                travelersChangePercent: number;
+                                collectedPaise: number;
+                                outstandingPaise: number;
+                            };
+                        };
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Super admin access required */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/dashboard/revenue-series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get monthly revenue and bookings series */
+        get: {
+            parameters: {
+                query: {
+                    months: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Monthly revenue and bookings series */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                month: string;
+                                revenuePaise: number;
+                                revenue: number;
+                                bookings: number;
+                                enquiries: number;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Super admin access required */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/dashboard/destination-bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get top destination bookings volume and share percentages */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Destination bookings distribution */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                destinationId: string;
+                                destinationName: string;
+                                name: string;
+                                bookings: number;
+                                share: number;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Super admin access required */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/dashboard/lead-ratio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get lead to confirmed booking conversion ratio by destination */
+        get: {
+            parameters: {
+                query?: {
+                    destinationId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Lead conversion ratio and insights */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                destinationId: string | null;
+                                destinationName: string;
+                                label: string;
+                                totalLeads: number;
+                                confirmedBookings: number;
+                                inProgressLeads: number;
+                                pendingLeads: number;
+                                newLeads: number;
+                                cancelledLeads: number;
+                                revenuePaise: number;
+                                revenue: number;
+                                bookingRatioPercent: number;
+                                insight: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Super admin access required */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/audit-logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List paginated audit logs */
+        get: {
+            parameters: {
+                query: {
+                    page: number;
+                    limit: number;
+                    entityType?: string;
+                    entityId?: string;
+                    actorUserId?: string;
+                    actorType?: "super_admin" | "customer" | "vendor_member" | "system";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Paginated audit logs */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                items: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    actorUserId: string | null;
+                                    /** @enum {string} */
+                                    actorType: "super_admin" | "customer" | "vendor_member" | "system";
+                                    action: string;
+                                    entityType: string;
+                                    entityId: string;
+                                    changes: {
+                                        [key: string]: unknown;
+                                    } | null;
+                                    ip: string | null;
+                                    userAgent: string | null;
+                                    requestId: string | null;
+                                    createdAt: string;
+                                }[];
+                                total: number;
+                                page: number;
+                                limit: number;
+                                totalPages: number;
+                                entityTypes: string[];
+                            };
+                        };
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Super admin access required */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;

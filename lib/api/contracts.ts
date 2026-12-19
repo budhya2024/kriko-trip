@@ -88,6 +88,15 @@ export type ValidateCouponResult =
 export type CustomerBooking =
   paths['/me/bookings']['get']['responses'][200]['content']['application/json']['data'][number]
 
+export type CustomerBookingDetail =
+  paths['/me/bookings/{reference}']['get']['responses'][200]['content']['application/json']['data']
+
+export type CustomerBookingPayments = CustomerBookingDetail['payments']
+
+export type CustomerPaymentPlanItem = CustomerBookingPayments['plan'][number]
+
+export type CustomerPaymentReceipt = CustomerBookingPayments['receipts'][number]
+
 export type CustomerProfileData =
   paths['/me']['get']['responses'][200]['content']['application/json']['data']
 
