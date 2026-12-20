@@ -46,9 +46,6 @@ export type FaqScope = 'general' | 'contact'
 export type GalleryItem =
   paths['/gallery']['get']['responses'][200]['content']['application/json']['data'][number]
 
-export type GalleryCategory =
-  paths['/gallery/categories']['get']['responses'][200]['content']['application/json']['data'][number]
-
 export type BlogListItem =
   paths['/blogs']['get']['responses'][200]['content']['application/json']['data'][number]
 

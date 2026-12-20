@@ -1,6 +1,6 @@
 import { cacheLife, cacheTag } from 'next/cache'
-import { apiGet, apiGetEnvelope } from '../http'
-import type { GalleryCategory, GalleryItem } from '../contracts'
+import { apiGetEnvelope } from '../http'
+import type { GalleryItem } from '../contracts'
 
 const GALLERY_PAGE_SIZE = 100
 
@@ -10,19 +10,6 @@ interface GalleryPage {
 }
 
 const emptyGalleryPage: GalleryPage = { items: [], totalPages: 1 }
-
-export async function getGalleryCategories(): Promise<GalleryCategory[]> {
-  'use cache'
-  cacheLife('hours')
-  cacheTag('gallery')
-
-  try {
-    const data = await apiGet<GalleryCategory[]>('/gallery/categories')
-    return Array.isArray(data) ? data : []
-  } catch {
-    return []
-  }
-}
 
 async function getGalleryPage(page: number, limit: number): Promise<GalleryPage> {
   'use cache'

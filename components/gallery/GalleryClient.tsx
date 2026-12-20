@@ -9,45 +9,36 @@ import {
   ChevronLeft,
   ChevronRight,
 } from "lucide-react"
-import type { GalleryCategory, GalleryItem } from "@/lib/api/contracts"
+import type { GalleryItem } from "@/lib/api/contracts"
 
 interface GalleryClientProps {
-  categories: GalleryCategory[]
   photos: GalleryItem[]
 }
 
-const ALL_CATEGORIES = "all"
+const photoAlt = (photo: GalleryItem): string =>
+  photo.title ?? photo.location ?? "KrikoTrip travel photo"
 
-export default function GalleryClient({
-  categories,
-  photos,
-}: GalleryClientProps) {
-  const [selectedCategory, setSelectedCategory] = useState<string>(ALL_CATEGORIES)
+export default function GalleryClient({ photos }: GalleryClientProps) {
   const [activePhotoIndex, setActivePhotoIndex] = useState<number | null>(null)
 
-  const filteredPhotos =
-    selectedCategory === ALL_CATEGORIES
-      ? photos
-      : photos.filter((photo) => photo.category.slug === selectedCategory)
-
   const activePhoto =
-    activePhotoIndex !== null && activePhotoIndex < filteredPhotos.length
-      ? filteredPhotos[activePhotoIndex]
+    activePhotoIndex !== null && activePhotoIndex < photos.length
+      ? photos[activePhotoIndex]
       : null
 
   const handlePrevPhoto = useCallback(() => {
     if (activePhotoIndex === null) return
     setActivePhotoIndex((prev) =>
-      prev !== null && prev > 0 ? prev - 1 : filteredPhotos.length - 1
+      prev !== null && prev > 0 ? prev - 1 : photos.length - 1
     )
-  }, [activePhotoIndex, filteredPhotos.length])
+  }, [activePhotoIndex, photos.length])
 
   const handleNextPhoto = useCallback(() => {
     if (activePhotoIndex === null) return
     setActivePhotoIndex((prev) =>
-      prev !== null && prev < filteredPhotos.length - 1 ? prev + 1 : 0
+      prev !== null && prev < photos.length - 1 ? prev + 1 : 0
     )
-  }, [activePhotoIndex, filteredPhotos.length])
+  }, [activePhotoIndex, photos.length])
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -74,98 +65,36 @@ export default function GalleryClient({
 
   return (
     <section className="container py-10 sm:py-14 lg:py-16">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
-        <div className="flex items-center gap-2 overflow-x-auto pb-2 sm:pb-0 scrollbar-none">
-          <button
-            type="button"
-            onClick={() => {
-              setSelectedCategory(ALL_CATEGORIES)
-              setActivePhotoIndex(null)
-            }}
-            className={`px-4 py-2 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap transition-all duration-200 cursor-pointer ${
-              selectedCategory === ALL_CATEGORIES
-                ? "bg-[#1877F2] text-white shadow-xs"
-                : "bg-white text-gray-700 hover:text-[#1877F2] hover:bg-blue-50/50 border border-gray-200/80"
-            }`}
-          >
-            All Photos
-          </button>
-          {categories.map((cat) => (
-            <button
-              key={cat.id}
-              type="button"
-              onClick={() => {
-                setSelectedCategory(cat.slug)
-                setActivePhotoIndex(null)
-              }}
-              className={`px-4 py-2 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap transition-all duration-200 cursor-pointer ${
-                selectedCategory === cat.slug
-                  ? "bg-[#1877F2] text-white shadow-xs"
-                  : "bg-white text-gray-700 hover:text-[#1877F2] hover:bg-blue-50/50 border border-gray-200/80"
-              }`}
-            >
-              {cat.name}
-            </button>
-          ))}
-        </div>
-
-        <div className="text-xs text-gray-500 font-medium shrink-0">
-          Showing <span className="font-semibold text-gray-900">{filteredPhotos.length}</span> of{" "}
-          <span className="font-semibold text-gray-900">{photos.length}</span> photos
-        </div>
-      </div>
-
-      {filteredPhotos.length === 0 && (
+      {photos.length === 0 ? (
         <div className="text-center py-16 bg-white rounded-2xl border border-gray-200">
           <p className="text-gray-500 text-sm">No photos have been added to the gallery yet.</p>
         </div>
-      )}
-
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {filteredPhotos.map((photo, index) => (
-          <div
-            key={photo.id}
-            onClick={() => setActivePhotoIndex(index)}
-            className="group relative bg-white overflow-hidden border border-gray-200/90 shadow-2xs hover:border-gray-300 transition-all duration-300 cursor-pointer flex flex-col"
-          >
-            <div className="relative w-full aspect-[4/3] overflow-hidden bg-gray-100 image-shine">
+      ) : (
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3">
+          {photos.map((photo, index) => (
+            <button
+              key={photo.id}
+              type="button"
+              onClick={() => setActivePhotoIndex(index)}
+              aria-label={`Open ${photoAlt(photo)}`}
+              className="group relative w-full aspect-[4/3] overflow-hidden bg-gray-100 cursor-pointer image-shine"
+            >
               <Image
                 src={photo.imageUrl}
-                alt={photo.title}
+                alt={photoAlt(photo)}
                 fill
-                sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                sizes="(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
                 className="object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
               />
-
-              <div className="absolute top-3.5 left-3.5 z-10 pointer-events-none">
-                <span className="px-2.5 py-1 rounded-md bg-white/95 text-gray-800 text-[11px] font-medium tracking-wide uppercase shadow-xs border border-gray-100">
-                  {photo.category.name}
-                </span>
-              </div>
-
-              <div className="absolute inset-0 bg-black/35 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center z-10 pointer-events-none">
-                <div className="w-11 h-11 rounded-full bg-white/90 text-gray-900 flex items-center justify-center shadow-md transform scale-90 group-hover:scale-100 transition-transform duration-300">
+              <span className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
+                <span className="w-11 h-11 rounded-full bg-white/90 flex items-center justify-center shadow-md">
                   <Maximize2 className="w-5 h-5 text-gray-800" />
-                </div>
-              </div>
-            </div>
-
-            <div className="p-4 sm:p-5 flex flex-col justify-between flex-1 text-left bg-white">
-              <div>
-                <h3 className="text-[15px] sm:text-[16px] font-medium text-gray-900 group-hover:text-[#1877F2] transition-colors leading-snug line-clamp-1 mb-1.5">
-                  {photo.title}
-                </h3>
-                {photo.location && (
-                  <p className="text-xs text-gray-500 flex items-center gap-1.5 line-clamp-1">
-                    <MapPin className="w-3.5 h-3.5 text-[#03ADFF] shrink-0" />
-                    <span>{photo.location}</span>
-                  </p>
-                )}
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
+                </span>
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
 
       {activePhoto && (
         <div
@@ -214,7 +143,7 @@ export default function GalleryClient({
             <div className="relative w-full h-[55vh] sm:h-[65vh] bg-black">
               <Image
                 src={activePhoto.imageUrl}
-                alt={activePhoto.title}
+                alt={photoAlt(activePhoto)}
                 fill
                 priority
                 sizes="(max-width: 1024px) 100vw, 900px"
@@ -223,10 +152,12 @@ export default function GalleryClient({
             </div>
 
             <div className="p-4 sm:p-6 bg-[#08182B] border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-white">
-              <div>
-                <h3 className="text-base sm:text-lg font-medium text-white line-clamp-1">
-                  {activePhoto.title}
-                </h3>
+              <div className="min-w-0">
+                {activePhoto.title && (
+                  <h3 className="text-base sm:text-lg font-medium text-white line-clamp-1">
+                    {activePhoto.title}
+                  </h3>
+                )}
                 {activePhoto.location && (
                   <p className="text-xs text-gray-400 flex items-center gap-1.5 mt-0.5">
                     <MapPin className="w-3.5 h-3.5 text-[#03ADFF] shrink-0" />
@@ -236,11 +167,11 @@ export default function GalleryClient({
               </div>
 
               <div className="text-xs text-gray-400 font-medium shrink-0">
-                Capture{" "}
+                Photo{" "}
                 <span className="text-white font-semibold">
                   {(activePhotoIndex ?? 0) + 1}
                 </span>{" "}
-                of <span className="text-white font-semibold">{filteredPhotos.length}</span>
+                of <span className="text-white font-semibold">{photos.length}</span>
               </div>
             </div>
           </div>
