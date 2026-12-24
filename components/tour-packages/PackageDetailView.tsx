@@ -1,7 +1,7 @@
 import React from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Star } from "lucide-react";
+import { Star, Users } from "lucide-react";
 import type { TourPackage } from "./types";
 import RelevantPackagesSlider from "./RelevantPackagesSlider";
 import PackageReviewsSection from "./PackageReviewsSection";
@@ -17,15 +17,15 @@ interface PackageDetailViewProps {
   relatedPackages: TourPackage[];
 }
 
-const splitTitle = (title: string) => {
-  const parenMatch = title.match(/^(.*?)\s*\((.*?)\)\s*$/);
-  return parenMatch
-    ? { mainTitle: parenMatch[1].trim(), titleDetail: parenMatch[2].trim() }
-    : { mainTitle: title, titleDetail: "" };
-};
+const HERO_CHIP_CLASS =
+  "inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:px-3 sm:py-1.5 rounded-lg bg-white border border-gray-100 shadow-sm";
+
+const toMainTitle = (title: string) => title.match(/^(.*?)\s*\((.*?)\)\s*$/)?.[1]?.trim() ?? title;
 
 export default function PackageDetailView({ pkg, relatedPackages }: PackageDetailViewProps) {
-  const { mainTitle, titleDetail } = splitTitle(pkg.title);
+  const mainTitle = toMainTitle(pkg.title);
+  const bookedTripsCount = pkg.bookedTripsCount ?? 0;
+  const hasHeroChips = pkg.reviewsCount > 0 || bookedTripsCount > 0;
   const galleryImages = Array.from(
     new Set([...(pkg.images ?? []), pkg.image].filter((src): src is string => Boolean(src))),
   );
@@ -64,24 +64,30 @@ export default function PackageDetailView({ pkg, relatedPackages }: PackageDetai
           <h1 className="text-xl sm:text-2xl lg:text-[28px] font-semibold text-white tracking-tight leading-snug max-w-4xl mt-4">
             {mainTitle}
           </h1>
-          {titleDetail && (
-            <p className="mt-1.5 text-sm sm:text-base text-white/85 max-w-4xl">{titleDetail}</p>
-          )}
-
-          {pkg.reviewsCount > 0 && (
+          {hasHeroChips && (
             <div className="mt-3 sm:mt-4 flex flex-wrap items-center gap-2 sm:gap-2.5">
-              <a
-                href="#traveler-reviews"
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:px-3 sm:py-1.5 rounded-lg bg-white border border-gray-100 shadow-sm"
-              >
-                <Star className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-400 fill-amber-400 shrink-0" />
-                <span className="font-bold text-gray-900 text-xs sm:text-sm leading-none">
-                  {pkg.rating.toFixed(1)}
-                </span>
-                <span className="text-gray-500 font-normal text-xs sm:text-[13px] leading-none">
-                  ({pkg.reviewsCount} {pkg.reviewsCount === 1 ? "Review" : "Reviews"})
-                </span>
-              </a>
+              {pkg.reviewsCount > 0 && (
+                <a href="#traveler-reviews" className={HERO_CHIP_CLASS}>
+                  <Star className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-400 fill-amber-400 shrink-0" />
+                  <span className="font-bold text-gray-900 text-xs sm:text-sm leading-none">
+                    {pkg.rating.toFixed(1)}
+                  </span>
+                  <span className="text-gray-500 font-normal text-xs sm:text-[13px] leading-none">
+                    ({pkg.reviewsCount} {pkg.reviewsCount === 1 ? "Review" : "Reviews"})
+                  </span>
+                </a>
+              )}
+              {bookedTripsCount > 0 && (
+                <div className={HERO_CHIP_CLASS}>
+                  <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-sky-500 shrink-0" />
+                  <span className="font-bold text-gray-900 text-xs sm:text-sm leading-none">
+                    {bookedTripsCount.toLocaleString("en-IN")}+
+                  </span>
+                  <span className="text-gray-500 font-normal text-xs sm:text-[13px] leading-none">
+                    Trips Booked
+                  </span>
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -100,6 +106,7 @@ export default function PackageDetailView({ pkg, relatedPackages }: PackageDetai
                 departureTime={pkg.tripFacts?.departureTime}
                 hotelName={pkg.hotel?.name ?? pkg.hotelName}
                 itinerary={pkg.itinerary ?? []}
+                packagePhotos={galleryImages}
                 inclusions={pkg.inclusions ?? []}
                 exclusions={pkg.exclusions ?? []}
                 faqs={pkg.faqs ?? []}

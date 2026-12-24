@@ -85,7 +85,8 @@ export const enquiryFormSchema = z
     travelDate: z
       .string()
       .trim()
-      .refine((value) => value === '' || isTodayOrLater(value), 'Choose a travel date from today onwards.'),
+      .min(1, 'Please select travel date.')
+      .refine(isTodayOrLater, 'Choose a travel date from today onwards.'),
     travellers: z.coerce
       .number('Enter the number of travellers.')
       .int('Travellers must be a whole number.')

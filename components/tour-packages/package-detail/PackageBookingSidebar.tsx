@@ -1,11 +1,8 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { CheckCircle2, Mail, MessageSquare, Send, User, Users, XCircle } from "lucide-react";
+import { ArrowRight, ChevronLeft, Send, XCircle } from "lucide-react";
 import { MdVerifiedUser } from "react-icons/md";
-import CountryPhoneSelect from "@/components/shared/CountryPhoneSelect";
-import BankingDatePicker from "@/components/shared/DateTimePicker";
-import FieldError from "@/components/shared/FieldError";
 import { useAuth } from "@/components/shared/AuthContext";
 import { useSiteSettings } from "@/components/shared/SettingsContext";
 import { submitEnquiry, validateCoupon } from "@/lib/api/enquiries";
@@ -16,23 +13,33 @@ import { estimateLoyaltyRedemption } from "@/lib/loyalty-estimate";
 import { getPricingDisplay } from "@/lib/pricing-display";
 import { enquiryFormSchema, type EnquiryFormField } from "@/lib/validation/forms";
 import { apiFieldErrors, validateForm, type FieldErrors } from "@/lib/validation/field-errors";
-import { isValidPhoneForCountry, requiredEmailRule } from "@/lib/validation/rules";
-import type { AppliedCoupon, SubmittedEnquiry, TourPackage } from "../types";
+import type {
+  AppliedCoupon,
+  SubmittedEnquiry,
+  TourPackage,
+  TravellerCounts,
+  TravellerGroupId,
+  TripPreferences,
+} from "../types";
+import BookingContactStep, { type ContactTextField, type ContactValues } from "./BookingContactStep";
 import BookingCouponField from "./BookingCouponField";
 import BookingLoyaltyField from "./BookingLoyaltyField";
+import { BookingDurationStep, BookingItineraryStep, BookingTravellersStep } from "./BookingPreferenceSteps";
 import BookingPriceBreakdown from "./BookingPriceBreakdown";
 import BookingPriceCard from "./BookingPriceCard";
 import EnquirySuccessCard from "./EnquirySuccessCard";
 import MobileBookingBar from "./MobileBookingBar";
+import {
+  BOOKING_STEP_COUNT,
+  BOOKING_STEP_TITLES,
+  buildPreferencesMessage,
+  countTravellers,
+  defaultPreferences,
+  suggestedDurationLabel,
+} from "./booking-wizard-options";
 
 interface PackageBookingSidebarProps {
   pkg: TourPackage;
-}
-
-interface EnquiryFieldShellProps {
-  hasError: boolean;
-  className?: string;
-  children: React.ReactNode;
 }
 
 const ENQUIRY_API_FIELDS: Partial<Record<string, EnquiryFormField>> = {
@@ -45,64 +52,52 @@ const ENQUIRY_API_FIELDS: Partial<Record<string, EnquiryFormField>> = {
   message: "message",
 };
 
-const EMPTY_ENQUIRY_FORM = {
-  name: "",
-  phone: "",
-  email: "",
-  travelDate: "",
-  travellers: "1",
-  message: "",
-};
+const CONTACT_STEP_FIELDS: readonly EnquiryFormField[] = [
+  "name",
+  "phone",
+  "countryCode",
+  "email",
+  "travelDate",
+  "travellers",
+];
+
+const EMPTY_CONTACT: ContactValues = { name: "", phone: "", email: "", travelDate: "" };
 
 const INDIA_COUNTRY_CODE = "+91";
 const STICKY_HEADER_OFFSET = 85;
 const BOOKING_FORM_ID = "booking-form";
+const FINAL_STEP = BOOKING_STEP_COUNT;
 
-type EnquiryTextField = keyof typeof EMPTY_ENQUIRY_FORM;
-
-const toTravellersCount = (rawTravellers: string) =>
-  Math.max(1, parseInt(rawTravellers || "1", 10) || 1);
+const PRIMARY_BUTTON_CLASS =
+  "flex-1 py-2.5 rounded-lg bg-[#1877F2] hover:bg-[#00285C] disabled:opacity-50 text-white font-medium text-xs sm:text-sm transition-colors cursor-pointer flex items-center justify-center gap-1.5 outline-none focus:outline-none";
 
 const phoneMaxLength = (countryCode: string) => (countryCode === INDIA_COUNTRY_CODE ? 10 : 15);
 
-const preventEnterSubmit = (e: React.KeyboardEvent<HTMLInputElement>) => {
-  if (e.key === "Enter") e.preventDefault();
-};
+const hasContactStepError = (errors: FieldErrors<EnquiryFormField>) =>
+  CONTACT_STEP_FIELDS.some((field) => Boolean(errors[field]));
 
-const INPUT_CLASS =
-  "w-full text-xs sm:text-sm text-gray-800 outline-none focus:outline-none border-none bg-transparent placeholder:text-gray-400 font-normal min-w-0";
-
-function EnquiryFieldShell({ hasError, className = "", children }: EnquiryFieldShellProps) {
-  return (
-    <div
-      className={`flex items-center gap-2 px-3 rounded-lg border bg-white transition-colors ${
-        hasError ? "border-rose-400" : "border-gray-300 focus-within:border-[#1877F2]"
-      } ${className}`}
-    >
-      {children}
-    </div>
-  );
-}
+const toValidationValues = (
+  contact: ContactValues,
+  countryCode: string,
+  travellers: TravellerCounts,
+  message: string,
+) => ({ ...contact, countryCode, travellers: String(countTravellers(travellers)), message });
 
 const scrollToElement = (el: HTMLElement) => {
   const top = el.getBoundingClientRect().top + window.scrollY - STICKY_HEADER_OFFSET;
   window.scrollTo({ top, behavior: "smooth" });
 };
 
-function ValidMark() {
-  return (
-    <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 animate-in zoom-in-75 duration-200" />
-  );
-}
-
 export default function PackageBookingSidebar({ pkg }: PackageBookingSidebarProps) {
   const settings = useSiteSettings();
   const { user, isLoggedIn, refreshMe } = useAuth();
 
   const [countryCode, setCountryCode] = useState(INDIA_COUNTRY_CODE);
-  const [sidebarForm, setSidebarForm] = useState(EMPTY_ENQUIRY_FORM);
+  const [contact, setContact] = useState(EMPTY_CONTACT);
+  const [preferences, setPreferences] = useState<TripPreferences>(() => defaultPreferences(pkg.days));
+  const [currentStep, setCurrentStep] = useState(1);
   const [enquiryErrors, setEnquiryErrors] = useState<FieldErrors<EnquiryFormField>>({});
-  const [hasAttemptedEnquiry, setHasAttemptedEnquiry] = useState(false);
+  const [hasAttemptedContact, setHasAttemptedContact] = useState(false);
   const [isSubmittingQuote, setIsSubmittingQuote] = useState(false);
   const [submittedEnquiry, setSubmittedEnquiry] = useState<SubmittedEnquiry | null>(null);
   const [submitError, setSubmitError] = useState("");
@@ -119,7 +114,7 @@ export default function PackageBookingSidebar({ pkg }: PackageBookingSidebarProp
   const [prefilledFromUser, setPrefilledFromUser] = useState<typeof user>(null);
   if (user && isLoggedIn && prefilledFromUser !== user) {
     setPrefilledFromUser(user);
-    setSidebarForm((prev) => ({
+    setContact((prev) => ({
       ...prev,
       name: prev.name || user.name || "",
       email: prev.email || user.email || "",
@@ -133,7 +128,7 @@ export default function PackageBookingSidebar({ pkg }: PackageBookingSidebarProp
   const durationLabel =
     pkg.nights && pkg.days ? `${pkg.nights} Nights / ${pkg.days} Days` : pkg.duration;
 
-  const travellersCount = toTravellersCount(sidebarForm.travellers);
+  const travellersCount = countTravellers(preferences.travellers);
   const estimatePaise = unitPricePaise * travellersCount;
   const availableLoyaltyPoints = isLoggedIn && user ? user.loyaltyPoints : 0;
   const pointValuePaise = settings.loyaltyDisplay?.pointValuePaise ?? 100;
@@ -149,9 +144,6 @@ export default function PackageBookingSidebar({ pkg }: PackageBookingSidebarProp
   const totalSavingsPaise = couponDiscountPaise + loyaltyDiscountPaise;
   const finalPricePaise = Math.max(0, estimatePaise - totalSavingsPaise);
   const publicCoupons = settings.publicCoupons ?? [];
-
-  const isPhoneValid = isValidPhoneForCountry(countryCode, sidebarForm.phone);
-  const isEmailValid = requiredEmailRule.safeParse(sidebarForm.email).success;
 
   const scrollToBookingForm = () => {
     const el = bookingFormRef.current;
@@ -224,41 +216,85 @@ export default function PackageBookingSidebar({ pkg }: PackageBookingSidebarProp
     setCouponInput("");
   };
 
-  const revalidateEnquiry = (values: typeof EMPTY_ENQUIRY_FORM, code: string) => {
-    if (!hasAttemptedEnquiry) return;
-    const result = validateForm(enquiryFormSchema, { ...values, countryCode: code });
+  const revalidateContact = (nextContact: ContactValues, code: string, travellers: TravellerCounts) => {
+    if (!hasAttemptedContact) return;
+    const result = validateForm(enquiryFormSchema, toValidationValues(nextContact, code, travellers, ""));
     setEnquiryErrors(result.success ? {} : result.errors);
   };
 
-  const updateEnquiryField = (field: EnquiryTextField, value: string) => {
-    const next = { ...sidebarForm, [field]: value };
-    setSidebarForm(next);
-    revalidateEnquiry(next, countryCode);
-    const nextTravellersCount = toTravellersCount(next.travellers);
-    if (appliedCoupon && nextTravellersCount !== travellersCount) {
-      void handleApplyCoupon(appliedCoupon.code, nextTravellersCount);
+  const updateTravellers = (travellers: TravellerCounts) => {
+    setPreferences((prev) => ({ ...prev, travellers }));
+    revalidateContact(contact, countryCode, travellers);
+    const nextCount = countTravellers(travellers);
+    if (appliedCoupon && nextCount > 0 && nextCount !== travellersCount) {
+      void handleApplyCoupon(appliedCoupon.code, nextCount);
     }
+  };
+
+  const updateContactField = (field: ContactTextField, value: string) => {
+    const next = { ...contact, [field]: value };
+    setContact(next);
+    revalidateContact(next, countryCode, preferences.travellers);
   };
 
   const handleChangeCountryCode = (code: string) => {
     setCountryCode(code);
-    const next = { ...sidebarForm, phone: sidebarForm.phone.slice(0, phoneMaxLength(code)) };
-    setSidebarForm(next);
-    revalidateEnquiry(next, code);
+    const next = { ...contact, phone: contact.phone.slice(0, phoneMaxLength(code)) };
+    setContact(next);
+    revalidateContact(next, code, preferences.travellers);
   };
 
   const handleChangePhone = (value: string) => {
-    updateEnquiryField("phone", value.replace(/\D/g, "").slice(0, phoneMaxLength(countryCode)));
+    const next = { ...contact, phone: value.replace(/\D/g, "").slice(0, phoneMaxLength(countryCode)) };
+    setContact(next);
+    revalidateContact(next, countryCode, preferences.travellers);
   };
 
-  const handleQuoteSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setHasAttemptedEnquiry(true);
-    setSubmitError("");
+  const handleChangeGuests = (guests: number) => {
+    updateTravellers({ adults: guests, children: 0, infants: 0, seniors: 0 });
+  };
 
-    const result = validateForm(enquiryFormSchema, { ...sidebarForm, countryCode });
+  const handleChangeTravellerGroup = (group: TravellerGroupId, count: number) => {
+    updateTravellers({ ...preferences.travellers, [group]: count });
+  };
+
+  const handleNext = () => {
+    if (currentStep === 1) {
+      setHasAttemptedContact(true);
+      const result = validateForm(
+        enquiryFormSchema,
+        toValidationValues(contact, countryCode, preferences.travellers, ""),
+      );
+      if (!result.success) {
+        setEnquiryErrors(result.errors);
+        return;
+      }
+      setEnquiryErrors({});
+    }
+    if (currentStep === 3 && travellersCount === 0) return;
+    setCurrentStep((step) => Math.min(FINAL_STEP, step + 1));
+  };
+
+  const handleBack = () => {
+    setSubmitError("");
+    setCurrentStep((step) => Math.max(1, step - 1));
+  };
+
+  const handleFormSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (currentStep < FINAL_STEP) handleNext();
+  };
+
+  const handleQuoteSubmit = async () => {
+    setSubmitError("");
+    const result = validateForm(
+      enquiryFormSchema,
+      toValidationValues(contact, countryCode, preferences.travellers, buildPreferencesMessage(preferences)),
+    );
     if (!result.success) {
+      setHasAttemptedContact(true);
       setEnquiryErrors(result.errors);
+      if (hasContactStepError(result.errors)) setCurrentStep(1);
       return;
     }
     setEnquiryErrors({});
@@ -269,12 +305,12 @@ export default function PackageBookingSidebar({ pkg }: PackageBookingSidebarProp
         {
           packageSlug: pkg.slug,
           travellers: result.data.travellers,
-          travelDate: result.data.travelDate || null,
+          travelDate: result.data.travelDate,
           customerName: result.data.name,
           customerEmail: result.data.email,
           phoneCountryCode: result.data.countryCode,
           phone: result.data.phone,
-          message: result.data.message || null,
+          message: result.data.message,
           pagePath: window.location.pathname,
           couponCode: appliedCoupon?.code || null,
           redeemLoyaltyPoints: applyLoyalty,
@@ -290,17 +326,161 @@ export default function PackageBookingSidebar({ pkg }: PackageBookingSidebarProp
         travelDate: result.data.travelDate,
         travellers: result.data.travellers,
         phone: result.data.phone,
+        preferences,
       });
-      setSidebarForm(EMPTY_ENQUIRY_FORM);
-      setHasAttemptedEnquiry(false);
       setApplyLoyalty(false);
       setAppliedCoupon(null);
     } catch (err: unknown) {
-      setEnquiryErrors(apiFieldErrors(err, ENQUIRY_API_FIELDS));
+      const fieldErrors = apiFieldErrors(err, ENQUIRY_API_FIELDS);
+      setEnquiryErrors(fieldErrors);
       setSubmitError(toUserMessage(err));
+      if (hasContactStepError(fieldErrors)) setCurrentStep(1);
     } finally {
       setIsSubmittingQuote(false);
     }
+  };
+
+  const handleBookAnother = () => {
+    setSubmittedEnquiry(null);
+    setSubmitError("");
+    setCurrentStep(1);
+  };
+
+  const renderStepBody = () => {
+    if (currentStep === 1) {
+      return (
+        <BookingContactStep
+          values={contact}
+          guests={travellersCount}
+          countryCode={countryCode}
+          phoneMaxLength={phoneMaxLength(countryCode)}
+          errors={enquiryErrors}
+          onChangeField={updateContactField}
+          onChangePhone={handleChangePhone}
+          onChangeCountryCode={handleChangeCountryCode}
+          onChangeGuests={handleChangeGuests}
+        />
+      );
+    }
+    if (currentStep === 2) {
+      return (
+        <BookingDurationStep
+          selected={preferences.duration}
+          suggested={suggestedDurationLabel(pkg.days)}
+          onSelect={(duration) => setPreferences((prev) => ({ ...prev, duration }))}
+        />
+      );
+    }
+    if (currentStep === 3) {
+      return (
+        <BookingTravellersStep
+          travelMode={preferences.travelMode}
+          travellers={preferences.travellers}
+          onSelectTravelMode={(travelMode) => setPreferences((prev) => ({ ...prev, travelMode }))}
+          onChangeTravellers={handleChangeTravellerGroup}
+        />
+      );
+    }
+    return (
+      <BookingItineraryStep
+        selected={preferences.itineraryStyle}
+        onSelect={(itineraryStyle) => setPreferences((prev) => ({ ...prev, itineraryStyle }))}
+      >
+        <div className="pt-2 space-y-3">
+          <BookingCouponField
+            appliedCoupon={appliedCoupon}
+            couponInput={couponInput}
+            couponError={couponError}
+            couponDiscountPaise={couponDiscountPaise}
+            isValidating={isValidatingCoupon}
+            publicCoupons={publicCoupons}
+            onChangeInput={(value) => {
+              setCouponInput(value);
+              setCouponError("");
+            }}
+            onApply={(code) => void handleApplyCoupon(code)}
+            onRemove={handleRemoveCoupon}
+          />
+
+          <BookingLoyaltyField
+            isSignedIn={Boolean(isLoggedIn && user)}
+            isApplied={applyLoyalty}
+            availablePoints={availableLoyaltyPoints}
+            pointValuePaise={pointValuePaise}
+            pointsUsed={loyaltyEstimate.pointsUsed}
+            discountPaise={loyaltyDiscountPaise}
+            onApply={() => setApplyLoyalty(true)}
+            onRemove={() => setApplyLoyalty(false)}
+          />
+
+          {totalSavingsPaise > 0 && (
+            <BookingPriceBreakdown
+              travellersCount={travellersCount}
+              estimatePaise={estimatePaise}
+              couponCode={appliedCoupon?.code ?? null}
+              couponDiscountPaise={couponDiscountPaise}
+              loyaltyPointsUsed={loyaltyEstimate.pointsUsed}
+              loyaltyDiscountPaise={loyaltyDiscountPaise}
+              finalPricePaise={finalPricePaise}
+            />
+          )}
+
+          {submitError && (
+            <div
+              role="alert"
+              className="p-2.5 bg-red-50 border border-red-200 rounded-lg text-xs text-red-700 flex items-center gap-2"
+            >
+              <XCircle className="w-4 h-4 shrink-0 text-red-600" />
+              <span>{submitError}</span>
+            </div>
+          )}
+        </div>
+      </BookingItineraryStep>
+    );
+  };
+
+  const renderPrimaryButton = () => {
+    if (currentStep === 1) {
+      return (
+        <button type="button" onClick={handleNext} className={`${PRIMARY_BUTTON_CLASS} shadow-xs`}>
+          <Send className="w-3.5 h-3.5" />
+          <span>Send Enquiry</span>
+        </button>
+      );
+    }
+    if (currentStep < FINAL_STEP) {
+      return (
+        <button
+          type="button"
+          onClick={handleNext}
+          disabled={currentStep === 3 && travellersCount === 0}
+          className={`${PRIMARY_BUTTON_CLASS} disabled:cursor-not-allowed`}
+        >
+          <span>Next</span>
+          <ArrowRight className="w-3.5 h-3.5" />
+        </button>
+      );
+    }
+    return (
+      <button
+        type="button"
+        onClick={() => void handleQuoteSubmit()}
+        disabled={isSubmittingQuote}
+        className={`${PRIMARY_BUTTON_CLASS} shadow-xs`}
+      >
+        {isSubmittingQuote ? (
+          <>
+            <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+            <span>Submitting...</span>
+          </>
+        ) : (
+          <>
+            <Send className="w-3.5 h-3.5" />
+            <span>Submit Details</span>
+          </>
+        )}
+      </button>
+    );
   };
 
   return (
@@ -308,7 +488,7 @@ export default function PackageBookingSidebar({ pkg }: PackageBookingSidebarProp
       <div
         id={BOOKING_FORM_ID}
         ref={bookingFormRef}
-        className="lg:col-span-4 lg:sticky lg:top-24 lg:self-start lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto scroll-mt-24 print:hidden"
+        className="lg:col-span-4 lg:sticky lg:top-24 scroll-mt-24 print:hidden"
       >
         <div className="bg-white rounded-xl border border-gray-200 shadow-xs p-4 sm:p-5 relative transition-all">
           <BookingPriceCard pricing={pricing} durationLabel={durationLabel} />
@@ -319,220 +499,43 @@ export default function PackageBookingSidebar({ pkg }: PackageBookingSidebarProp
           </div>
 
           {submittedEnquiry ? (
-            <EnquirySuccessCard
-              enquiry={submittedEnquiry}
-              countryCode={countryCode}
-              durationLabel={durationLabel}
-              onReset={() => setSubmittedEnquiry(null)}
-            />
+            <EnquirySuccessCard enquiry={submittedEnquiry} countryCode={countryCode} onReset={handleBookAnother} />
           ) : (
-            <form onSubmit={handleQuoteSubmit} noValidate className="space-y-3">
-              <p className="text-xs sm:text-sm font-medium text-gray-700">
-                Share your details and we&apos;ll contact you shortly.
-              </p>
-
-              <div>
-                <label htmlFor="enquiry-name" className="block text-xs font-medium text-gray-700 mb-1">
-                  Your Name <span className="text-red-500">*</span>
-                </label>
-                <EnquiryFieldShell hasError={Boolean(enquiryErrors.name)} className="h-[46px]">
-                  <User className="w-4 h-4 text-gray-400 shrink-0" />
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. Rahul Sharma"
-                    id="enquiry-name"
-                    autoComplete="name"
-                    value={sidebarForm.name}
-                    onChange={(e) => updateEnquiryField("name", e.target.value)}
-                    onKeyDown={preventEnterSubmit}
-                    aria-invalid={Boolean(enquiryErrors.name)}
-                    aria-describedby="enquiry-name-error"
-                    className={INPUT_CLASS}
-                  />
-                </EnquiryFieldShell>
-                <FieldError id="enquiry-name-error" message={enquiryErrors.name} />
-              </div>
-
-              <div>
-                <label htmlFor="enquiry-phone" className="block text-xs font-medium text-gray-700 mb-1">
-                  Phone Number <span className="text-red-500">*</span>
-                </label>
-                <EnquiryFieldShell hasError={Boolean(enquiryErrors.phone)} className="h-[46px]">
-                  <CountryPhoneSelect value={countryCode} onChange={handleChangeCountryCode} />
-                  <div className="h-5 w-px bg-gray-200 shrink-0" />
-                  <input
-                    type="tel"
-                    inputMode="numeric"
-                    required
-                    maxLength={phoneMaxLength(countryCode)}
-                    placeholder="9876543210"
-                    id="enquiry-phone"
-                    autoComplete="tel-national"
-                    value={sidebarForm.phone}
-                    onChange={(e) => handleChangePhone(e.target.value)}
-                    onKeyDown={preventEnterSubmit}
-                    aria-invalid={Boolean(enquiryErrors.phone)}
-                    aria-describedby="enquiry-phone-error"
-                    className={INPUT_CLASS}
-                  />
-                  {isPhoneValid && <ValidMark />}
-                </EnquiryFieldShell>
-                <FieldError id="enquiry-phone-error" message={enquiryErrors.phone} />
-              </div>
-
-              <div>
-                <label htmlFor="enquiry-email" className="block text-xs font-medium text-gray-700 mb-1">
-                  Email Address <span className="text-red-500">*</span>
-                </label>
-                <EnquiryFieldShell hasError={Boolean(enquiryErrors.email)} className="h-[46px]">
-                  <Mail className="w-4 h-4 text-gray-400 shrink-0" />
-                  <input
-                    type="email"
-                    required
-                    placeholder="you@example.com"
-                    id="enquiry-email"
-                    autoComplete="email"
-                    value={sidebarForm.email}
-                    onChange={(e) => updateEnquiryField("email", e.target.value)}
-                    onKeyDown={preventEnterSubmit}
-                    aria-invalid={Boolean(enquiryErrors.email)}
-                    aria-describedby="enquiry-email-error"
-                    className={INPUT_CLASS}
-                  />
-                  {isEmailValid && <ValidMark />}
-                </EnquiryFieldShell>
-                <FieldError id="enquiry-email-error" message={enquiryErrors.email} />
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
-                <div className="min-w-0">
-                  <span className="block text-xs font-medium text-gray-700 mb-1 truncate">
-                    Travel Date
+            <form
+              onSubmit={handleFormSubmit}
+              noValidate
+              className="flex flex-col justify-between h-[420px] max-h-[420px]"
+            >
+              <div className="pb-1.5 border-b border-gray-100 shrink-0">
+                <div className="flex items-center justify-between mb-1">
+                  <span className="text-xs font-semibold text-[#1877F2]">
+                    Step {currentStep} of {BOOKING_STEP_COUNT}
                   </span>
-                  <BankingDatePicker
-                    value={sidebarForm.travelDate}
-                    onChange={(dateStr) => updateEnquiryField("travelDate", dateStr)}
-                    placeholder="Select Date"
-                    className="w-full"
-                    align="center"
-                    centerModal
-                  />
-                  <FieldError id="enquiry-travelDate-error" message={enquiryErrors.travelDate} />
+                  <span className="text-xs text-gray-400">{BOOKING_STEP_TITLES[currentStep - 1]}</span>
                 </div>
+                <div className="h-1 w-full bg-gray-100 rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-[#1877F2] rounded-full transition-all duration-300 ease-out"
+                    style={{ width: `${(currentStep / BOOKING_STEP_COUNT) * 100}%` }}
+                  />
+                </div>
+              </div>
 
-                <div className="min-w-0">
-                  <label
-                    htmlFor="enquiry-travellers"
-                    className="block text-xs font-medium text-gray-700 mb-1 truncate"
+              <div className="flex-1 py-2 overflow-y-auto min-h-0 pr-0.5">{renderStepBody()}</div>
+
+              <div className="pt-2.5 mt-auto border-t border-gray-100 flex items-center gap-2 shrink-0">
+                {currentStep > 1 && (
+                  <button
+                    type="button"
+                    onClick={handleBack}
+                    className="py-2.5 px-3 rounded-lg border border-gray-300 hover:border-gray-400 bg-white hover:bg-gray-50 text-gray-700 font-medium text-xs sm:text-sm flex items-center gap-1 transition-colors cursor-pointer shrink-0 outline-none focus:outline-none"
                   >
-                    Travellers <span className="text-red-500">*</span>
-                  </label>
-                  <EnquiryFieldShell hasError={Boolean(enquiryErrors.travellers)} className="h-[46px]">
-                    <Users className="w-4 h-4 text-gray-400 shrink-0" />
-                    <input
-                      type="number"
-                      min="1"
-                      max="50"
-                      placeholder="1"
-                      id="enquiry-travellers"
-                      value={sidebarForm.travellers}
-                      onChange={(e) => updateEnquiryField("travellers", e.target.value)}
-                      onKeyDown={preventEnterSubmit}
-                      aria-invalid={Boolean(enquiryErrors.travellers)}
-                      aria-describedby="enquiry-travellers-error"
-                      className={INPUT_CLASS}
-                    />
-                  </EnquiryFieldShell>
-                  <FieldError id="enquiry-travellers-error" message={enquiryErrors.travellers} />
-                </div>
-              </div>
-
-              <BookingCouponField
-                appliedCoupon={appliedCoupon}
-                couponInput={couponInput}
-                couponError={couponError}
-                couponDiscountPaise={couponDiscountPaise}
-                isValidating={isValidatingCoupon}
-                publicCoupons={publicCoupons}
-                onChangeInput={(value) => {
-                  setCouponInput(value);
-                  setCouponError("");
-                }}
-                onApply={(code) => void handleApplyCoupon(code)}
-                onRemove={handleRemoveCoupon}
-              />
-
-              <BookingLoyaltyField
-                isSignedIn={Boolean(isLoggedIn && user)}
-                isApplied={applyLoyalty}
-                availablePoints={availableLoyaltyPoints}
-                pointValuePaise={pointValuePaise}
-                pointsUsed={loyaltyEstimate.pointsUsed}
-                discountPaise={loyaltyDiscountPaise}
-                onApply={() => setApplyLoyalty(true)}
-                onRemove={() => setApplyLoyalty(false)}
-              />
-
-              {totalSavingsPaise > 0 && (
-                <BookingPriceBreakdown
-                  travellersCount={travellersCount}
-                  estimatePaise={estimatePaise}
-                  couponCode={appliedCoupon?.code ?? null}
-                  couponDiscountPaise={couponDiscountPaise}
-                  loyaltyPointsUsed={loyaltyEstimate.pointsUsed}
-                  loyaltyDiscountPaise={loyaltyDiscountPaise}
-                  finalPricePaise={finalPricePaise}
-                />
-              )}
-
-              <div>
-                <label htmlFor="enquiry-message" className="block text-xs font-medium text-gray-700 mb-1">
-                  Message (Optional)
-                </label>
-                <EnquiryFieldShell hasError={Boolean(enquiryErrors.message)} className="items-start py-3">
-                  <MessageSquare className="w-4 h-4 text-gray-400 shrink-0 mt-0.5" />
-                  <textarea
-                    rows={2}
-                    placeholder="Tell us about any special requirements"
-                    id="enquiry-message"
-                    value={sidebarForm.message}
-                    onChange={(e) => updateEnquiryField("message", e.target.value)}
-                    aria-invalid={Boolean(enquiryErrors.message)}
-                    aria-describedby="enquiry-message-error"
-                    className={`${INPUT_CLASS} resize-none`}
-                  />
-                </EnquiryFieldShell>
-                <FieldError id="enquiry-message-error" message={enquiryErrors.message} />
-              </div>
-
-              {submitError && (
-                <div
-                  role="alert"
-                  className="p-2.5 bg-red-50 border border-red-200 rounded-lg text-xs text-red-700 flex items-center gap-2"
-                >
-                  <XCircle className="w-4 h-4 shrink-0 text-red-600" />
-                  <span>{submitError}</span>
-                </div>
-              )}
-
-              <button
-                type="submit"
-                disabled={isSubmittingQuote}
-                className="w-full py-2.5 rounded-lg bg-[#1877F2] hover:bg-[#00285C] disabled:opacity-50 text-white font-medium text-xs sm:text-sm transition-colors cursor-pointer flex items-center justify-center gap-1.5 outline-none focus:outline-none shadow-xs"
-              >
-                {isSubmittingQuote ? (
-                  <>
-                    <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                    <span>Submitting...</span>
-                  </>
-                ) : (
-                  <>
-                    <Send className="w-3.5 h-3.5" />
-                    <span>Send Enquiry</span>
-                  </>
+                    <ChevronLeft className="w-3.5 h-3.5" />
+                    <span>Back</span>
+                  </button>
                 )}
-              </button>
+                {renderPrimaryButton()}
+              </div>
             </form>
           )}
         </div>

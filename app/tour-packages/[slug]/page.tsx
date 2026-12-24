@@ -93,6 +93,7 @@ const mapDetailToTourPackage = (detail: PackageDetail): TourPackage => {
     originalPricePaise: detail.originalPricePaise,
     rating: detail.ratingAvg,
     reviewsCount: detail.reviewsCount,
+    bookedTripsCount: detail.bookedTripsCount,
     description: detail.shortDescription || detail.overview,
     image: cover,
     images: galleryUrls,

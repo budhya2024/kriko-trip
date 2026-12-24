@@ -36,6 +36,16 @@ interface PackageReviewsSectionProps {
 }
 
 const MIN_REVIEW_LENGTH = 10;
+const REVIEWS_PAGE_SIZE = 10;
+const COLLAPSED_REVIEW_COUNT = 3;
+
+const toHelpfulState = (items: PublicReview[]) =>
+  Object.fromEntries(
+    items.map((review) => [
+      review.id,
+      { helpful: Boolean(review.hasVotedHelpful), count: review.helpfulCount || 0 },
+    ]),
+  );
 
 export default function PackageReviewsSection({
   packageTitle,
@@ -47,11 +57,13 @@ export default function PackageReviewsSection({
 
   const [reviews, setReviews] = useState<PublicReview[]>([]);
   const [summary, setSummary] = useState<PackageReviewsSummary | null>(null);
-  const [ratingFilter, setRatingFilter] = useState<number | null>(null);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [settledRequestKey, setSettledRequestKey] = useState<string | null>(null);
+  const [loadedPage, setLoadedPage] = useState(0);
+  const [totalReviews, setTotalReviews] = useState(0);
+  const [hasMorePages, setHasMorePages] = useState(false);
+  const [isExpanded, setIsExpanded] = useState(false);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [settledSlug, setSettledSlug] = useState<string | null>(null);
   const [isReloading, setIsReloading] = useState(false);
-  const [totalPages, setTotalPages] = useState(1);
 
   const [isWritingReview, setIsWritingReview] = useState(false);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
@@ -66,49 +78,56 @@ export default function PackageReviewsSection({
 
   const [helpfulState, setHelpfulState] = useState<Record<string, { helpful: boolean; count: number }>>({});
 
-  const reviewsRequestKey = packageSlug
-    ? `${packageSlug}:${ratingFilter ?? "all"}:${currentPage}`
-    : null;
-  const isLoading =
-    isReloading || (reviewsRequestKey !== null && settledRequestKey !== reviewsRequestKey);
+  const isLoading = isReloading || (packageSlug !== undefined && settledSlug !== packageSlug);
 
   const loadReviews = useCallback(
-    (slug: string, filterRating: number | null, page: number) =>
-      fetchPackageReviews(slug, {
-        page,
-        limit: 10,
-        ...(filterRating ? { rating: filterRating } : {}),
-      })
+    (slug: string, page: number) =>
+      fetchPackageReviews(slug, { page, limit: REVIEWS_PAGE_SIZE })
         .then((res) => {
-          setReviews(res.data || []);
+          const pageReviews = res.data || [];
+          setReviews((prev) => (page === 1 ? pageReviews : [...prev, ...pageReviews]));
           if (res.summary) {
             setSummary(res.summary);
           }
-          if (res.meta) {
-            setTotalPages(res.meta.totalPages || 1);
-          }
-          const initialHelpful: Record<string, { helpful: boolean; count: number }> = {};
-          (res.data || []).forEach((r) => {
-            initialHelpful[r.id] = {
-              helpful: Boolean(r.hasVotedHelpful),
-              count: r.helpfulCount || 0,
-            };
-          });
-          setHelpfulState((prev) => ({ ...prev, ...initialHelpful }));
+          setLoadedPage(page);
+          setTotalReviews(res.meta?.total ?? pageReviews.length);
+          setHasMorePages(page < (res.meta?.totalPages ?? 1));
+          setHelpfulState((prev) => ({ ...prev, ...toHelpfulState(pageReviews) }));
         })
         .catch(() => {
-          setReviews([]);
+          if (page === 1) setReviews([]);
         }),
     []
   );
 
   useEffect(() => {
-    if (packageSlug && reviewsRequestKey) {
-      void loadReviews(packageSlug, ratingFilter, currentPage).finally(() => {
-        setSettledRequestKey(reviewsRequestKey);
-      });
+    if (!packageSlug) return;
+    void loadReviews(packageSlug, 1).finally(() => {
+      setSettledSlug(packageSlug);
+    });
+  }, [packageSlug, loadReviews]);
+
+  const handleReviewsToggle = () => {
+    if (!isExpanded) {
+      setIsExpanded(true);
+      return;
     }
-  }, [packageSlug, ratingFilter, currentPage, reviewsRequestKey, loadReviews]);
+    if (hasMorePages && packageSlug) {
+      setIsLoadingMore(true);
+      void loadReviews(packageSlug, loadedPage + 1).finally(() => setIsLoadingMore(false));
+      return;
+    }
+    setIsExpanded(false);
+  };
+
+  const reviewsToggleLabel = !isExpanded
+    ? `Show All ${totalReviews} Reviews`
+    : hasMorePages
+      ? isLoadingMore
+        ? "Loading Reviews..."
+        : "Show More Reviews"
+      : "Show Fewer Reviews";
+  const visibleReviews = isExpanded ? reviews : reviews.slice(0, COLLAPSED_REVIEW_COUNT);
 
   useEffect(() => {
     if (!isWritingReview) return;
@@ -179,14 +198,11 @@ export default function PackageReviewsSection({
       setSuccessNotice(notice);
       setTimeout(() => setSuccessNotice(null), 6000);
 
-      if (currentPage === 1) {
-        setIsReloading(true);
-        void loadReviews(packageSlug, ratingFilter, 1).finally(() => {
-          setIsReloading(false);
-        });
-      } else {
-        setCurrentPage(1);
-      }
+      setIsExpanded(false);
+      setIsReloading(true);
+      void loadReviews(packageSlug, 1).finally(() => {
+        setIsReloading(false);
+      });
     } catch (err: unknown) {
       if (err instanceof ApiError && err.statusCode === 409) {
         setHasAlreadyReviewed(true);
@@ -522,45 +538,6 @@ export default function PackageReviewsSection({
         </div>
       </div>
 
-      <div className="flex items-center gap-2 overflow-x-auto pb-2 mb-4 scrollbar-none">
-        <button
-          type="button"
-          onClick={() => {
-            setRatingFilter(null);
-            setCurrentPage(1);
-          }}
-          className={`px-3 py-1.5 rounded-lg text-xs font-medium shrink-0 transition-colors cursor-pointer ${
-            ratingFilter === null
-              ? "bg-[#1877F2] text-white"
-              : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-          }`}
-        >
-          All ({effectiveCount})
-        </button>
-        {[5, 4, 3, 2, 1].map((star) => {
-          const starKey = String(star) as "1" | "2" | "3" | "4" | "5";
-          const count = distribution[starKey] || 0;
-          return (
-            <button
-              key={star}
-              type="button"
-              onClick={() => {
-                setRatingFilter(star);
-                setCurrentPage(1);
-              }}
-              className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium shrink-0 transition-colors cursor-pointer ${
-                ratingFilter === star
-                  ? "bg-[#1877F2] text-white"
-                  : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-              }`}
-            >
-              <span>{star}★</span>
-              <span>({count})</span>
-            </button>
-          );
-        })}
-      </div>
-
       {isLoading ? (
         <div className="py-12 text-center text-gray-400 text-xs">
           Loading reviews...
@@ -587,7 +564,7 @@ export default function PackageReviewsSection({
         </div>
       ) : (
         <div className="space-y-3.5">
-          {reviews.map((review) => {
+          {visibleReviews.map((review) => {
             const helpfulData = helpfulState[review.id] || {
               helpful: Boolean(review.hasVotedHelpful),
               count: review.helpfulCount || 0,
@@ -622,7 +599,7 @@ export default function PackageReviewsSection({
                         {review.verifiedBooking && (
                           <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600">
                             <MdVerifiedUser className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                            <span>Verified Traveller</span>
+                            <span>Verified</span>
                           </span>
                         )}
                       </div>
@@ -697,26 +674,15 @@ export default function PackageReviewsSection({
         </div>
       )}
 
-      {totalPages > 1 && (
-        <div className="mt-5 flex items-center justify-center gap-2">
+      {totalReviews > COLLAPSED_REVIEW_COUNT && (
+        <div className="mt-4 text-center">
           <button
             type="button"
-            disabled={currentPage <= 1}
-            onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-            className="px-3 py-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 disabled:opacity-40 text-xs font-medium text-gray-700 cursor-pointer"
+            onClick={handleReviewsToggle}
+            disabled={isLoadingMore}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-sm border border-gray-200 hover:border-[#1877F2] bg-white hover:bg-blue-50/40 text-xs sm:text-sm font-medium text-gray-700 hover:text-[#1877F2] transition-colors cursor-pointer disabled:opacity-60"
           >
-            Previous
-          </button>
-          <span className="text-xs text-gray-500">
-            Page {currentPage} of {totalPages}
-          </span>
-          <button
-            type="button"
-            disabled={currentPage >= totalPages}
-            onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-            className="px-3 py-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 disabled:opacity-40 text-xs font-medium text-gray-700 cursor-pointer"
-          >
-            Next
+            {reviewsToggleLabel}
           </button>
         </div>
       )}

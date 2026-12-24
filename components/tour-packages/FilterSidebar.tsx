@@ -343,7 +343,7 @@ export default function FilterSidebar({
           </button>
 
           {isDestinationOpen && (
-            <div className="grid grid-cols-2 gap-2.5 max-h-64 overflow-y-auto pr-1">
+            <div className="grid grid-cols-2 gap-2.5">
               {activeDestinations.map((dest) => {
                 const isSelected =
                   selectedDestination?.toLowerCase() === dest.id.toLowerCase() ||

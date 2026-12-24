@@ -3,16 +3,15 @@ import {
   Building,
   Utensils,
   Car,
-  Clock,
-  Navigation,
   Users,
   Languages,
+  PawPrint,
   Calendar,
   Leaf,
   Tag,
-  Compass,
   type LucideIcon,
 } from "lucide-react";
+import { summarizeItineraryMeals } from "@/lib/tour-package";
 import type { TourPackage } from "../types";
 
 interface PackageAboutSpecsProps {
@@ -26,6 +25,8 @@ interface SpecItem {
   capitalize?: boolean;
 }
 
+type SpecCandidate = Omit<SpecItem, "value"> & { value: string | null | undefined };
+
 const describeAccommodation = (pkg: TourPackage): string | undefined => {
   const stars = pkg.hotel?.stars ?? pkg.hotelStars;
   if (stars) return `${stars} Star Hotel`;
@@ -34,19 +35,16 @@ const describeAccommodation = (pkg: TourPackage): string | undefined => {
 
 const buildSpecItems = (pkg: TourPackage): SpecItem[] => {
   const facts = pkg.tripFacts;
-  const candidates: Array<Omit<SpecItem, "value"> & { value: string | null | undefined }> = [
+  const candidates: SpecCandidate[] = [
     { label: "Accommodation", value: describeAccommodation(pkg), icon: Building },
-    { label: "Meals", value: facts?.meals, icon: Utensils },
+    { label: "Meals", value: facts?.meals || summarizeItineraryMeals(pkg.itinerary ?? []), icon: Utensils },
     { label: "Transportation", value: facts?.transport, icon: Car },
-    { label: "Duration", value: pkg.duration, icon: Clock },
-    { label: "Travel Type", value: pkg.travelType, icon: Navigation, capitalize: true },
     { label: "Group Size", value: facts?.groupSize, icon: Users },
     { label: "Language", value: facts?.languages, icon: Languages },
+    { label: "Animal", value: facts?.petPolicy, icon: PawPrint },
     { label: "Age Range", value: facts?.ageRange, icon: Calendar },
     { label: "Season", value: facts?.bestSeason, icon: Leaf },
     { label: "Category", value: pkg.category, icon: Tag, capitalize: true },
-    { label: "Starting Point", value: facts?.startingPoint, icon: Compass },
-    { label: "Ending Point", value: facts?.endingPoint, icon: Compass },
   ];
   return candidates.flatMap((item) => (item.value ? [{ ...item, value: item.value }] : []));
 };
@@ -72,7 +70,7 @@ export default function PackageAboutSpecs({ pkg }: PackageAboutSpecsProps) {
             {specItems.map(({ label, value, icon: Icon, capitalize }) => (
               <div key={label} className="flex items-center gap-3.5">
                 <Icon className="w-5 h-5 text-gray-500 shrink-0 stroke-[1.6]" />
-                <div className="min-w-0">
+                <div>
                   <span className="block text-xs sm:text-[13px] text-gray-500 font-normal">
                     {label}
                   </span>

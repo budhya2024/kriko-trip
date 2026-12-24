@@ -31,9 +31,9 @@ export interface TripFacts {
   meals?: string
   transport?: string
   departureTime?: string
+  petPolicy?: string
   startingPoint?: string
   endingPoint?: string
-  [key: string]: string | undefined
 }
 
 export interface TourPackage {
@@ -55,6 +55,7 @@ export interface TourPackage {
   originalPricePaise?: number | null
   rating: number
   reviewsCount: number
+  bookedTripsCount?: number
   description: string
   image: string
   images: string[]
@@ -80,10 +81,22 @@ export interface AppliedCoupon {
   discountText: string
 }
 
+export type TravellerGroupId = 'adults' | 'children' | 'infants' | 'seniors'
+
+export type TravellerCounts = Record<TravellerGroupId, number>
+
+export interface TripPreferences {
+  duration: string
+  travelMode: string
+  itineraryStyle: string
+  travellers: TravellerCounts
+}
+
 export interface SubmittedEnquiry {
   reference: string
   name: string
   travelDate: string
   travellers: number
   phone: string
+  preferences: TripPreferences
 }

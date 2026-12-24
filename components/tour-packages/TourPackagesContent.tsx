@@ -7,6 +7,14 @@ import FilterSidebar, { type FilterOptionItem } from "./FilterSidebar";
 import PackageCard from "./PackageCard";
 import type { TourPackage, SortOption } from "./types";
 
+const filterOptionLabel = (options: FilterOptionItem[], value: string): string => {
+  const normalized = value.toLowerCase();
+  const match = options.find((option) =>
+    [option.id, option.slug, option.label].some((candidate) => candidate?.toLowerCase() === normalized),
+  );
+  return match?.label ?? value;
+};
+
 interface TourPackagesContentProps {
   packages: TourPackage[];
   total: number;
@@ -117,10 +125,6 @@ export default function TourPackagesContent({
           <span className="text-xs sm:text-sm font-normal text-gray-500">
             Showing{" "}
             <span className="text-gray-700 font-medium">
-              {packages.length}
-            </span>{" "}
-            of{" "}
-            <span className="text-gray-700 font-medium">
               {total}
             </span>{" "}
             Packages
@@ -164,7 +168,7 @@ export default function TourPackagesContent({
                 onClick={() => handleSelectDestination(null)}
                 className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-blue-50 border border-blue-200 text-[#1877F2] text-xs font-medium hover:bg-blue-100 transition-colors cursor-pointer"
               >
-                <span>Dest: {selectedDestination}</span>
+                <span>Dest: {filterOptionLabel(destinations, selectedDestination)}</span>
                 <span className="text-sm font-normal">×</span>
               </button>
             )}
@@ -186,7 +190,7 @@ export default function TourPackagesContent({
                 onClick={() => handleSelectTheme(null)}
                 className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-blue-50 border border-blue-200 text-[#1877F2] text-xs font-medium hover:bg-blue-100 transition-colors cursor-pointer"
               >
-                <span>Theme: {selectedTheme}</span>
+                <span>Theme: {filterOptionLabel(themes, selectedTheme)}</span>
                 <span className="text-sm font-normal">×</span>
               </button>
             )}

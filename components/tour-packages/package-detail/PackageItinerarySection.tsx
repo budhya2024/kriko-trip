@@ -10,6 +10,7 @@ import {
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
+import { rotateDayPhotos } from "@/lib/tour-package";
 import type { ItineraryDay, PackageFaq } from "../types";
 import PhotoLightbox from "./PhotoLightbox";
 
@@ -18,6 +19,7 @@ interface PackageItinerarySectionProps {
   departureTime?: string;
   hotelName?: string;
   itinerary: ItineraryDay[];
+  packagePhotos: string[];
   inclusions: string[];
   exclusions: string[];
   faqs: PackageFaq[];
@@ -247,6 +249,7 @@ export default function PackageItinerarySection({
   departureTime,
   hotelName,
   itinerary,
+  packagePhotos,
   inclusions,
   exclusions,
   faqs,
@@ -314,7 +317,9 @@ export default function PackageItinerarySection({
               const dayPadded = String(dayItem.day).padStart(2, "0");
               const activities = dayItem.activities ?? [];
               const stay = dayItem.stay || hotelName;
-              const photos = dayItem.images ?? [];
+              const photos = dayItem.images?.length
+                ? dayItem.images
+                : rotateDayPhotos(packagePhotos, dayItem.day);
 
               return (
                 <div

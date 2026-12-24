@@ -1,9 +1,27 @@
 import type { PackageListItem } from './api/contracts'
-import type { TourPackage } from '@/components/tour-packages/types'
+import type { ItineraryDay, TourPackage } from '@/components/tour-packages/types'
 import { formatDuration, fromPaise } from './format'
 
 const FALLBACK_PACKAGE_IMAGE =
   'https://images.unsplash.com/photo-1544644181-1484b3fdfc62?auto=format&fit=crop&w=1200&q=80'
+
+const MEAL_NAMES = ['Breakfast', 'Lunch', 'Dinner'] as const
+const DAY_PHOTO_LIMIT = 5
+
+const joinWithAnd = (items: readonly string[]): string =>
+  items.length > 1 ? `${items.slice(0, -1).join(', ')} & ${items[items.length - 1]}` : items.join('')
+
+export const summarizeItineraryMeals = (itinerary: readonly ItineraryDay[]): string | undefined => {
+  const mealText = itinerary.map((day) => day.meals ?? '').join(' ').toLowerCase()
+  const served = MEAL_NAMES.filter((meal) => mealText.includes(meal.toLowerCase()))
+  return served.length > 0 ? joinWithAnd(served) : undefined
+}
+
+export const rotateDayPhotos = (photos: readonly string[], dayNumber: number): string[] => {
+  if (photos.length === 0) return []
+  const start = (dayNumber * 2) % photos.length
+  return [...photos.slice(start), ...photos.slice(0, start)].slice(0, DAY_PHOTO_LIMIT)
+}
 
 export const packageHref = (slug: string): string => `/tour-packages/${encodeURIComponent(slug)}`
 
