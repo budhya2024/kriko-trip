@@ -31,3 +31,12 @@ export async function signInCustomerWithCode(email: string, code: string): Promi
 export async function signOutCustomer(): Promise<void> {
   await apiSend<{ accepted: true }>(`${CUSTOMER_AUTH_PATH}/sign-out`, 'POST')
 }
+
+export async function verifyCustomerEmail(code: string): Promise<AuthUser> {
+  const result = await apiSend<{ user: AuthUser }>(`${CUSTOMER_AUTH_PATH}/verify-email`, 'POST', { code })
+  return result.user
+}
+
+export async function resendCustomerVerificationCode(): Promise<void> {
+  await apiSend<{ accepted: true }>(`${CUSTOMER_AUTH_PATH}/verify-email/resend`, 'POST')
+}

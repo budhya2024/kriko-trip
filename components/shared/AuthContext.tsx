@@ -17,11 +17,14 @@ import {
 import {
   fetchAuthConfig,
   requestCustomerSignInCode,
+  resendCustomerVerificationCode,
   signInCustomer,
   signInCustomerWithCode,
   signOutCustomer,
   signUpCustomer,
+  verifyCustomerEmail,
   type AuthConfig,
+  type AuthUser,
 } from '@/lib/api/auth'
 import { ApiError } from '@/lib/api/errors'
 import { onSessionExpired } from '@/lib/auth/session'
@@ -65,7 +68,10 @@ interface AuthResult {
 
 interface VerifyOtpResult extends AuthResult {
   profileComplete?: boolean
+  emailVerificationRequired?: boolean
 }
+
+const EMAIL_VERIFICATION_REQUIRED: VerifyOtpResult = { success: true, emailVerificationRequired: true }
 
 const DEFAULT_AUTH_CONFIG: AuthConfig = {
   passwordSignIn: true,
@@ -87,6 +93,8 @@ interface AuthContextType {
   signUpWithPassword: (name: string, email: string, password: string) => Promise<VerifyOtpResult>
   sendEmailOtp: (email: string) => Promise<AuthResult>
   verifyEmailOtp: (email: string, otp: string) => Promise<VerifyOtpResult>
+  confirmEmailVerification: (code: string) => Promise<VerifyOtpResult>
+  resendEmailVerification: () => Promise<AuthResult>
   completeProfile: (input: CompleteProfileInput) => Promise<AuthResult>
   updateProfile: (updates: ProfileUpdate) => Promise<void>
   updateAvatar: (avatarDataUrl: string) => void
@@ -207,29 +215,58 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return { success: true, profileComplete: complete ?? false }
   }, [loadProfile])
 
+  const finishPasswordSession = useCallback(
+    (authUser: AuthUser): Promise<VerifyOtpResult> =>
+      authUser.emailVerified ? finishSignIn() : Promise.resolve(EMAIL_VERIFICATION_REQUIRED),
+    [finishSignIn],
+  )
+
   const signInWithPassword = useCallback(
     async (email: string, password: string): Promise<VerifyOtpResult> => {
+      let authUser: AuthUser
       try {
-        await signInCustomer(email, password)
+        authUser = await signInCustomer(email, password)
       } catch (error: unknown) {
         return { success: false, error: describeAuthError(error, 'Incorrect email or password.') }
+      }
+      return finishPasswordSession(authUser)
+    },
+    [finishPasswordSession],
+  )
+
+  const signUpWithPassword = useCallback(
+    async (name: string, email: string, password: string): Promise<VerifyOtpResult> => {
+      let authUser: AuthUser
+      try {
+        authUser = await signUpCustomer(name, email, password)
+      } catch (error: unknown) {
+        return { success: false, error: describeAuthError(error, 'Could not create your account.') }
+      }
+      return finishPasswordSession(authUser)
+    },
+    [finishPasswordSession],
+  )
+
+  const confirmEmailVerification = useCallback(
+    async (code: string): Promise<VerifyOtpResult> => {
+      try {
+        await verifyCustomerEmail(code)
+      } catch (error: unknown) {
+        return { success: false, error: describeAuthError(error, 'Invalid or expired verification code.') }
       }
       return finishSignIn()
     },
     [finishSignIn],
   )
 
-  const signUpWithPassword = useCallback(
-    async (name: string, email: string, password: string): Promise<VerifyOtpResult> => {
-      try {
-        await signUpCustomer(name, email, password)
-      } catch (error: unknown) {
-        return { success: false, error: describeAuthError(error, 'Could not create your account.') }
-      }
-      return finishSignIn()
-    },
-    [finishSignIn],
-  )
+  const resendEmailVerification = useCallback(async (): Promise<AuthResult> => {
+    try {
+      await resendCustomerVerificationCode()
+      return { success: true }
+    } catch (error: unknown) {
+      return { success: false, error: describeAuthError(error, 'Failed to resend the code.') }
+    }
+  }, [])
 
   const sendEmailOtp = useCallback(async (email: string): Promise<AuthResult> => {
     try {
@@ -332,6 +369,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         signUpWithPassword,
         sendEmailOtp,
         verifyEmailOtp,
+        confirmEmailVerification,
+        resendEmailVerification,
         completeProfile,
         updateProfile,
         updateAvatar,

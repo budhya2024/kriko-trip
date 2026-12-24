@@ -45,11 +45,14 @@ export default function AuthFlow({
     signUpWithPassword,
     sendEmailOtp,
     verifyEmailOtp,
+    confirmEmailVerification,
+    resendEmailVerification,
     completeProfile,
   } = useAuth()
 
   const [activeTab, setActiveTab] = useState<'email' | 'mobile'>('email')
   const [step, setStep] = useState<AuthFlowStep>(initialStep)
+  const [otpPurpose, setOtpPurpose] = useState<'sign_in' | 'verify_email'>('sign_in')
 
   const [emailInput, setEmailInput] = useState(user?.email ?? '')
   const [method, setMethod] = useState<'password' | 'code'>('password')
@@ -119,6 +122,11 @@ export default function AuthFlow({
       return
     }
 
+    openOtpStep('sign_in')
+  }
+
+  const openOtpStep = (purpose: 'sign_in' | 'verify_email') => {
+    setOtpPurpose(purpose)
     setStep('otp')
     setTimer(30)
     setIsResendActive(false)
@@ -134,7 +142,10 @@ export default function AuthFlow({
     }
     setErrorMessage('')
     setIsLoading(true)
-    const result = await sendEmailOtp(emailInput.trim().toLowerCase())
+    const result =
+      otpPurpose === 'verify_email'
+        ? await resendEmailVerification()
+        : await sendEmailOtp(emailInput.trim().toLowerCase())
     setIsLoading(false)
 
     if (!result.success) {
@@ -193,7 +204,10 @@ export default function AuthFlow({
 
     setErrorMessage('')
     setIsLoading(true)
-    const result = await verifyEmailOtp(emailInput.trim().toLowerCase(), enteredOtp)
+    const result =
+      otpPurpose === 'verify_email'
+        ? await confirmEmailVerification(enteredOtp)
+        : await verifyEmailOtp(emailInput.trim().toLowerCase(), enteredOtp)
     setIsLoading(false)
 
     if (!result.success) {
@@ -278,6 +292,10 @@ export default function AuthFlow({
       return
     }
     setPassword('')
+    if (result.emailVerificationRequired) {
+      openOtpStep('verify_email')
+      return
+    }
     if (!result.profileComplete) {
       setStep('profile')
     }
