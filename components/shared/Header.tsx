@@ -20,12 +20,12 @@ import AuthModal from "./AuthModal";
 import BodyPortal from "./BodyPortal";
 import SearchModal from "./SearchModal";
 import UserProfileDrawer from "./UserProfileDrawer";
-import DestinationsDropdown, { groupDestinationsByRegion } from "./DestinationsDropdown";
+import DestinationsDropdown from "./DestinationsDropdown";
 import { useScrollLock } from "./useScrollLock";
 import { useAuth } from "./AuthContext";
 import { useSiteSettings } from "./SettingsContext";
 import { useSiteNavigation } from "./SiteNavigationContext";
-import { destinationHref, themeHref } from "@/lib/navigation";
+import { destinationHref, groupDestinationsByZone, themeHref } from "@/lib/navigation";
 import { apiGet } from "@/lib/api/http";
 import type { OfferItem, SiteSettings } from "@/lib/api/contracts";
 
@@ -264,16 +264,11 @@ function HeaderContent({ settings, pathname }: HeaderContentProps) {
 
   const [openMobileSection, setOpenMobileSection] = useState<string | null>("Destinations");
   const { destinations, themes } = useSiteNavigation();
-  const destinationGroups = groupDestinationsByRegion(destinations);
-  const [openMobileRegion, setOpenMobileRegion] = useState<string | null>(
-    destinationGroups[0]?.region ?? null
-  );
+  const destinationGroups = groupDestinationsByZone(destinations);
+  const [openMobileZone, setOpenMobileZone] = useState<string | null>(null);
   const { offers, activeIndex } = useAnnouncementOffers();
   const closeMobileDrawer = () => setIsMobileDrawerOpen(false);
-  const themeLinks = [
-    { label: "All Packages", href: "/tour-packages" },
-    ...themes.map((theme) => ({ label: theme.name, href: themeHref(theme.slug) })),
-  ];
+  const themeLinks = themes.map((theme) => ({ label: theme.name, href: themeHref(theme.slug) }));
 
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -713,15 +708,15 @@ function HeaderContent({ settings, pathname }: HeaderContentProps) {
             {openMobileSection === "Destinations" && (
               <div className="mt-3 pl-2 space-y-2 animate-in fade-in duration-200">
                 {destinationGroups.map((group) => {
-                  const isExpanded = openMobileRegion === group.region;
+                  const isExpanded = openMobileZone === group.zone;
                   return (
-                    <div key={group.region} className="pt-1">
+                    <div key={group.zone} className="pt-1">
                       <button
                         type="button"
-                        onClick={() => setOpenMobileRegion(isExpanded ? null : group.region)}
+                        onClick={() => setOpenMobileZone(isExpanded ? null : group.zone)}
                         className="w-full flex items-center justify-between text-[15px] font-bold text-gray-900 py-1.5 text-left"
                       >
-                        <span>{group.region}</span>
+                        <span>{group.zone}</span>
                         {isExpanded ? (
                           <Minus className="w-3.5 h-3.5 text-gray-800 stroke-[2.5]" />
                         ) : (
