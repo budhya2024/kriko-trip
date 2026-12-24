@@ -57,3 +57,10 @@ export const getInitials = (name: string): string =>
     .slice(0, 2)
     .map((part) => part[0]?.toUpperCase() ?? '')
     .join('')
+
+export const splitAddressAtLocality = (address: string): [string, string] => {
+  const separatorIndex = address.lastIndexOf(", ");
+  return separatorIndex === -1
+    ? [address, ""]
+    : [address.slice(0, separatorIndex), address.slice(separatorIndex + 2)];
+};

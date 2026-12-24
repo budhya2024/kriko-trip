@@ -17,6 +17,7 @@ import { useSiteSettings, DEFAULT_SITE_SETTINGS } from "@/components/shared/Sett
 import FieldError from "@/components/shared/FieldError";
 import { apiSend } from "@/lib/api/http";
 import { toUserMessage } from "@/lib/api/errors";
+import { splitAddressAtLocality } from "@/lib/format";
 import { newIdempotencyKey } from "@/lib/idempotency";
 import { contactFormSchema, type ContactFormField } from "@/lib/validation/forms";
 import { apiFieldErrors, validateForm, type FieldErrors } from "@/lib/validation/field-errors";
@@ -47,6 +48,7 @@ export default function ContactFormSection() {
   const settings = contextSettings ?? DEFAULT_SITE_SETTINGS;
   const address = settings.address || DEFAULT_SITE_SETTINGS.address || "";
   const mapEmbedUrl = settings.mapEmbedUrl || DEFAULT_SITE_SETTINGS.mapEmbedUrl || "";
+  const [addressStreet, addressLocality] = splitAddressAtLocality(address);
   const openMapUrl = "https://maps.google.com/?q=" + encodeURIComponent(address || "Sonarpur Kolkata 700103");
 
   const [countryCode, setCountryCode] = useState("+91");
@@ -390,9 +392,10 @@ export default function ContactFormSection() {
             </div>
 
             <div className="p-3.5 bg-gray-50/60 text-xs text-gray-600 flex items-center justify-between border-t border-gray-100 shrink-0">
-              <span className="truncate">
-                {address}
-              </span>
+              <span className="truncate">{addressStreet}</span>
+              {addressLocality && (
+                <span className="font-semibold text-gray-800 shrink-0 ml-2">{addressLocality}</span>
+              )}
             </div>
           </div>
         </div>
