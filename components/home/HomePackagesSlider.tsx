@@ -22,7 +22,7 @@ export default function HomePackagesSlider({ packages }: HomePackagesSliderProps
     return (
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
         {packages.slice(0, MAX_SLIDES_PER_VIEW).map((pkg) => (
-          <PackageCard key={pkg.id} pkg={pkg} />
+          <PackageCard key={pkg.id} pkg={pkg} variant="home" />
         ))}
       </div>
     );
@@ -59,8 +59,8 @@ export default function HomePackagesSlider({ packages }: HomePackagesSliderProps
       className="w-full pb-10!"
     >
       {packages.map((pkg) => (
-        <SwiperSlide key={pkg.id} className="h-auto">
-          <PackageCard pkg={pkg} />
+        <SwiperSlide key={pkg.id}>
+          <PackageCard pkg={pkg} variant="home" />
         </SwiperSlide>
       ))}
     </Swiper>

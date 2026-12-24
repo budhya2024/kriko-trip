@@ -22,10 +22,18 @@ interface CardTestimonial {
   role: string;
   verified: boolean;
   avatar: string | null;
-  packageTitle?: string;
   packageSlug?: string;
   width?: string;
 }
+
+const CARD_WIDTHS = [
+  "w-[320px] sm:w-[350px]",
+  "w-[350px] sm:w-[380px]",
+  "w-[370px] sm:w-[410px]",
+  "w-[380px] sm:w-[415px]",
+  "w-[330px] sm:w-[360px]",
+  "w-[380px] sm:w-[420px]",
+];
 
 function TestimonialCard({
   item,
@@ -40,30 +48,23 @@ function TestimonialCard({
         isMobile
           ? "w-full h-[255px] sm:h-[270px] shadow-xs"
           : `${item.width || "w-[340px] sm:w-[370px]"} h-[265px] sm:h-[280px] shrink-0`
-      } bg-white rounded-lg p-5 sm:p-7 border-0 flex flex-col justify-between select-none cursor-pointer transition-shadow hover:shadow-md`}
+      } bg-white rounded-lg p-5 sm:p-7 border-0 flex flex-col justify-between select-none cursor-pointer`}
     >
       <div>
-        <div className="flex items-center justify-between gap-2 mb-3">
-          <div className="flex items-center gap-1 text-[#1877F2]">
-            {[...Array(item.rating)].map((_, i) => (
-              <svg
-                key={i}
-                className="w-4 h-4 fill-current"
-                viewBox="0 0 24 24"
-              >
-                <path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z" />
-              </svg>
-            ))}
-          </div>
-          {item.packageTitle && (
-            <span className="text-[10.5px] font-medium text-[#1877F2] bg-blue-50 px-2 py-0.5 rounded-full truncate max-w-[140px]">
-              {item.packageTitle}
-            </span>
-          )}
+        <div className="flex items-center gap-1 mb-3 text-[#1877F2]">
+          {[...Array(item.rating)].map((_, i) => (
+            <svg
+              key={i}
+              className="w-4 h-4 fill-current"
+              viewBox="0 0 24 24"
+            >
+              <path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z" />
+            </svg>
+          ))}
         </div>
 
         {item.title && (
-          <h4 className="text-[15px] sm:text-[16px] font-semibold text-gray-900 mb-1.5 truncate">
+          <h4 className="text-[15px] sm:text-[16px] font-semibold text-gray-900 mb-1.5">
             {item.title}
           </h4>
         )}
@@ -105,8 +106,15 @@ function TestimonialCard({
   return content;
 }
 
+const TRAVELER_ROLE = "KrikoTrip Traveler";
+
 const tripTypeLabel = (tripType: Testimonial['tripType']): string | null =>
-  tripType ? `${tripType.charAt(0).toUpperCase()}${tripType.slice(1)} trip` : null;
+  tripType ? `${tripType.charAt(0).toUpperCase()}${tripType.slice(1)} Tour` : null;
+
+const featuredRole = (testimonial: Testimonial): string =>
+  [testimonial.verifiedBooking ? `Verified ${TRAVELER_ROLE}` : TRAVELER_ROLE, tripTypeLabel(testimonial.tripType)]
+    .filter(Boolean)
+    .join(" • ");
 
 const toCardTestimonial = (testimonial: Testimonial, index: number): CardTestimonial => ({
   id: testimonial.id,
@@ -114,31 +122,30 @@ const toCardTestimonial = (testimonial: Testimonial, index: number): CardTestimo
   title: testimonial.title,
   comment: testimonial.comment,
   name: testimonial.authorName,
-  role: [testimonial.verifiedBooking ? "Verified booking" : "KrikoTrip traveller", tripTypeLabel(testimonial.tripType)]
-    .filter(Boolean)
-    .join(" • "),
+  role: TRAVELER_ROLE,
   verified: testimonial.verifiedBooking,
   avatar: testimonial.authorAvatarUrl,
-  packageTitle: testimonial.packageTitle,
   packageSlug: testimonial.packageSlug,
-  width: index % 3 === 0 ? "w-[360px] sm:w-[400px]" : "w-[330px] sm:w-[360px]",
+  width: CARD_WIDTHS[index % CARD_WIDTHS.length],
 });
 
 export default function TestimonialsCarousel({ testimonials }: { testimonials: Testimonial[] }) {
   const mounted = useIsClient();
   const liveTestimonials = testimonials.map(toCardTestimonial);
 
-  const [featured] = liveTestimonials;
-  if (!featured) {
+  const [firstCard] = liveTestimonials;
+  const [firstTestimonial] = testimonials;
+  if (!firstCard || !firstTestimonial) {
     return null;
   }
+  const featured = { ...firstCard, role: featuredRole(firstTestimonial) };
 
   const row1 = liveTestimonials.filter((_, i) => i % 2 === 0);
   const row2 = liveTestimonials.filter((_, i) => i % 2 !== 0);
   const mobileList = liveTestimonials;
 
   return (
-    <section className="w-full bg-[#f6f9fd] py-8 md:py-16 relative overflow-hidden">
+    <section id="traveler-reviews" className="w-full bg-[#f6f9fd] py-8 md:py-16 relative overflow-hidden">
       <div className="absolute inset-0 z-0 pointer-events-none">
         <Image
           src="/assets/images/home1-testimonial-bg.png"
@@ -177,11 +184,6 @@ export default function TestimonialsCarousel({ testimonials }: { testimonials: T
                     </svg>
                   ))}
                 </div>
-                {featured.packageTitle && (
-                  <span className="text-xs font-medium text-[#1877F2] bg-blue-50 px-2.5 py-0.5 rounded-full">
-                    {featured.packageTitle}
-                  </span>
-                )}
               </div>
 
               {featured.title && (

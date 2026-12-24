@@ -7,13 +7,46 @@ import { MapPin, Clock, ArrowUpRight, ChevronLeft, ChevronRight, Tag } from "luc
 import { openCallbackModal } from "@/components/shared/RequestCallbackWidget";
 import type { TourPackage } from "./types";
 import { getPricingDisplay } from "@/lib/pricing-display";
-import { fromPaise, toPaise } from "@/lib/format";
+import { formatCompactDuration, fromPaise, toPaise } from "@/lib/format";
+
+type PackageCardVariant = "list" | "home";
 
 interface PackageCardProps {
   pkg: TourPackage;
+  variant?: PackageCardVariant;
 }
 
-export default function PackageCard({ pkg }: PackageCardProps) {
+const CARD_STYLES: Record<PackageCardVariant, {
+  container: string;
+  media: string;
+  image: string;
+  discountBadge: string;
+  arrow: string;
+  arrowIcon: string;
+  price: string;
+}> = {
+  list: {
+    container: "bg-white rounded-xl overflow-hidden border border-gray-200/90 shadow-xs hover:shadow-lg transition-all duration-300 flex flex-col group h-full",
+    media: "relative w-full h-52 sm:h-56 overflow-hidden bg-gray-100 select-none image-shine",
+    image: "object-cover",
+    discountBadge: "bg-deep-red",
+    arrow: "w-7 h-7 opacity-0 group-hover:opacity-100 transition-opacity",
+    arrowIcon: "w-4 h-4 stroke-[2.5]",
+    price: "text-[12.5px] sm:text-[13px] font-semibold",
+  },
+  home: {
+    container: "bg-white rounded-2xl overflow-hidden transition-all duration-300 border border-gray-100 flex flex-col h-full group hover:shadow-xl shadow-sm",
+    media: "relative w-full aspect-[4/3] sm:h-56 overflow-hidden bg-gray-100 select-none image-shine",
+    image: "object-cover transition-transform duration-500 ease-out group-hover:scale-105",
+    discountBadge: "bg-[#DE1D26]",
+    arrow: "w-6 h-6 sm:w-7 sm:h-7 transition-all opacity-90 sm:opacity-0 sm:group-hover:opacity-100 active:scale-90",
+    arrowIcon: "w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.5]",
+    price: "text-[14px] sm:text-[15px] font-bold",
+  },
+};
+
+export default function PackageCard({ pkg, variant = "list" }: PackageCardProps) {
+  const styles = CARD_STYLES[variant];
   const fallbackImage =
     "https://images.unsplash.com/photo-1544644181-1484b3fdfc62?auto=format&fit=crop&w=1200&q=80";
   const images =
@@ -60,14 +93,14 @@ export default function PackageCard({ pkg }: PackageCardProps) {
   };
 
   return (
-    <div className="bg-white rounded-xl overflow-hidden border border-gray-200/90 shadow-xs hover:shadow-lg transition-all duration-300 flex flex-col group h-full">
-      <div className="relative w-full h-52 sm:h-56 overflow-hidden bg-gray-100 select-none image-shine">
+    <div className={styles.container}>
+      <div className={styles.media}>
         <div className="absolute top-2.5 inset-x-2.5 flex items-center justify-between z-20 pointer-events-none">
           <span className="px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-xs text-white text-[11px] font-medium drop-shadow-sm capitalize">
             {pkg.travelType}
           </span>
           {pricing.hasDiscount ? (
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-deep-red text-white text-[11px] font-bold shadow-sm tracking-wide">
+            <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full ${styles.discountBadge} text-white text-[11px] font-bold shadow-sm tracking-wide`}>
               <Tag className="w-3 h-3 stroke-[2.2]" />
               {pricing.discountPercent}% OFF
             </span>
@@ -95,7 +128,7 @@ export default function PackageCard({ pkg }: PackageCardProps) {
                 alt={`${pkg.title} - photo ${idx + 1}`}
                 fill
                 sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                className="object-cover"
+                className={styles.image}
                 priority={idx === 0}
               />
             </div>
@@ -109,18 +142,18 @@ export default function PackageCard({ pkg }: PackageCardProps) {
               onClick={handlePrev}
               onTouchStart={stopTouchPropagation}
               aria-label="Previous photo"
-              className="swiper-no-swiping absolute left-2.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-black/45 hover:bg-black/75 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity z-20 cursor-pointer shadow-sm"
+              className={`swiper-no-swiping absolute left-2.5 top-1/2 -translate-y-1/2 rounded-full bg-black/45 hover:bg-black/75 text-white flex items-center justify-center z-20 cursor-pointer shadow-sm ${styles.arrow}`}
             >
-              <ChevronLeft className="w-4 h-4 stroke-[2.5]" />
+              <ChevronLeft className={styles.arrowIcon} />
             </button>
             <button
               type="button"
               onClick={handleNext}
               onTouchStart={stopTouchPropagation}
               aria-label="Next photo"
-              className="swiper-no-swiping absolute right-2.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-black/45 hover:bg-black/75 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity z-20 cursor-pointer shadow-sm"
+              className={`swiper-no-swiping absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full bg-black/45 hover:bg-black/75 text-white flex items-center justify-center z-20 cursor-pointer shadow-sm ${styles.arrow}`}
             >
-              <ChevronRight className="w-4 h-4 stroke-[2.5]" />
+              <ChevronRight className={styles.arrowIcon} />
             </button>
           </>
         )}
@@ -155,12 +188,12 @@ export default function PackageCard({ pkg }: PackageCardProps) {
         <div className="absolute inset-x-0 bottom-2.5 px-3.5 flex items-center justify-between text-white text-[13px] sm:text-[14px] font-semibold select-none z-20">
           <div className="flex items-center gap-1.5 drop-shadow-sm">
             <MapPin className="w-4 h-4 shrink-0 text-white" strokeWidth={2.2} />
-            <span className="truncate max-w-[130px]">{pkg.location}</span>
+            <span className="truncate max-w-[130px]">{pkg.destination}</span>
           </div>
 
           <div className="flex items-center gap-1.5 drop-shadow-sm">
             <Clock className="w-4 h-4 shrink-0 text-white" strokeWidth={2.2} />
-            <span className="whitespace-nowrap">{pkg.duration}</span>
+            <span className="whitespace-nowrap">{formatCompactDuration(pkg.days, pkg.nights)}</span>
           </div>
         </div>
       </div>
@@ -203,7 +236,7 @@ export default function PackageCard({ pkg }: PackageCardProps) {
                   {pricing.originalPriceFormatted}
                 </span>
               )}
-              <span className="text-[12.5px] sm:text-[13px] font-semibold text-gray-900 leading-tight">
+              <span className={`${styles.price} text-gray-900 leading-tight`}>
                 {pricing.priceFormatted}
               </span>
             </div>

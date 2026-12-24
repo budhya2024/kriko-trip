@@ -38,6 +38,9 @@ export type SiteSettings =
 export type OfferItem =
   paths['/offers']['get']['responses'][200]['content']['application/json']['data'][number]
 
+export type TrendingVideo =
+  paths['/videos']['get']['responses'][200]['content']['application/json']['data'][number]
+
 export type FaqItem =
   paths['/faqs']['get']['responses'][200]['content']['application/json']['data'][number]
 

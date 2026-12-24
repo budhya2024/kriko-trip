@@ -37,6 +37,19 @@ export const formatDuration = (days: number, nights: number): string => {
   return `${nights} ${nights === 1 ? 'Night' : 'Nights'}`
 }
 
+export const formatCompactDuration = (days: number, nights: number): string => {
+  if (days > 0 && nights > 0) {
+    return `${days}D/${nights}N`
+  }
+  if (days > 0) {
+    return `${days}D`
+  }
+  if (nights > 0) {
+    return `${nights}N`
+  }
+  return 'Day tour'
+}
+
 export const getInitials = (name: string): string =>
   name
     .split(' ')

@@ -19,7 +19,8 @@ export interface SiteNavigation {
 
 export const hasPublishedTours = (item: { packageCount: number }): boolean => item.packageCount > 0
 
-export const formatTourCount = (count: number): string => `${count} ${count === 1 ? 'Tour' : 'Tours'}`
+export const formatTourCount = (count: number): string =>
+  `${String(count).padStart(2, '0')} ${count === 1 ? 'Tour' : 'Tours'}`
 
 export const EMPTY_SITE_NAVIGATION: SiteNavigation = { destinations: [], themes: [] }
 

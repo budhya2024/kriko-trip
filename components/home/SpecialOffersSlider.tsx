@@ -65,25 +65,15 @@ export default function SpecialOffersSlider({ offers }: SpecialOffersSliderProps
                 href={offer.href}
                 className="group block rounded-xl overflow-hidden transition-all duration-300 relative focus:outline-none"
               >
-                <div className="relative w-full aspect-[4/3] overflow-hidden bg-gray-100 image-shine rounded-xl">
-                  {typeof offer.image === "string" ? (
-                    <Image
-                      src={offer.image}
-                      alt={offer.title}
-                      fill
-                      className="object-cover transition-transform duration-500 ease-out group-hover:scale-105"
-                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                      priority
-                    />
-                  ) : (
-                    <Image
-                      src={offer.image}
-                      alt={offer.title}
-                      className="w-full h-auto object-cover transition-transform duration-500 ease-out group-hover:scale-105"
-                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                      priority
-                    />
-                  )}
+                <div className="relative w-full aspect-[648/343] overflow-hidden bg-gray-100 image-shine rounded-xl">
+                  <Image
+                    src={offer.image}
+                    alt={offer.title}
+                    fill
+                    className="object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                    priority
+                  />
                 </div>
               </Link>
             </SwiperSlide>
@@ -96,23 +86,15 @@ export default function SpecialOffersSlider({ offers }: SpecialOffersSliderProps
               key={offer.id}
               className="rounded-xl overflow-hidden shadow-xs bg-gray-100"
             >
-              <div className="relative w-full aspect-[4/3]">
-                {typeof offer.image === "string" ? (
-                  <Image
-                    src={offer.image}
-                    alt={offer.title}
-                    fill
-                    className="object-cover"
-                    priority
-                  />
-                ) : (
-                  <Image
-                    src={offer.image}
-                    alt={offer.title}
-                    className="w-full h-auto object-cover"
-                    priority
-                  />
-                )}
+              <div className="relative w-full aspect-[648/343]">
+                <Image
+                  src={offer.image}
+                  alt={offer.title}
+                  fill
+                  className="object-cover"
+                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                  priority
+                />
               </div>
             </div>
           ))}

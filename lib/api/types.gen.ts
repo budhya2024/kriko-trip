@@ -2947,6 +2947,7 @@ export interface paths {
                                 badgeLabel: string | null;
                                 shortDescription: string;
                                 coverImageUrl: string | null;
+                                photoUrls: string[];
                                 ratingAvg: number;
                                 reviewsCount: number;
                                 themes: {
@@ -3070,6 +3071,7 @@ export interface paths {
                                 badgeLabel: string | null;
                                 shortDescription: string;
                                 coverImageUrl: string | null;
+                                photoUrls: string[];
                                 ratingAvg: number;
                                 reviewsCount: number;
                                 themes: {
@@ -3224,6 +3226,7 @@ export interface paths {
                                 badgeLabel: string | null;
                                 shortDescription: string;
                                 coverImageUrl: string | null;
+                                photoUrls: string[];
                                 ratingAvg: number;
                                 reviewsCount: number;
                                 themes: {
@@ -3454,6 +3457,7 @@ export interface paths {
                                 badgeLabel: string | null;
                                 shortDescription: string;
                                 coverImageUrl: string | null;
+                                photoUrls: string[];
                                 ratingAvg: number;
                                 reviewsCount: number;
                                 themes: {
@@ -3597,6 +3601,7 @@ export interface paths {
                                 badgeLabel: string | null;
                                 shortDescription: string;
                                 coverImageUrl: string | null;
+                                photoUrls: string[];
                                 ratingAvg: number;
                                 reviewsCount: number;
                                 themes: {
@@ -3824,6 +3829,7 @@ export interface paths {
                                 badgeLabel: string | null;
                                 shortDescription: string;
                                 coverImageUrl: string | null;
+                                photoUrls: string[];
                                 ratingAvg: number;
                                 reviewsCount: number;
                                 themes: {
@@ -4017,6 +4023,7 @@ export interface paths {
                                 badgeLabel: string | null;
                                 shortDescription: string;
                                 coverImageUrl: string | null;
+                                photoUrls: string[];
                                 ratingAvg: number;
                                 reviewsCount: number;
                                 themes: {
@@ -4158,6 +4165,7 @@ export interface paths {
                                 badgeLabel: string | null;
                                 shortDescription: string;
                                 coverImageUrl: string | null;
+                                photoUrls: string[];
                                 ratingAvg: number;
                                 reviewsCount: number;
                                 themes: {

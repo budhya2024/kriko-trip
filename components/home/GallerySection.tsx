@@ -50,7 +50,7 @@ export default async function GallerySection() {
             <div className="flex gap-1.5 sm:gap-2.5 items-stretch relative">
               <div className="w-[64%] sm:w-[65%] flex flex-col gap-1.5 sm:gap-2.5">
                 <div className="flex items-end gap-1.5 sm:gap-2.5">
-                  <div className="relative w-[52%] aspect-[4/3] overflow-hidden shadow-xs group">
+                  <div className="relative w-[52%] aspect-[240/190] overflow-hidden shadow-xs group">
                     <Image
                       src={img1}
                       alt={items[0]?.title || "Cherry blossom travel"}
@@ -61,7 +61,7 @@ export default async function GallerySection() {
                     />
                   </div>
 
-                  <div className="relative w-[48%] aspect-[4/5] overflow-hidden shadow-xs -mt-8 sm:-mt-12 lg:-mt-14 group">
+                  <div className="relative w-[48%] aspect-[212/304] overflow-hidden shadow-xs -mt-8 sm:-mt-12 lg:-mt-14 group">
                     <Image
                       src={img4}
                       alt={items[3]?.title || "Golden bridge Da Nang"}
@@ -73,7 +73,7 @@ export default async function GallerySection() {
                   </div>
                 </div>
 
-                <div className="relative w-full aspect-[21/9] overflow-hidden shadow-xs group">
+                <div className="relative w-full aspect-[648/242] overflow-hidden shadow-xs group">
                   <Image
                     src={img2}
                     alt={items[1]?.title || "Andaman coastal boats on turquoise ocean"}
@@ -113,7 +113,7 @@ export default async function GallerySection() {
                     </div>
                   )}
 
-                  <div className="relative w-[58%] sm:w-[58%] aspect-[4/3] overflow-hidden shadow-xs group">
+                  <div className="relative w-[58%] sm:w-[58%] aspect-[312/190] overflow-hidden shadow-xs group">
                     <Image
                       src={img3}
                       alt={items[2]?.title || "Friends travel with guitar"}
@@ -127,7 +127,7 @@ export default async function GallerySection() {
               </div>
 
               <div className="w-[36%] sm:w-[35%] flex flex-col gap-1.5 sm:gap-2.5 h-full">
-                <div className="relative w-full aspect-[4/3] overflow-hidden shadow-xs mt-3 sm:mt-6 lg:mt-8 group shrink-0">
+                <div className="relative w-full aspect-[216/160] overflow-hidden shadow-xs mt-3 sm:mt-6 lg:mt-8 group shrink-0">
                   <Image
                     src={img5}
                     alt={items[4]?.title || "Travelers group selfie"}

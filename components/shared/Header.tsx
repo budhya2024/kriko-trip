@@ -176,7 +176,7 @@ function DesktopAnnouncementBar({ offers, activeIndex }: AnnouncementBarProps) {
                 <span>{offer.badgeLabel}</span>
               </span>
             )}
-            <span className="flex-1 text-[13px] font-medium text-gray-700 group-hover:text-[#00285C] truncate">
+            <span className="text-[13px] font-medium text-gray-700 group-hover:text-[#00285C] truncate">
               {offer.title}
             </span>
             <span className="inline-flex items-center gap-1 text-xs font-medium text-[#1877F2] shrink-0 pr-1">
@@ -504,13 +504,13 @@ function HeaderContent({ settings, pathname }: HeaderContentProps) {
                               : "opacity-0 invisible -translate-y-2 pointer-events-none"
                           }`}
                         >
-                          <div className="w-[min(30rem,calc(100vw-2rem))] max-h-[70vh] overflow-y-auto bg-white rounded-xl shadow-xl border border-gray-100 p-2 grid grid-cols-2 gap-x-1">
+                          <div className="w-52 bg-white rounded-xl shadow-xl border border-gray-100 py-2 overflow-hidden">
                             {themeLinks.map((link) => (
                               <Link
                                 key={link.href}
                                 href={link.href}
                                 title={link.label}
-                                className="block truncate rounded-lg px-3 py-2.5 text-sm font-medium text-gray-700 hover:bg-blue-50 hover:text-[#1877F2] transition-colors"
+                                className="block px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-blue-50 hover:text-[#1877F2] transition-colors"
                               >
                                 {link.label}
                               </Link>

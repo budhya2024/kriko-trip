@@ -5,9 +5,10 @@ import { getTravelThemes } from "@/lib/api/server/themes";
 
 const DEFAULT_THEME_IMAGE =
   "https://images.unsplash.com/photo-1508009603885-50cf7c579365?auto=format&fit=crop&w=1400&q=80";
+const THEME_TILE_COUNT = 5;
 
 export default async function TravelThemesSection() {
-  const themes = await getTravelThemes();
+  const themes = (await getTravelThemes()).slice(0, THEME_TILE_COUNT);
 
   if (themes.length === 0) {
     return null;
@@ -25,7 +26,7 @@ export default async function TravelThemesSection() {
         <div className="grid grid-cols-2 lg:grid-cols-12 gap-2 sm:gap-5">
           {themes.map((theme, index) => {
             const isFirst = index === 0;
-            const isLast = index === themes.length - 1 && themes.length % 2 === 1;
+            const isLast = index === themes.length - 1;
             const colSpan = isFirst
               ? "lg:col-span-8"
               : isLast

@@ -30,7 +30,7 @@ export const toTourPackage = (item: PackageListItem): TourPackage => {
     reviewsCount: item.reviewsCount,
     description: item.shortDescription || item.subtitle || '',
     image: cover,
-    images: [cover],
+    images: item.photoUrls.length > 0 ? item.photoUrls : [cover],
     featured: item.isFeatured,
     badgeLabel: item.badgeLabel,
   }

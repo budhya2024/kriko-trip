@@ -17,13 +17,20 @@ export interface FooterProps {
 
 const FOOTER_LINK_LIMIT = 10;
 
+const splitAddressLines = (address: string): string[] => {
+  const separatorIndex = address.indexOf(", ");
+  return separatorIndex === -1
+    ? [address]
+    : [address.slice(0, separatorIndex), address.slice(separatorIndex + 2)];
+};
+
 const resources = [
   { label: "About KrikoTrip", href: "/about-us" },
   { label: "Travel Gallery", href: "/gallery" },
   { label: "Health & Safety Measure", href: "/health-and-safety" },
   { label: "Customize Tour", href: "/contact-us" },
   { label: "Travel Inspirations", href: "/blogs" },
-  { label: "All Tour Packages", href: "/tour-packages" },
+  { label: "Traveler Reviews", href: "/#traveler-reviews" },
   { label: "Terms & Condition", href: "/terms-of-service" },
   { label: "Sitemap", href: "/sitemap.xml" },
 ];
@@ -98,12 +105,12 @@ export default function Footer({ settings }: FooterProps = {}) {
     .slice(0, FOOTER_LINK_LIMIT)
     .map((destination) => ({
       key: destination.slug,
-      label: destination.name,
+      label: `${destination.name} Tour`,
       href: destinationHref(destination.slug),
     }));
   const popularThemeLinks: FooterLink[] = themes.slice(0, FOOTER_LINK_LIMIT).map((theme) => ({
     key: theme.slug,
-    label: `${theme.name} Packages`,
+    label: theme.name,
     href: themeHref(theme.slug),
   }));
   const resourceLinks: FooterLink[] = resources.map((resource) => ({ key: resource.href, ...resource }));
@@ -142,8 +149,9 @@ export default function Footer({ settings }: FooterProps = {}) {
               <p className="font-bold text-white text-[15px]">
                 {agencyName}
               </p>
-              {currentSettings.tagline && <p className="text-white/70">{currentSettings.tagline}</p>}
-              <p>{address}</p>
+              {splitAddressLines(address).map((line) => (
+                <p key={line}>{line}</p>
+              ))}
               <p className="pt-1.5 flex items-center gap-2 text-white/90">
                 <Phone className="w-3.5 h-3.5 text-[#03ADFF] shrink-0" />
                 <a href={telHref} className="hover:text-white transition-colors">
@@ -212,7 +220,7 @@ export default function Footer({ settings }: FooterProps = {}) {
               Terms of Service
             </Link>
             <Link href="/privacy-policy" className="hover:text-white transition-colors">
-              Cookie Policy
+              Cookie Settings
             </Link>
           </div>
         </div>
