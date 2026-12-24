@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useMemo, useRef, useState } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowRight, ChevronLeft, ChevronRight, Clock } from 'lucide-react'
@@ -12,40 +12,32 @@ interface BlogListClientProps {
   categories: BlogCategory[]
 }
 
-const POSTS_PER_PAGE = 9
-const ALL_CATEGORIES = 'all'
+const POSTS_PER_PAGE = 8
+
+const PAGE_BUTTON_CLASS =
+  'inline-flex items-center gap-1.5 px-3.5 py-1.5 sm:py-2 rounded-[3px] border border-gray-200/90 text-xs sm:text-sm transition-colors shadow-2xs disabled:bg-[#FAFAFA] disabled:text-gray-300 disabled:border-gray-200 disabled:cursor-not-allowed enabled:bg-white enabled:text-gray-700 enabled:hover:bg-gray-50 enabled:hover:text-gray-900 enabled:cursor-pointer'
 
 export default function BlogListClient({
   initialPosts,
   categories,
 }: BlogListClientProps) {
-  const router = useRouter()
   const searchParams = useSearchParams()
-  const requestedCategory = searchParams.get('category')
-  const selectedCategory = categories.some((category) => category.slug === requestedCategory)
-    ? (requestedCategory ?? ALL_CATEGORIES)
-    : ALL_CATEGORIES
+  const requestedSlug = searchParams.get('category')
+  const selectedCategory = categories.find((category) => category.slug === requestedSlug) ?? null
   const [currentPage, setCurrentPage] = useState<number>(1)
   const articlesTopRef = useRef<HTMLDivElement>(null)
 
-  const filteredPosts = useMemo(() => {
-    if (selectedCategory === ALL_CATEGORIES) {
-      return initialPosts
-    }
-    return initialPosts.filter((post) => post.category.slug === selectedCategory)
-  }, [initialPosts, selectedCategory])
+  const filteredPosts = useMemo(
+    () =>
+      selectedCategory
+        ? initialPosts.filter((post) => post.category.slug === selectedCategory.slug)
+        : initialPosts,
+    [initialPosts, selectedCategory],
+  )
 
   const totalPages = Math.max(1, Math.ceil(filteredPosts.length / POSTS_PER_PAGE))
   const startIndex = (currentPage - 1) * POSTS_PER_PAGE
   const currentPosts = filteredPosts.slice(startIndex, startIndex + POSTS_PER_PAGE)
-
-  const handleSelectCategory = (catSlug: string) => {
-    setCurrentPage(1)
-    router.replace(
-      catSlug === ALL_CATEGORIES ? '/blogs' : `/blogs?category=${encodeURIComponent(catSlug)}`,
-      { scroll: false },
-    )
-  }
 
   const goToPage = (page: number) => {
     setCurrentPage(page)
@@ -67,42 +59,10 @@ export default function BlogListClient({
 
   return (
     <div ref={articlesTopRef} className="container py-10 sm:py-14 lg:py-16">
-      {categories.length > 0 && (
-        <div className="flex items-center gap-2 overflow-x-auto pb-4 mb-8 sm:mb-10 no-scrollbar">
-          <button
-            type="button"
-            onClick={() => handleSelectCategory(ALL_CATEGORIES)}
-            className={`px-4 py-2 rounded-full text-xs sm:text-sm font-medium transition-all shrink-0 cursor-pointer ${
-              selectedCategory === ALL_CATEGORIES
-                ? 'bg-[#00285C] text-white shadow-sm'
-                : 'bg-white text-gray-600 hover:text-gray-900 border border-gray-200'
-            }`}
-          >
-            All Stories ({initialPosts.length})
-          </button>
-          {categories.map((cat) => (
-            <button
-              key={cat.id}
-              type="button"
-              onClick={() => handleSelectCategory(cat.slug)}
-              className={`px-4 py-2 rounded-full text-xs sm:text-sm font-medium transition-all shrink-0 cursor-pointer ${
-                selectedCategory === cat.slug
-                  ? 'bg-[#00285C] text-white shadow-sm'
-                  : 'bg-white text-gray-600 hover:text-gray-900 border border-gray-200'
-              }`}
-            >
-              {cat.name} ({cat.postCount})
-            </button>
-          ))}
-        </div>
-      )}
-
       {currentPosts.length === 0 ? (
         <div className="text-center py-16 bg-white rounded-2xl border border-gray-200">
           <p className="text-gray-500 text-sm">
-            {selectedCategory === ALL_CATEGORIES
-              ? 'No stories have been published yet.'
-              : 'No stories found in this category.'}
+            {selectedCategory ? 'No stories found in this category.' : 'No stories have been published yet.'}
           </p>
         </div>
       ) : (
@@ -170,16 +130,16 @@ export default function BlogListClient({
                 <div className="pt-4 mt-auto border-t border-gray-100 flex items-center justify-between">
                   <Link
                     href={`/blogs/${post.slug}`}
-                    className="text-[13px] sm:text-[13.5px] font-semibold text-gray-900 group-hover:text-[#1877F2] transition-colors cursor-pointer"
+                    className="text-[13px] sm:text-[13.5px] font-medium text-gray-700 group-hover:text-[#1877F2] transition-colors cursor-pointer"
                   >
-                    Read Story
+                    Read Article
                   </Link>
                   <Link
                     href={`/blogs/${post.slug}`}
-                    aria-label={`Read story: ${post.title}`}
-                    className="text-gray-900 group-hover:text-[#1877F2] transition-transform duration-200 group-hover:translate-x-1 cursor-pointer flex items-center justify-center p-1"
+                    aria-label={`Read article: ${post.title}`}
+                    className="text-gray-600 group-hover:text-[#1877F2] transition-transform duration-200 group-hover:translate-x-1 cursor-pointer flex items-center justify-center p-1"
                   >
-                    <ArrowRight className="w-4 h-4 stroke-[2]" />
+                    <ArrowRight className="w-4 h-4 stroke-[1.8]" />
                   </Link>
                 </div>
               </div>
@@ -188,42 +148,64 @@ export default function BlogListClient({
         </div>
       )}
 
-      {totalPages > 1 && (
-        <div className="mt-12 sm:mt-16 flex items-center justify-center gap-2">
-          <button
-            type="button"
-            onClick={() => goToPage(Math.max(1, currentPage - 1))}
-            disabled={currentPage === 1}
-            aria-label="Previous Page"
-            className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg border border-gray-200 bg-white text-gray-600 flex items-center justify-center hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-          >
-            <ChevronLeft className="w-4 h-4" />
-          </button>
+      {filteredPosts.length > 0 && (
+        <div className="mt-12 sm:mt-16 pt-6 sm:pt-8 border-t border-gray-200/80 flex flex-col sm:flex-row items-center justify-between gap-4 select-none">
+          <div className="text-xs sm:text-sm text-gray-500 font-normal">
+            Showing <span className="text-gray-800 font-medium">{startIndex + 1}</span> to{' '}
+            <span className="text-gray-800 font-medium">
+              {Math.min(startIndex + POSTS_PER_PAGE, filteredPosts.length)}
+            </span>{' '}
+            of <span className="text-gray-800 font-medium">{filteredPosts.length}</span> articles
+            {selectedCategory && (
+              <>
+                {' '}in <span className="text-gray-800 font-medium">{selectedCategory.name}</span>
+                {' · '}
+                <Link href="/blogs" className="text-[#1877F2] hover:underline">
+                  View all
+                </Link>
+              </>
+            )}
+          </div>
 
-          {Array.from({ length: totalPages }, (_, i) => i + 1).map((pageNum) => (
+          <div className="flex items-center gap-2">
             <button
-              key={pageNum}
               type="button"
-              onClick={() => goToPage(pageNum)}
-              className={`w-9 h-9 sm:w-10 sm:h-10 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
-                currentPage === pageNum
-                  ? 'bg-[#00285C] text-white shadow-xs'
-                  : 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-50'
-              }`}
+              onClick={() => goToPage(currentPage - 1)}
+              disabled={currentPage === 1}
+              className={`${PAGE_BUTTON_CLASS} font-normal`}
             >
-              {pageNum}
+              <ChevronLeft className="w-4 h-4 stroke-[1.8]" />
+              <span>Previous</span>
             </button>
-          ))}
 
-          <button
-            type="button"
-            onClick={() => goToPage(Math.min(totalPages, currentPage + 1))}
-            disabled={currentPage === totalPages}
-            aria-label="Next Page"
-            className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg border border-gray-200 bg-white text-gray-600 flex items-center justify-center hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-          >
-            <ChevronRight className="w-4 h-4" />
-          </button>
+            <div className="flex items-center gap-1.5">
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map((pageNum) => (
+                <button
+                  key={pageNum}
+                  type="button"
+                  onClick={() => goToPage(pageNum)}
+                  aria-current={currentPage === pageNum ? 'page' : undefined}
+                  className={`w-9 h-9 rounded-[3px] text-xs sm:text-sm font-medium transition-all flex items-center justify-center ${
+                    currentPage === pageNum
+                      ? 'bg-[#00285C] text-white shadow-xs cursor-default'
+                      : 'bg-white text-gray-700 hover:bg-blue-50 hover:text-[#1877F2] hover:border-blue-200 border border-gray-200 shadow-2xs cursor-pointer'
+                  }`}
+                >
+                  {pageNum}
+                </button>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => goToPage(currentPage + 1)}
+              disabled={currentPage === totalPages}
+              className={`${PAGE_BUTTON_CLASS} font-medium`}
+            >
+              <span>Next</span>
+              <ChevronRight className="w-4 h-4 stroke-[1.8]" />
+            </button>
+          </div>
         </div>
       )}
     </div>

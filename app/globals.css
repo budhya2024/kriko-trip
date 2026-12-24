@@ -284,6 +284,26 @@ select {
   }
 }
 
+.blog-checklist > li {
+  position: relative;
+  padding-left: 1.625rem;
+}
+
+.blog-checklist > li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.125rem;
+  width: 1rem;
+  height: 1rem;
+  background-color: #03adff;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='m9 12 2 2 4-4'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.blog-checklist > li > p {
+  margin: 0;
+}
+
 
 
 

@@ -10,6 +10,7 @@ import {
   Calendar,
   ChevronRight,
   Clock,
+  Quote,
   Share2,
   Tag,
   User,
@@ -185,7 +186,7 @@ async function BlogDetailsContent({ params }: BlogDetailsPageProps) {
                 </div>
               </div>
 
-              <div className="relative w-full aspect-[16/10] overflow-hidden mb-6 image-shine cursor-pointer rounded-xl bg-gray-100">
+              <div className="relative w-full aspect-[16/10] overflow-hidden mb-6 image-shine cursor-pointer">
                 <Image
                   src={
                     post.coverUrl ||
@@ -199,7 +200,7 @@ async function BlogDetailsContent({ params }: BlogDetailsPageProps) {
                 />
               </div>
 
-              <div className="prose prose-slate max-w-none text-left">
+              <div className="prose prose-slate max-w-none text-left [&>p:first-child]:text-sm sm:[&>p:first-child]:text-[15px] [&>p:first-child]:mb-6">
                 <ReactMarkdown
                   remarkPlugins={[remarkGfm]}
                   components={{
@@ -220,13 +221,16 @@ async function BlogDetailsContent({ params }: BlogDetailsPageProps) {
                     ),
                     blockquote: ({ children }) => (
                       <div className="bg-blue-50/80 border-l-4 border-[#03ADFF] p-5 sm:p-6 rounded-r-xl my-6 text-[#00285C]">
-                        <div className="text-xs sm:text-sm font-medium leading-relaxed italic text-[#00285C]">
-                          {children}
+                        <div className="flex items-start gap-3">
+                          <Quote className="w-5 h-5 text-[#03ADFF] shrink-0 mt-0.5 opacity-90" />
+                          <div className="text-xs sm:text-sm font-medium leading-relaxed italic text-[#00285C] [&>p]:mb-0 [&>p]:font-medium [&>p]:text-[#00285C]">
+                            {children}
+                          </div>
                         </div>
                       </div>
                     ),
                     ul: ({ children }) => (
-                      <ul className="space-y-2.5 my-4 pl-5 list-disc text-xs sm:text-sm text-gray-700">
+                      <ul className="not-prose blog-checklist my-8 p-5 sm:p-6 rounded-xl bg-gray-50 border border-gray-200 space-y-2.5 text-xs sm:text-sm text-gray-700">
                         {children}
                       </ul>
                     ),
@@ -236,7 +240,7 @@ async function BlogDetailsContent({ params }: BlogDetailsPageProps) {
                       </ol>
                     ),
                     li: ({ children }) => (
-                      <li className="leading-relaxed">{children}</li>
+                      <li className="leading-normal">{children}</li>
                     ),
                     img: ({ src, alt }) => (
                       <span className="block relative w-full aspect-[16/9] rounded-xl overflow-hidden my-6 bg-gray-100 image-shine">
@@ -357,10 +361,7 @@ async function BlogDetailsContent({ params }: BlogDetailsPageProps) {
                         className="flex items-center justify-between text-xs sm:text-sm text-gray-600 hover:text-[#1877F2] transition-colors py-2 cursor-pointer group"
                       >
                         <span className="font-medium">{cat.name}</span>
-                        <div className="flex items-center gap-1.5 text-gray-400 text-xs">
-                          <span>({cat.postCount})</span>
-                          <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
-                        </div>
+                        <ChevronRight className="w-3.5 h-3.5 text-gray-400 group-hover:translate-x-0.5 transition-transform" />
                       </Link>
                     ))}
                   </div>
@@ -478,11 +479,11 @@ async function BlogDetailsContent({ params }: BlogDetailsPageProps) {
                           href={`/blogs/${rPost.slug}`}
                           className="text-[13px] sm:text-[13.5px] font-bold text-[#0B132A] group-hover:text-[#1877F2] transition-colors cursor-pointer"
                         >
-                          Read Story
+                          Read Article
                         </Link>
                         <Link
                           href={`/blogs/${rPost.slug}`}
-                          aria-label={`Read story: ${rPost.title}`}
+                          aria-label={`Read article: ${rPost.title}`}
                           className="text-gray-900 group-hover:text-[#1877F2] transition-transform duration-200 group-hover:translate-x-1 cursor-pointer flex items-center justify-center p-1"
                         >
                           <ArrowRight className="w-4 h-4 stroke-[2]" />
