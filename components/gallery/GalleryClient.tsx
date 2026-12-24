@@ -1,25 +1,27 @@
 "use client"
 
-import React, { useState, useEffect, useCallback } from "react"
+import React, { useState, useEffect, useCallback, useRef } from "react"
+import { createPortal } from "react-dom"
 import Image from "next/image"
-import {
-  MapPin,
-  Maximize2,
-  X,
-  ChevronLeft,
-  ChevronRight,
-} from "lucide-react"
+import { Maximize2, X, ChevronLeft, ChevronRight } from "lucide-react"
 import type { GalleryItem } from "@/lib/api/contracts"
 
 interface GalleryClientProps {
   photos: GalleryItem[]
 }
 
+const INITIAL_BATCH_SIZE = 8
+const BATCH_STEP = 4
+
 const photoAlt = (photo: GalleryItem): string =>
   photo.title ?? photo.location ?? "KrikoTrip travel photo"
 
 export default function GalleryClient({ photos }: GalleryClientProps) {
   const [activePhotoIndex, setActivePhotoIndex] = useState<number | null>(null)
+  const [visibleCount, setVisibleCount] = useState(INITIAL_BATCH_SIZE)
+  const loadMoreRef = useRef<HTMLDivElement>(null)
+  const visiblePhotos = photos.slice(0, visibleCount)
+  const hasMore = visibleCount < photos.length
 
   const activePhoto =
     activePhotoIndex !== null && activePhotoIndex < photos.length
@@ -53,6 +55,21 @@ export default function GalleryClient({ photos }: GalleryClientProps) {
   }, [activePhotoIndex, handlePrevPhoto, handleNextPhoto])
 
   useEffect(() => {
+    const sentinel = loadMoreRef.current
+    if (!sentinel || !hasMore) return
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setVisibleCount((count) => Math.min(count + BATCH_STEP, photos.length))
+        }
+      },
+      { rootMargin: "200px" },
+    )
+    observer.observe(sentinel)
+    return () => observer.disconnect()
+  }, [hasMore, visibleCount, photos.length])
+
+  useEffect(() => {
     if (activePhotoIndex !== null) {
       document.body.style.overflow = "hidden"
     } else {
@@ -70,25 +87,27 @@ export default function GalleryClient({ photos }: GalleryClientProps) {
           <p className="text-gray-500 text-sm">No photos have been added to the gallery yet.</p>
         </div>
       ) : (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3">
-          {photos.map((photo, index) => (
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          {visiblePhotos.map((photo, index) => (
             <button
               key={photo.id}
               type="button"
               onClick={() => setActivePhotoIndex(index)}
               aria-label={`Open ${photoAlt(photo)}`}
-              className="group relative w-full aspect-[4/3] overflow-hidden bg-gray-100 cursor-pointer image-shine"
+              className="group relative block w-full bg-white overflow-hidden border border-gray-200/90 shadow-2xs hover:border-gray-300 transition-all duration-300 cursor-pointer"
             >
-              <Image
-                src={photo.imageUrl}
-                alt={photoAlt(photo)}
-                fill
-                sizes="(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
-                className="object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
-              />
-              <span className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
-                <span className="w-11 h-11 rounded-full bg-white/90 flex items-center justify-center shadow-md">
-                  <Maximize2 className="w-5 h-5 text-gray-800" />
+              <span className="relative block w-full aspect-[4/3] overflow-hidden bg-gray-100 image-shine">
+                <Image
+                  src={photo.imageUrl}
+                  alt={photoAlt(photo)}
+                  fill
+                  sizes="(max-width: 1024px) 50vw, 25vw"
+                  className="object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
+                />
+                <span className="absolute inset-0 bg-black/35 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center z-10 pointer-events-none">
+                  <span className="w-11 h-11 rounded-full bg-white/90 text-gray-900 flex items-center justify-center shadow-md transform scale-90 group-hover:scale-100 transition-transform duration-300">
+                    <Maximize2 className="w-5 h-5 text-gray-800" />
+                  </span>
                 </span>
               </span>
             </button>
@@ -96,11 +115,13 @@ export default function GalleryClient({ photos }: GalleryClientProps) {
         </div>
       )}
 
-      {activePhoto && (
+      {hasMore && <div ref={loadMoreRef} className="w-full py-8" aria-hidden="true" />}
+
+      {activePhoto && createPortal(
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 bg-black/95 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6"
+          className="fixed inset-0 z-[200] w-screen h-[100dvh] bg-black/95 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 select-none print:hidden overflow-hidden"
           onClick={() => setActivePhotoIndex(null)}
         >
           <button
@@ -137,10 +158,10 @@ export default function GalleryClient({ photos }: GalleryClientProps) {
           </button>
 
           <div
-            className="relative max-w-4xl w-full max-h-[90vh] flex flex-col bg-[#0B132A] rounded-2xl overflow-hidden border border-white/15 shadow-2xl"
+            className="relative max-w-4xl w-full max-h-[90vh] flex flex-col bg-black rounded-2xl overflow-hidden border border-white/15 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="relative w-full h-[55vh] sm:h-[65vh] bg-black">
+            <div className="relative w-full h-[65vh] sm:h-[75vh] bg-black">
               <Image
                 src={activePhoto.imageUrl}
                 alt={photoAlt(activePhoto)}
@@ -150,32 +171,9 @@ export default function GalleryClient({ photos }: GalleryClientProps) {
                 className="object-contain"
               />
             </div>
-
-            <div className="p-4 sm:p-6 bg-[#08182B] border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-white">
-              <div className="min-w-0">
-                {activePhoto.title && (
-                  <h3 className="text-base sm:text-lg font-medium text-white line-clamp-1">
-                    {activePhoto.title}
-                  </h3>
-                )}
-                {activePhoto.location && (
-                  <p className="text-xs text-gray-400 flex items-center gap-1.5 mt-0.5">
-                    <MapPin className="w-3.5 h-3.5 text-[#03ADFF] shrink-0" />
-                    <span>{activePhoto.location}</span>
-                  </p>
-                )}
-              </div>
-
-              <div className="text-xs text-gray-400 font-medium shrink-0">
-                Photo{" "}
-                <span className="text-white font-semibold">
-                  {(activePhotoIndex ?? 0) + 1}
-                </span>{" "}
-                of <span className="text-white font-semibold">{photos.length}</span>
-              </div>
-            </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </section>
   )
