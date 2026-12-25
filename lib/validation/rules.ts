@@ -21,14 +21,6 @@ export const requiredEmailRule = z
   .max(255, 'Email must be 255 characters or fewer.')
   .pipe(z.email('Enter a valid email address, for example name@example.com.'))
 
-export const optionalEmailRule = z
-  .string()
-  .trim()
-  .max(255, 'Email must be 255 characters or fewer.')
-  .refine((value) => value === '' || z.email().safeParse(value).success, {
-    message: 'Enter a valid email address, for example name@example.com.',
-  })
-
 export const countryCodeRule = z.string().trim().regex(/^\+\d{1,4}$/, 'Choose a valid country code.')
 
 export const phoneRule = z

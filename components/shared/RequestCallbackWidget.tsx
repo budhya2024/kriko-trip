@@ -450,7 +450,7 @@ export default function RequestCallbackWidget() {
       const res = await submitCallbackRequest(
         {
           customerName: contact.name,
-          customerEmail: contact.email || null,
+          customerEmail: contact.email,
           phoneCountryCode: contact.countryCode,
           phone: contact.phone,
           pagePath: pathname,
@@ -745,7 +745,7 @@ export default function RequestCallbackWidget() {
 
                     <div>
                       <label htmlFor="callback-email" className="block text-xs font-medium text-gray-700 mb-1">
-                        Email Address <span className="text-gray-400 font-normal">(Optional)</span>
+                        Email Address <span className="text-red-500">*</span>
                       </label>
                       <div className={`flex items-center gap-2 px-3 h-[46px] rounded-lg border ${fieldBorderClass(Boolean(fieldErrors.email))} bg-white transition-colors`}>
                         <Mail className="w-4 h-4 text-gray-400 shrink-0" />

@@ -2,7 +2,6 @@ import { z } from 'zod'
 import {
   countryCodeRule,
   isValidPhoneForCountry,
-  optionalEmailRule,
   personNameRule,
   phoneForCountryIssue,
   phoneRule,
@@ -69,7 +68,7 @@ export const callbackFormSchema = z
     name: personNameRule,
     countryCode: countryCodeRule,
     phone: phoneRule,
-    email: optionalEmailRule,
+    email: requiredEmailRule,
     destination: z.string().trim().max(300, 'Keep this under 300 characters.'),
   })
   .superRefine(refinePhoneForCountry)

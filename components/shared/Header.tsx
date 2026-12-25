@@ -556,25 +556,6 @@ function HeaderContent({ settings, pathname }: HeaderContentProps) {
                 >
                   <div className="w-[280px] bg-white rounded-none shadow-[0_15px_35px_rgba(0,0,0,0.14)] border border-gray-100 p-4 flex flex-col gap-3.5">
                     <a
-                      href={whatsappHref}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center gap-3.5 p-1 rounded-none hover:bg-gray-50/80 transition-colors group"
-                    >
-                      <div className="w-11 h-11 rounded-full bg-white shadow-xs border border-gray-100 flex items-center justify-center shrink-0">
-                        <WhatsAppIcon className="w-6 h-6" fill="#25D366" />
-                      </div>
-                      <div className="flex flex-col text-left">
-                        <span className="text-[13px] font-medium text-gray-500 leading-none">
-                          WhatsApp Chat
-                        </span>
-                        <span className="text-[15px] font-bold text-gray-900 group-hover:text-emerald-600 transition-colors mt-1">
-                          {whatsappNumber}
-                        </span>
-                      </div>
-                    </a>
-
-                    <a
                       href={mailHref}
                       className="flex items-center gap-3.5 p-1 rounded-none hover:bg-gray-50/80 transition-colors group"
                     >
