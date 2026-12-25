@@ -1,17 +1,19 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { ArrowRight, ChevronLeft, Send, XCircle } from "lucide-react";
+import { ArrowRight, ChevronLeft, Send } from "lucide-react";
 import { MdVerifiedUser } from "react-icons/md";
 import { useAuth } from "@/components/shared/AuthContext";
-import { submitEnquiry } from "@/lib/api/enquiries";
-import { toUserMessage } from "@/lib/api/errors";
+import { submitEnquiry, updateEnquiry } from "@/lib/api/enquiries";
+import { ApiError, toUserMessage } from "@/lib/api/errors";
 import { newIdempotencyKey } from "@/lib/idempotency";
 import { toPaise } from "@/lib/format";
 import { getPricingDisplay } from "@/lib/pricing-display";
-import { enquiryFormSchema, type EnquiryFormField } from "@/lib/validation/forms";
+import { enquiryFormSchema, type EnquiryFormData, type EnquiryFormField } from "@/lib/validation/forms";
 import { apiFieldErrors, validateForm, type FieldErrors } from "@/lib/validation/field-errors";
 import type {
+  CapturedEnquiryLead,
+  EnquiryLeadContact,
   SubmittedEnquiry,
   TourPackage,
   TravellerCounts,
@@ -19,6 +21,7 @@ import type {
   TripPreferences,
 } from "../types";
 import BookingContactStep, { type ContactTextField, type ContactValues } from "./BookingContactStep";
+import BookingErrorAlert from "./BookingErrorAlert";
 import { BookingDurationStep, BookingItineraryStep, BookingTravellersStep } from "./BookingPreferenceSteps";
 import BookingPriceCard from "./BookingPriceCard";
 import EnquirySuccessCard from "./EnquirySuccessCard";
@@ -55,6 +58,15 @@ const CONTACT_STEP_FIELDS: readonly EnquiryFormField[] = [
   "travellers",
 ];
 
+const LEAD_CONTACT_FIELDS: readonly (keyof EnquiryLeadContact)[] = [
+  "customerName",
+  "customerEmail",
+  "phoneCountryCode",
+  "phone",
+  "travelDate",
+  "travellers",
+];
+
 const EMPTY_CONTACT: ContactValues = { name: "", phone: "", email: "", travelDate: "" };
 
 const INDIA_COUNTRY_CODE = "+91";
@@ -64,6 +76,12 @@ const FINAL_STEP = BOOKING_STEP_COUNT;
 
 const PRIMARY_BUTTON_CLASS =
   "flex-1 py-2.5 rounded-lg bg-[#1877F2] hover:bg-[#00285C] disabled:opacity-50 text-white font-medium text-xs sm:text-sm transition-colors cursor-pointer flex items-center justify-center gap-1.5 outline-none focus:outline-none";
+
+const LEAD_EXPIRED_MESSAGE =
+  "This enquiry form has expired. Please refresh the page and send your enquiry again.";
+
+const sendErrorMessage = (err: unknown): string =>
+  err instanceof ApiError && err.code === "FORBIDDEN" ? LEAD_EXPIRED_MESSAGE : toUserMessage(err);
 
 const phoneMaxLength = (countryCode: string) => (countryCode === INDIA_COUNTRY_CODE ? 10 : 15);
 
@@ -77,10 +95,47 @@ const toValidationValues = (
   message: string,
 ) => ({ ...contact, countryCode, travellers: String(countTravellers(travellers)), message });
 
+const toLeadContact = (data: EnquiryFormData): EnquiryLeadContact => ({
+  customerName: data.name,
+  customerEmail: data.email,
+  phoneCountryCode: data.countryCode,
+  phone: data.phone,
+  travelDate: data.travelDate,
+  travellers: data.travellers,
+});
+
+const isSameLeadContact = (sent: EnquiryLeadContact, current: EnquiryLeadContact) =>
+  LEAD_CONTACT_FIELDS.every((field) => sent[field] === current[field]);
+
 const scrollToElement = (el: HTMLElement) => {
   const top = el.getBoundingClientRect().top + window.scrollY - STICKY_HEADER_OFFSET;
   window.scrollTo({ top, behavior: "smooth" });
 };
+
+interface SendButtonProps {
+  label: string;
+  busyLabel: string;
+  isBusy: boolean;
+  onClick: () => void;
+}
+
+function SendButton({ label, busyLabel, isBusy, onClick }: SendButtonProps) {
+  return (
+    <button type="button" onClick={onClick} disabled={isBusy} className={`${PRIMARY_BUTTON_CLASS} shadow-xs`}>
+      {isBusy ? (
+        <>
+          <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+          <span>{busyLabel}</span>
+        </>
+      ) : (
+        <>
+          <Send className="w-3.5 h-3.5" />
+          <span>{label}</span>
+        </>
+      )}
+    </button>
+  );
+}
 
 export default function PackageBookingSidebar({ pkg }: PackageBookingSidebarProps) {
   const { user, isLoggedIn, refreshMe } = useAuth();
@@ -91,7 +146,8 @@ export default function PackageBookingSidebar({ pkg }: PackageBookingSidebarProp
   const [currentStep, setCurrentStep] = useState(1);
   const [enquiryErrors, setEnquiryErrors] = useState<FieldErrors<EnquiryFormField>>({});
   const [hasAttemptedContact, setHasAttemptedContact] = useState(false);
-  const [isSubmittingQuote, setIsSubmittingQuote] = useState(false);
+  const [isSending, setIsSending] = useState(false);
+  const [lead, setLead] = useState<CapturedEnquiryLead | null>(null);
   const [submittedEnquiry, setSubmittedEnquiry] = useState<SubmittedEnquiry | null>(null);
   const [submitError, setSubmitError] = useState("");
 
@@ -189,20 +245,64 @@ export default function PackageBookingSidebar({ pkg }: PackageBookingSidebarProp
   };
 
   const handleNext = () => {
-    if (currentStep === 1) {
-      setHasAttemptedContact(true);
-      const result = validateForm(
-        enquiryFormSchema,
-        toValidationValues(contact, countryCode, preferences.travellers, ""),
-      );
-      if (!result.success) {
-        setEnquiryErrors(result.errors);
-        return;
-      }
-      setEnquiryErrors({});
-    }
     if (currentStep === 3 && travellersCount === 0) return;
     setCurrentStep((step) => Math.min(FINAL_STEP, step + 1));
+  };
+
+  const showSendError = (err: unknown) => {
+    const fieldErrors = apiFieldErrors(err, ENQUIRY_API_FIELDS);
+    setEnquiryErrors(fieldErrors);
+    setSubmitError(sendErrorMessage(err));
+    if (hasContactStepError(fieldErrors)) setCurrentStep(1);
+  };
+
+  const sendLead = async (leadContact: EnquiryLeadContact): Promise<CapturedEnquiryLead> => {
+    if (lead) {
+      await updateEnquiry(lead.reference, { followUpToken: lead.followUpToken, ...leadContact });
+      return { ...lead, sentContact: leadContact };
+    }
+    const res = await submitEnquiry(
+      {
+        packageSlug: pkg.slug,
+        ...leadContact,
+        pagePath: window.location.pathname,
+        redeemLoyaltyPoints: false,
+      },
+      newIdempotencyKey(),
+    );
+    await refreshMe();
+    return { reference: res.reference, followUpToken: res.followUpToken, sentContact: leadContact };
+  };
+
+  const handleSendEnquiry = async () => {
+    if (isSending) return;
+    setHasAttemptedContact(true);
+    setSubmitError("");
+    const result = validateForm(
+      enquiryFormSchema,
+      toValidationValues(contact, countryCode, preferences.travellers, ""),
+    );
+    if (!result.success) {
+      setEnquiryErrors(result.errors);
+      return;
+    }
+    setEnquiryErrors({});
+
+    const leadContact = toLeadContact(result.data);
+    if (lead && isSameLeadContact(lead.sentContact, leadContact)) {
+      setCurrentStep(2);
+      return;
+    }
+
+    setIsSending(true);
+    try {
+      setLead(await sendLead(leadContact));
+      setCurrentStep(2);
+    } catch (err: unknown) {
+      showSendError(err);
+    } finally {
+      setIsSending(false);
+    }
   };
 
   const handleBack = () => {
@@ -212,10 +312,11 @@ export default function PackageBookingSidebar({ pkg }: PackageBookingSidebarProp
 
   const handleFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (currentStep < FINAL_STEP) handleNext();
+    if (currentStep === 1) void handleSendEnquiry();
+    else if (currentStep < FINAL_STEP) handleNext();
   };
 
-  const handleQuoteSubmit = async () => {
+  const handleSubmitDetails = async () => {
     setSubmitError("");
     const result = validateForm(
       enquiryFormSchema,
@@ -228,29 +329,21 @@ export default function PackageBookingSidebar({ pkg }: PackageBookingSidebarProp
       return;
     }
     setEnquiryErrors({});
-    setIsSubmittingQuote(true);
+    if (!lead) {
+      setCurrentStep(1);
+      return;
+    }
+    setIsSending(true);
 
     try {
-      const res = await submitEnquiry(
-        {
-          packageSlug: pkg.slug,
-          travellers: result.data.travellers,
-          travelDate: result.data.travelDate,
-          customerName: result.data.name,
-          customerEmail: result.data.email,
-          phoneCountryCode: result.data.countryCode,
-          phone: result.data.phone,
-          message: result.data.message,
-          pagePath: window.location.pathname,
-          redeemLoyaltyPoints: false,
-        },
-        newIdempotencyKey(),
-      );
-
-      await refreshMe();
+      await updateEnquiry(lead.reference, {
+        followUpToken: lead.followUpToken,
+        travellers: result.data.travellers,
+        message: result.data.message,
+      });
 
       setSubmittedEnquiry({
-        reference: res.reference,
+        reference: lead.reference,
         name: result.data.name,
         travelDate: result.data.travelDate,
         travellers: result.data.travellers,
@@ -258,16 +351,14 @@ export default function PackageBookingSidebar({ pkg }: PackageBookingSidebarProp
         preferences,
       });
     } catch (err: unknown) {
-      const fieldErrors = apiFieldErrors(err, ENQUIRY_API_FIELDS);
-      setEnquiryErrors(fieldErrors);
-      setSubmitError(toUserMessage(err));
-      if (hasContactStepError(fieldErrors)) setCurrentStep(1);
+      showSendError(err);
     } finally {
-      setIsSubmittingQuote(false);
+      setIsSending(false);
     }
   };
 
   const handleBookAnother = () => {
+    setLead(null);
     setSubmittedEnquiry(null);
     setSubmitError("");
     setCurrentStep(1);
@@ -276,17 +367,20 @@ export default function PackageBookingSidebar({ pkg }: PackageBookingSidebarProp
   const renderStepBody = () => {
     if (currentStep === 1) {
       return (
-        <BookingContactStep
-          values={contact}
-          guests={travellersCount}
-          countryCode={countryCode}
-          phoneMaxLength={phoneMaxLength(countryCode)}
-          errors={enquiryErrors}
-          onChangeField={updateContactField}
-          onChangePhone={handleChangePhone}
-          onChangeCountryCode={handleChangeCountryCode}
-          onChangeGuests={handleChangeGuests}
-        />
+        <>
+          <BookingContactStep
+            values={contact}
+            guests={travellersCount}
+            countryCode={countryCode}
+            phoneMaxLength={phoneMaxLength(countryCode)}
+            errors={enquiryErrors}
+            onChangeField={updateContactField}
+            onChangePhone={handleChangePhone}
+            onChangeCountryCode={handleChangeCountryCode}
+            onChangeGuests={handleChangeGuests}
+          />
+          <BookingErrorAlert message={submitError} />
+        </>
       );
     }
     if (currentStep === 2) {
@@ -313,15 +407,7 @@ export default function PackageBookingSidebar({ pkg }: PackageBookingSidebarProp
         selected={preferences.itineraryStyle}
         onSelect={(itineraryStyle) => setPreferences((prev) => ({ ...prev, itineraryStyle }))}
       >
-        {submitError && (
-          <div
-            role="alert"
-            className="mt-3 p-2.5 bg-red-50 border border-red-200 rounded-lg text-xs text-red-700 flex items-center gap-2"
-          >
-            <XCircle className="w-4 h-4 shrink-0 text-red-600" />
-            <span>{submitError}</span>
-          </div>
-        )}
+        <BookingErrorAlert message={submitError} />
       </BookingItineraryStep>
     );
   };
@@ -329,10 +415,12 @@ export default function PackageBookingSidebar({ pkg }: PackageBookingSidebarProp
   const renderPrimaryButton = () => {
     if (currentStep === 1) {
       return (
-        <button type="button" onClick={handleNext} className={`${PRIMARY_BUTTON_CLASS} shadow-xs`}>
-          <Send className="w-3.5 h-3.5" />
-          <span>Send Enquiry</span>
-        </button>
+        <SendButton
+          label="Send Enquiry"
+          busyLabel="Sending..."
+          isBusy={isSending}
+          onClick={() => void handleSendEnquiry()}
+        />
       );
     }
     if (currentStep < FINAL_STEP) {
@@ -349,24 +437,12 @@ export default function PackageBookingSidebar({ pkg }: PackageBookingSidebarProp
       );
     }
     return (
-      <button
-        type="button"
-        onClick={() => void handleQuoteSubmit()}
-        disabled={isSubmittingQuote}
-        className={`${PRIMARY_BUTTON_CLASS} shadow-xs`}
-      >
-        {isSubmittingQuote ? (
-          <>
-            <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-            <span>Submitting...</span>
-          </>
-        ) : (
-          <>
-            <Send className="w-3.5 h-3.5" />
-            <span>Submit Details</span>
-          </>
-        )}
-      </button>
+      <SendButton
+        label="Submit Details"
+        busyLabel="Submitting..."
+        isBusy={isSending}
+        onClick={() => void handleSubmitDetails()}
+      />
     );
   };
 

@@ -86,6 +86,21 @@ export interface TripPreferences {
   travellers: TravellerCounts
 }
 
+export interface EnquiryLeadContact {
+  customerName: string
+  customerEmail: string
+  phoneCountryCode: string
+  phone: string
+  travelDate: string
+  travellers: number
+}
+
+export interface CapturedEnquiryLead {
+  reference: string
+  followUpToken: string
+  sentContact: EnquiryLeadContact
+}
+
 export interface SubmittedEnquiry {
   reference: string
   name: string

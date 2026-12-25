@@ -73,6 +73,12 @@ export type SubmitEnquiryInput =
 export type SubmitEnquiryResult =
   paths['/enquiries']['post']['responses'][201]['content']['application/json']['data']
 
+export type UpdateEnquiryInput =
+  paths['/enquiries/{reference}']['patch']['requestBody']['content']['application/json']
+
+export type UpdateEnquiryResult =
+  paths['/enquiries/{reference}']['patch']['responses'][200]['content']['application/json']['data']
+
 export type SubmitCallbackInput =
   paths['/callback-requests']['post']['requestBody']['content']['application/json']
 

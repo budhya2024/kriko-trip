@@ -97,6 +97,8 @@ export const enquiryFormSchema = z
 
 export type EnquiryFormField = keyof z.input<typeof enquiryFormSchema>
 
+export type EnquiryFormData = z.output<typeof enquiryFormSchema>
+
 export const profileFormSchema = z
   .object({
     name: personNameRule,

@@ -6,6 +6,8 @@ import type {
   SubmitCallbackResult,
   SubmitEnquiryInput,
   SubmitEnquiryResult,
+  UpdateEnquiryInput,
+  UpdateEnquiryResult,
 } from './contracts'
 
 const idempotencyHeaders = (idempotencyKey: string): RequestInit => ({
@@ -17,6 +19,10 @@ export async function submitEnquiry(
   idempotencyKey: string,
 ): Promise<SubmitEnquiryResult> {
   return apiSend<SubmitEnquiryResult>('/enquiries', 'POST', input, idempotencyHeaders(idempotencyKey))
+}
+
+export async function updateEnquiry(reference: string, input: UpdateEnquiryInput): Promise<UpdateEnquiryResult> {
+  return apiSend<UpdateEnquiryResult>(`/enquiries/${encodeURIComponent(reference)}`, 'PATCH', input)
 }
 
 export async function submitCallbackRequest(
