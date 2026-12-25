@@ -11,7 +11,6 @@ import { getTravelThemes } from "@/lib/api/server/themes";
 import { toNavDestination, toNavTheme } from "@/lib/navigation";
 import RequestCallbackWidget from "@/components/shared/RequestCallbackWidget";
 import TravelAssistantWidget from "@/components/shared/TravelAssistantWidget";
-import ProfileCompletionPrompt from "@/components/shared/ProfileCompletionPrompt";
 
 const poppins = Poppins({
   variable: "--font-poppins",
@@ -55,9 +54,6 @@ export default async function RootLayout({
               </Suspense>
               <Suspense fallback={null}>
                 <TravelAssistantWidget />
-              </Suspense>
-              <Suspense fallback={null}>
-                <ProfileCompletionPrompt />
               </Suspense>
             </SiteNavigationProvider>
           </SettingsProvider>

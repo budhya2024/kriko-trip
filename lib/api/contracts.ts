@@ -79,32 +79,14 @@ export type SubmitCallbackInput =
 export type SubmitCallbackResult =
   paths['/callback-requests']['post']['responses'][201]['content']['application/json']['data']
 
-export type ValidateCouponInput =
-  paths['/coupons/validate']['post']['requestBody']['content']['application/json']
-
-export type ValidateCouponResult =
-  paths['/coupons/validate']['post']['responses'][200]['content']['application/json']['data']
-
 export type CustomerBooking =
   paths['/me/bookings']['get']['responses'][200]['content']['application/json']['data'][number]
-
-export type CustomerBookingDetail =
-  paths['/me/bookings/{reference}']['get']['responses'][200]['content']['application/json']['data']
-
-export type CustomerBookingPayments = CustomerBookingDetail['payments']
-
-export type CustomerPaymentPlanItem = CustomerBookingPayments['plan'][number]
-
-export type CustomerPaymentReceipt = CustomerBookingPayments['receipts'][number]
 
 export type CustomerProfileData =
   paths['/me']['get']['responses'][200]['content']['application/json']['data']
 
 export type UpdateCustomerProfilePayload =
   paths['/me']['patch']['requestBody']['content']['application/json']
-
-export type LoyaltyTransactionItem =
-  paths['/me/loyalty/transactions']['get']['responses'][200]['content']['application/json']['data'][number]
 
 export type Testimonial =
   paths['/testimonials']['get']['responses'][200]['content']['application/json']['data'][number]

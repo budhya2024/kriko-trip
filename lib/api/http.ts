@@ -159,6 +159,14 @@ export const apiSendRaw = async <T>(
   return responseBody as T
 }
 
+export const apiGetBlob = async (path: string, accept: string): Promise<Blob> => {
+  const response = await request(path, 'GET', undefined, { headers: { Accept: accept } }, true)
+  if (!response.ok) {
+    throw toApiError(response, await readBody(response))
+  }
+  return response.blob()
+}
+
 export const apiGet = async <T>(path: string, options?: RequestInit): Promise<T> => {
   const response = await request(path, 'GET', undefined, options, true)
   return (await readEnvelope<T, unknown>(response)).data

@@ -15,7 +15,9 @@ import {
   type UpdateCustomerProfilePayload,
 } from '@/lib/api/customer'
 import {
+  confirmCustomerEmailChange,
   fetchAuthConfig,
+  requestCustomerEmailChange,
   requestCustomerSignInCode,
   resendCustomerVerificationCode,
   signInCustomer,
@@ -28,9 +30,6 @@ import {
 } from '@/lib/api/auth'
 import { ApiError } from '@/lib/api/errors'
 import { onSessionExpired } from '@/lib/auth/session'
-import type { CustomerBooking } from '@/lib/api/contracts'
-
-export type TripHistoryItem = CustomerBooking
 
 export interface UserProfile {
   name: string
@@ -41,9 +40,6 @@ export interface UserProfile {
   avatar: string
   location?: string
   bio?: string
-  loyaltyPoints: number
-  tier: 'Silver Explorer' | 'Gold Explorer' | 'Platinum Elite'
-  trips: TripHistoryItem[]
 }
 
 export interface ProfileUpdate {
@@ -84,7 +80,6 @@ interface AuthContextType {
   user: UserProfile | null
   isLoggedIn: boolean
   isAuthLoading: boolean
-  profileComplete: boolean
   isProfileDrawerOpen: boolean
   openProfileDrawer: () => void
   closeProfileDrawer: () => void
@@ -97,25 +92,14 @@ interface AuthContextType {
   resendEmailVerification: () => Promise<AuthResult>
   completeProfile: (input: CompleteProfileInput) => Promise<AuthResult>
   updateProfile: (updates: ProfileUpdate) => Promise<void>
+  requestEmailChange: (newEmail: string) => Promise<AuthResult>
+  confirmEmailChange: (newEmail: string, code: string) => Promise<AuthResult>
   updateAvatar: (avatarDataUrl: string) => void
   logout: () => Promise<void>
   refreshMe: () => Promise<void>
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
-
-function formatTier(
-  tier: 'silver_explorer' | 'gold_explorer' | 'platinum_elite',
-): 'Silver Explorer' | 'Gold Explorer' | 'Platinum Elite' {
-  switch (tier) {
-    case 'platinum_elite':
-      return 'Platinum Elite'
-    case 'gold_explorer':
-      return 'Gold Explorer'
-    default:
-      return 'Silver Explorer'
-  }
-}
 
 const DEFAULT_PHONE_COUNTRY_CODE = '+91'
 
@@ -137,15 +121,11 @@ function mapProfileToUser(data: CustomerProfileData): UserProfile {
     avatar: data.avatarUrl || '',
     location: data.location || '',
     bio: data.bio || '',
-    loyaltyPoints: data.loyalty.pointsBalance,
-    tier: formatTier(data.loyalty.tier),
-    trips: [],
   }
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<UserProfile | null>(null)
-  const [profileComplete, setProfileComplete] = useState(false)
   const [isAuthLoading, setIsAuthLoading] = useState(true)
   const [isProfileDrawerOpen, setIsProfileDrawerOpen] = useState(false)
   const isFetchingProfileRef = useRef(false)
@@ -162,7 +142,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const clearSession = useCallback(() => {
     setUser(null)
-    setProfileComplete(false)
     setIsProfileDrawerOpen(false)
   }, [])
 
@@ -174,11 +153,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const data = await fetchMyProfile()
       setUser(mapProfileToUser(data))
-      setProfileComplete(data.profileComplete)
       return data.profileComplete
     } catch {
       setUser(null)
-      setProfileComplete(false)
       return null
     } finally {
       isFetchingProfileRef.current = false
@@ -196,7 +173,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       if (profile.status === 'fulfilled') {
         setUser(mapProfileToUser(profile.value))
-        setProfileComplete(profile.value.profileComplete)
       }
       setIsAuthLoading(false)
     })()
@@ -300,7 +276,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
         const updated = await updateMyProfile(payload)
         setUser(mapProfileToUser(updated))
-        setProfileComplete(updated.profileComplete)
         return { success: true }
       } catch {
         return { success: false, error: 'Failed to save profile. Please try again.' }
@@ -329,9 +304,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       const updated = await updateMyProfile(payload)
       setUser(mapProfileToUser(updated))
-      setProfileComplete(updated.profileComplete)
     } catch (err: unknown) {
       throw err
+    }
+  }, [])
+
+  const requestEmailChange = useCallback(async (newEmail: string): Promise<AuthResult> => {
+    try {
+      await requestCustomerEmailChange(newEmail)
+      return { success: true }
+    } catch (error: unknown) {
+      return { success: false, error: describeAuthError(error, 'Please sign in again to change your email.') }
+    }
+  }, [])
+
+  const confirmEmailChange = useCallback(async (newEmail: string, code: string): Promise<AuthResult> => {
+    try {
+      const authUser = await confirmCustomerEmailChange(newEmail, code)
+      setUser((prev) => (prev ? { ...prev, email: authUser.email } : null))
+      return { success: true }
+    } catch (error: unknown) {
+      return { success: false, error: describeAuthError(error, 'The code is incorrect or has expired.') }
     }
   }, [])
 
@@ -360,7 +353,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         user,
         isLoggedIn,
         isAuthLoading,
-        profileComplete,
         isProfileDrawerOpen,
         openProfileDrawer,
         closeProfileDrawer,
@@ -373,6 +365,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         resendEmailVerification,
         completeProfile,
         updateProfile,
+        requestEmailChange,
+        confirmEmailChange,
         updateAvatar,
         logout,
         refreshMe,

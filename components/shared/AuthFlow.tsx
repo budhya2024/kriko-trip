@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -20,21 +20,20 @@ import { useAuth } from './AuthContext'
 import { profileFormSchema } from '@/lib/validation/forms'
 import { validateForm } from '@/lib/validation/field-errors'
 import CountryPhoneSelect from './CountryPhoneSelect'
+import OtpCodeInput, { OTP_CODE_LENGTH } from './OtpCodeInput'
 
-export type AuthFlowStep = 'input' | 'otp' | 'profile'
+type AuthFlowStep = 'input' | 'otp' | 'profile'
 
 interface AuthFlowProps {
   onSuccess?: () => void
   redirectTo?: string
   isModal?: boolean
-  initialStep?: Extract<AuthFlowStep, 'input' | 'profile'>
 }
 
 export default function AuthFlow({
   onSuccess,
   redirectTo = '/',
   isModal = false,
-  initialStep = 'input',
 }: AuthFlowProps) {
   const router = useRouter()
   const {
@@ -51,7 +50,7 @@ export default function AuthFlow({
   } = useAuth()
 
   const [activeTab, setActiveTab] = useState<'email' | 'mobile'>('email')
-  const [step, setStep] = useState<AuthFlowStep>(initialStep)
+  const [step, setStep] = useState<AuthFlowStep>('input')
   const [otpPurpose, setOtpPurpose] = useState<'sign_in' | 'verify_email'>('sign_in')
 
   const [emailInput, setEmailInput] = useState(user?.email ?? '')
@@ -59,7 +58,8 @@ export default function AuthFlow({
   const [isSignUp, setIsSignUp] = useState(false)
   const [password, setPassword] = useState('')
   const activeMethod = authConfig.emailCodes ? method : 'password'
-  const [otp, setOtp] = useState<string[]>(['', '', '', '', '', ''])
+  const [otpCode, setOtpCode] = useState('')
+  const [otpInputKey, setOtpInputKey] = useState(0)
   const [timer, setTimer] = useState(30)
   const [isResendActive, setIsResendActive] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
@@ -70,7 +70,6 @@ export default function AuthFlow({
   const [phone, setPhone] = useState('')
   const [location, setLocation] = useState('')
 
-  const otpInputRefs = useRef<(HTMLInputElement | null)[]>([])
 
   const safeRedirect =
     redirectTo && redirectTo.startsWith('/') && !redirectTo.startsWith('//')
@@ -125,15 +124,17 @@ export default function AuthFlow({
     openOtpStep('sign_in')
   }
 
+  const clearOtpCode = () => {
+    setOtpCode('')
+    setOtpInputKey((key) => key + 1)
+  }
+
   const openOtpStep = (purpose: 'sign_in' | 'verify_email') => {
     setOtpPurpose(purpose)
     setStep('otp')
     setTimer(30)
     setIsResendActive(false)
-    setOtp(['', '', '', '', '', ''])
-    setTimeout(() => {
-      otpInputRefs.current[0]?.focus()
-    }, 100)
+    clearOtpCode()
   }
 
   const handleResendOtp = async () => {
@@ -155,49 +156,20 @@ export default function AuthFlow({
 
     setTimer(30)
     setIsResendActive(false)
-    setOtp(['', '', '', '', '', ''])
-    otpInputRefs.current[0]?.focus()
+    clearOtpCode()
   }
 
-  const handleOtpChange = (index: number, value: string) => {
-    const cleanValue = value.replace(/\D/g, '').slice(-1)
-    const newOtp = [...otp]
-    newOtp[index] = cleanValue
-    setOtp(newOtp)
+  const handleOtpChange = (code: string) => {
+    setOtpCode(code)
     if (errorMessage) {
       setErrorMessage('')
     }
-
-    if (cleanValue && index < 5) {
-      otpInputRefs.current[index + 1]?.focus()
-    }
-  }
-
-  const handleOtpKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Backspace' && !otp[index] && index > 0) {
-      otpInputRefs.current[index - 1]?.focus()
-    }
-  }
-
-  const handleOtpPaste = (e: React.ClipboardEvent) => {
-    e.preventDefault()
-    const pasted = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6)
-    if (!pasted) {
-      return
-    }
-    const newOtp = [...otp]
-    for (let i = 0; i < 6; i++) {
-      newOtp[i] = pasted[i] || ''
-    }
-    setOtp(newOtp)
-    const nextIndex = Math.min(pasted.length, 5)
-    otpInputRefs.current[nextIndex]?.focus()
   }
 
   const handleVerifyOtp = async (e: React.FormEvent) => {
     e.preventDefault()
-    const enteredOtp = otp.join('')
-    if (enteredOtp.length !== 6) {
+    const enteredOtp = otpCode
+    if (enteredOtp.length !== OTP_CODE_LENGTH) {
       setErrorMessage('Please enter the full 6-digit verification code')
       return
     }
@@ -521,25 +493,13 @@ export default function AuthFlow({
 
       {step === 'otp' && (
         <form onSubmit={handleVerifyOtp} className="space-y-5">
-          <div className="flex justify-center gap-2 sm:gap-2.5">
-            {otp.map((digit, idx) => (
-              <input
-                key={idx}
-                ref={(el) => {
-                  otpInputRefs.current[idx] = el
-                }}
-                type="text"
-                inputMode="numeric"
-                maxLength={1}
-                value={digit}
-                disabled={isLoading}
-                onChange={(e) => handleOtpChange(idx, e.target.value)}
-                onKeyDown={(e) => handleOtpKeyDown(idx, e)}
-                onPaste={handleOtpPaste}
-                className="w-10 h-12 sm:w-12 sm:h-12 text-center text-lg font-bold border rounded-lg border-gray-300 focus:border-[#1877F2] outline-none transition-colors"
-              />
-            ))}
-          </div>
+          <OtpCodeInput
+            key={otpInputKey}
+            onChange={handleOtpChange}
+            disabled={isLoading}
+            containerClassName="flex justify-center gap-2 sm:gap-2.5"
+            digitClassName="w-10 h-12 sm:w-12 sm:h-12 text-center text-lg font-bold border rounded-lg border-gray-300 focus:border-[#1877F2] outline-none transition-colors"
+          />
 
           <div className="flex items-center justify-between text-xs text-gray-500">
             <span>Didn&apos;t receive code?</span>

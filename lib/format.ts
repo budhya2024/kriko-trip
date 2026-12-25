@@ -15,15 +15,6 @@ export const formatInr = (paise: number | bigint): string => {
   }).format(rupees)
 }
 
-export const formatDate = (date: string | Date | number): string => {
-  const value = date instanceof Date ? date : new Date(date)
-  return new Intl.DateTimeFormat('en-IN', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  }).format(value)
-}
-
 export const formatDuration = (days: number, nights: number): string => {
   if (days <= 0 && nights <= 0) {
     return 'Day tour'

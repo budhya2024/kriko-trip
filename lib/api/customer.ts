@@ -1,11 +1,7 @@
 import { apiGet, apiSend } from './http'
-import type {
-  CustomerProfileData,
-  LoyaltyTransactionItem,
-  UpdateCustomerProfilePayload,
-} from './contracts'
+import type { CustomerProfileData, UpdateCustomerProfilePayload } from './contracts'
 
-export type { CustomerProfileData, LoyaltyTransactionItem, UpdateCustomerProfilePayload }
+export type { CustomerProfileData, UpdateCustomerProfilePayload }
 
 export async function fetchMyProfile(): Promise<CustomerProfileData> {
   return apiGet<CustomerProfileData>('/me')
@@ -27,8 +23,4 @@ export async function uploadMyAvatar(
 
 export async function deleteMyAvatar(): Promise<{ success: boolean }> {
   return apiSend<{ success: boolean }>('/me/avatar', 'DELETE')
-}
-
-export async function fetchMyLoyaltyTransactions(): Promise<LoyaltyTransactionItem[]> {
-  return apiGet<LoyaltyTransactionItem[]>('/me/loyalty/transactions')
 }

@@ -10400,6 +10400,12 @@ export interface paths {
                                 destination: string;
                                 duration: string;
                                 dates: string;
+                                travelDate: string | null;
+                                packageDays: number | null;
+                                packageNights: number | null;
+                                travellerCount: number;
+                                adults: number | null;
+                                children: number | null;
                                 /** @enum {string} */
                                 status: "Confirmed" | "Completed" | "Cancelled" | "Pending" | "In Progress" | "New";
                                 /** @enum {string} */
@@ -10416,6 +10422,7 @@ export interface paths {
                                 inclusions?: string[];
                                 /** @enum {string} */
                                 paymentStatus: "unpaid" | "partially_paid" | "paid" | "refunded";
+                                paymentMethods: ("cash" | "upi" | "bank_transfer" | "card" | "cheque" | "other")[];
                                 appliedCoupon?: {
                                     code: string;
                                     discountAmount: number;
@@ -10496,6 +10503,12 @@ export interface paths {
                                 destination: string;
                                 duration: string;
                                 dates: string;
+                                travelDate: string | null;
+                                packageDays: number | null;
+                                packageNights: number | null;
+                                travellerCount: number;
+                                adults: number | null;
+                                children: number | null;
                                 /** @enum {string} */
                                 status: "Confirmed" | "Completed" | "Cancelled" | "Pending" | "In Progress" | "New";
                                 /** @enum {string} */
@@ -10512,6 +10525,7 @@ export interface paths {
                                 inclusions?: string[];
                                 /** @enum {string} */
                                 paymentStatus: "unpaid" | "partially_paid" | "paid" | "refunded";
+                                paymentMethods: ("cash" | "upi" | "bank_transfer" | "card" | "cheque" | "other")[];
                                 appliedCoupon?: {
                                     code: string;
                                     discountAmount: number;
@@ -10554,6 +10568,108 @@ export interface paths {
                 };
                 /** @description Booking not found */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/bookings/{reference}/voucher": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download the booking voucher PDF for a confirmed or completed booking */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    reference: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Booking voucher PDF, sent as an attachment named krikotrip-voucher-<reference>.pdf */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/pdf": string;
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Email verification required or account suspended */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Booking not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Voucher not available until the booking is confirmed */
+                409: {
                     headers: {
                         [name: string]: unknown;
                     };

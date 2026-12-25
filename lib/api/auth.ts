@@ -40,3 +40,12 @@ export async function verifyCustomerEmail(code: string): Promise<AuthUser> {
 export async function resendCustomerVerificationCode(): Promise<void> {
   await apiSend<{ accepted: true }>(`${CUSTOMER_AUTH_PATH}/verify-email/resend`, 'POST')
 }
+
+export async function requestCustomerEmailChange(newEmail: string): Promise<void> {
+  await apiSend<{ accepted: true }>(`${CUSTOMER_AUTH_PATH}/email/change`, 'POST', { newEmail })
+}
+
+export async function confirmCustomerEmailChange(newEmail: string, code: string): Promise<AuthUser> {
+  const result = await apiSend<{ user: AuthUser }>(`${CUSTOMER_AUTH_PATH}/email/change/confirm`, 'POST', { newEmail, code })
+  return result.user
+}

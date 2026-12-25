@@ -1,22 +1,16 @@
-import { apiGet, apiSend } from './http'
+import { saveBlobAsFile } from '../download'
+import { apiGet, apiGetBlob, apiSend } from './http'
 import type {
   CustomerBooking,
-  CustomerBookingDetail,
   SubmitCallbackInput,
   SubmitCallbackResult,
   SubmitEnquiryInput,
   SubmitEnquiryResult,
-  ValidateCouponInput,
-  ValidateCouponResult,
 } from './contracts'
 
 const idempotencyHeaders = (idempotencyKey: string): RequestInit => ({
   headers: { 'Idempotency-Key': idempotencyKey },
 })
-
-export async function validateCoupon(input: ValidateCouponInput): Promise<ValidateCouponResult> {
-  return apiSend<ValidateCouponResult>('/coupons/validate', 'POST', input)
-}
 
 export async function submitEnquiry(
   input: SubmitEnquiryInput,
@@ -36,6 +30,7 @@ export async function fetchMyBookings(): Promise<CustomerBooking[]> {
   return apiGet<CustomerBooking[]>('/me/bookings?limit=50')
 }
 
-export async function fetchMyBookingDetail(reference: string): Promise<CustomerBookingDetail> {
-  return apiGet<CustomerBookingDetail>(`/me/bookings/${encodeURIComponent(reference)}`)
+export async function downloadMyBookingVoucher(reference: string): Promise<void> {
+  const voucher = await apiGetBlob(`/me/bookings/${encodeURIComponent(reference)}/voucher`, 'application/pdf')
+  saveBlobAsFile(voucher, `krikotrip-voucher-${reference}.pdf`)
 }
