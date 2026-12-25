@@ -1,5 +1,6 @@
 import React from "react";
 import { Minus, Plus } from "lucide-react";
+import type { EnquiryDurationPreference, EnquiryItineraryStyle, EnquiryTravelMode } from "@/lib/api/contracts";
 import type { TravellerCounts, TravellerGroupId } from "../types";
 import BookingOptionButton, { RadioDot } from "./BookingOptionButton";
 import {
@@ -13,9 +14,9 @@ import {
 const STEP_HEADING_CLASS = "text-xs sm:text-sm font-semibold text-gray-800";
 
 interface DurationStepProps {
-  selected: string;
-  suggested: string | undefined;
-  onSelect: (label: string) => void;
+  selected: EnquiryDurationPreference;
+  suggested: EnquiryDurationPreference | undefined;
+  onSelect: (duration: EnquiryDurationPreference) => void;
 }
 
 export function BookingDurationStep({ selected, suggested, onSelect }: DurationStepProps) {
@@ -24,20 +25,20 @@ export function BookingDurationStep({ selected, suggested, onSelect }: DurationS
       <div>
         <h4 className={`${STEP_HEADING_CLASS} mb-2`}>How long are you planning to travel for?</h4>
         <div role="radiogroup" className="space-y-2">
-          {DURATION_OPTIONS.map(({ label }) => {
-            const isSelected = selected === label;
+          {DURATION_OPTIONS.map(({ id, label }) => {
+            const isSelected = selected === id;
             return (
               <BookingOptionButton
-                key={label}
+                key={id}
                 isSelected={isSelected}
-                onSelect={() => onSelect(label)}
+                onSelect={() => onSelect(id)}
                 className="w-full py-2.5 px-3 items-center justify-between"
               >
                 <div className="flex items-center gap-2.5 min-w-0">
                   <RadioDot isSelected={isSelected} />
                   <span className="text-xs sm:text-sm text-gray-800 font-normal">{label}</span>
                 </div>
-                {suggested === label && (
+                {suggested === id && (
                   <span className="text-[9.5px] font-bold text-emerald-700 uppercase tracking-wider shrink-0 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200/60">
                     Suggested
                   </span>
@@ -90,9 +91,9 @@ function TravellerCounter({ label, ageRange, count, onChange }: TravellerCounter
 }
 
 interface TravellersStepProps {
-  travelMode: string;
+  travelMode: EnquiryTravelMode;
   travellers: TravellerCounts;
-  onSelectTravelMode: (id: string) => void;
+  onSelectTravelMode: (id: EnquiryTravelMode) => void;
   onChangeTravellers: (group: TravellerGroupId, count: number) => void;
 }
 
@@ -151,8 +152,8 @@ export function BookingTravellersStep({
 }
 
 interface ItineraryStepProps {
-  selected: string;
-  onSelect: (id: string) => void;
+  selected: EnquiryItineraryStyle;
+  onSelect: (id: EnquiryItineraryStyle) => void;
   children?: React.ReactNode;
 }
 

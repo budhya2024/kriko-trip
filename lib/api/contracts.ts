@@ -76,6 +76,12 @@ export type SubmitEnquiryResult =
 export type UpdateEnquiryInput =
   paths['/enquiries/{reference}']['patch']['requestBody']['content']['application/json']
 
+export type EnquiryDurationPreference = NonNullable<UpdateEnquiryInput['durationPreference']>
+
+export type EnquiryTravelMode = NonNullable<UpdateEnquiryInput['travelMode']>
+
+export type EnquiryItineraryStyle = NonNullable<UpdateEnquiryInput['itineraryStyle']>
+
 export type UpdateEnquiryResult =
   paths['/enquiries/{reference}']['patch']['responses'][200]['content']['application/json']['data']
 

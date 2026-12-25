@@ -1,3 +1,5 @@
+import type { EnquiryDurationPreference, EnquiryItineraryStyle, EnquiryTravelMode } from '@/lib/api/contracts'
+
 export interface ItineraryDay {
   day: number
   title: string
@@ -80,9 +82,9 @@ export type TravellerGroupId = 'adults' | 'children' | 'infants' | 'seniors'
 export type TravellerCounts = Record<TravellerGroupId, number>
 
 export interface TripPreferences {
-  duration: string
-  travelMode: string
-  itineraryStyle: string
+  duration: EnquiryDurationPreference
+  travelMode: EnquiryTravelMode
+  itineraryStyle: EnquiryItineraryStyle
   travellers: TravellerCounts
 }
 

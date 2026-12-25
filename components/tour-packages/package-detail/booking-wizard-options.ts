@@ -1,20 +1,22 @@
 import { Plane, Train, type LucideIcon } from "lucide-react";
+import type { EnquiryDurationPreference, EnquiryItineraryStyle, EnquiryTravelMode } from "@/lib/api/contracts";
 import type { TravellerCounts, TravellerGroupId, TripPreferences } from "../types";
 
 interface DurationOption {
+  id: EnquiryDurationPreference;
   label: string;
   minDays: number;
   maxDays: number;
 }
 
 interface TravelModeOption {
-  id: string;
+  id: EnquiryTravelMode;
   label: string;
   icon: LucideIcon;
 }
 
 interface ItineraryStyleOption {
-  id: string;
+  id: EnquiryItineraryStyle;
   title: string;
   description: string;
 }
@@ -30,10 +32,10 @@ export const BOOKING_STEP_TITLES = ["Contact Details", "Duration", "Travellers",
 export const BOOKING_STEP_COUNT = BOOKING_STEP_TITLES.length;
 
 export const DURATION_OPTIONS: readonly DurationOption[] = [
-  { label: "3-4 Days", minDays: 3, maxDays: 4 },
-  { label: "5-6 Days", minDays: 5, maxDays: 6 },
-  { label: "7-8 Days", minDays: 7, maxDays: 8 },
-  { label: "8-10 Days", minDays: 8, maxDays: 10 },
+  { id: "3_4_days", label: "3-4 Days", minDays: 3, maxDays: 4 },
+  { id: "5_6_days", label: "5-6 Days", minDays: 5, maxDays: 6 },
+  { id: "7_8_days", label: "7-8 Days", minDays: 7, maxDays: 8 },
+  { id: "8_10_days", label: "8-10 Days", minDays: 8, maxDays: 10 },
 ];
 
 export const TRAVEL_MODE_OPTIONS: readonly TravelModeOption[] = [
@@ -65,11 +67,11 @@ export const TRAVELLER_GROUPS: readonly TravellerGroup[] = [
 
 export const DEFAULT_TRAVELLER_COUNTS: TravellerCounts = { adults: 2, children: 0, infants: 0, seniors: 0 };
 
-export const suggestedDurationLabel = (days: number): string | undefined =>
-  DURATION_OPTIONS.find((option) => days >= option.minDays && days <= option.maxDays)?.label;
+export const suggestedDuration = (days: number): EnquiryDurationPreference | undefined =>
+  DURATION_OPTIONS.find((option) => days >= option.minDays && days <= option.maxDays)?.id;
 
 export const defaultPreferences = (days: number): TripPreferences => ({
-  duration: suggestedDurationLabel(days) ?? DURATION_OPTIONS[1].label,
+  duration: suggestedDuration(days) ?? DURATION_OPTIONS[1].id,
   travelMode: TRAVEL_MODE_OPTIONS[0].id,
   itineraryStyle: "easy",
   travellers: DEFAULT_TRAVELLER_COUNTS,
@@ -78,22 +80,11 @@ export const defaultPreferences = (days: number): TripPreferences => ({
 export const countTravellers = (counts: TravellerCounts): number =>
   TRAVELLER_GROUPS.reduce((total, group) => total + counts[group.id], 0);
 
-export const describeTravellers = (counts: TravellerCounts): string =>
-  TRAVELLER_GROUPS.filter((group) => counts[group.id] > 0)
-    .map((group) => `${counts[group.id]} ${group.label}`)
-    .join(", ");
+export const durationLabel = (id: EnquiryDurationPreference): string =>
+  DURATION_OPTIONS.find((option) => option.id === id)?.label ?? id;
 
-export const travelModeLabel = (id: string): string =>
+export const travelModeLabel = (id: EnquiryTravelMode): string =>
   TRAVEL_MODE_OPTIONS.find((option) => option.id === id)?.label ?? id;
 
-export const itineraryStyleTitle = (id: string): string =>
+export const itineraryStyleTitle = (id: EnquiryItineraryStyle): string =>
   ITINERARY_STYLE_OPTIONS.find((option) => option.id === id)?.title ?? id;
-
-export const buildPreferencesMessage = (preferences: TripPreferences): string =>
-  [
-    "Trip preferences",
-    `Duration: ${preferences.duration}`,
-    `Travel mode: ${travelModeLabel(preferences.travelMode)}`,
-    `Travellers: ${describeTravellers(preferences.travellers)}`,
-    `Itinerary style: ${itineraryStyleTitle(preferences.itineraryStyle)}`,
-  ].join("\n");

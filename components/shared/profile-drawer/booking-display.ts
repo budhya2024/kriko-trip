@@ -60,6 +60,8 @@ export const formatTravellers = (booking: CustomerBooking): string => {
   const groups = [
     booking.adults ? countOf(booking.adults, "Adult", "Adults") : null,
     booking.children ? countOf(booking.children, "Child", "Children") : null,
+    booking.infants ? countOf(booking.infants, "Infant", "Infants") : null,
+    booking.seniors ? countOf(booking.seniors, "Senior", "Seniors") : null,
   ].filter((group): group is string => group !== null);
   return groups.length > 0 ? groups.join(", ") : countOf(booking.travellerCount, "Traveller", "Travellers");
 };

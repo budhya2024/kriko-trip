@@ -91,7 +91,6 @@ export const enquiryFormSchema = z
       .int('Travellers must be a whole number.')
       .min(1, 'At least 1 traveller is required.')
       .max(50, 'For groups larger than 50, please contact us directly.'),
-    message: z.string().trim().max(2000, 'Message must be 2,000 characters or fewer.'),
   })
   .superRefine(refinePhoneForCountry)
 

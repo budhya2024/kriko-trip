@@ -29,10 +29,9 @@ import MobileBookingBar from "./MobileBookingBar";
 import {
   BOOKING_STEP_COUNT,
   BOOKING_STEP_TITLES,
-  buildPreferencesMessage,
   countTravellers,
   defaultPreferences,
-  suggestedDurationLabel,
+  suggestedDuration,
 } from "./booking-wizard-options";
 
 interface PackageBookingSidebarProps {
@@ -46,7 +45,6 @@ const ENQUIRY_API_FIELDS: Partial<Record<string, EnquiryFormField>> = {
   phoneCountryCode: "countryCode",
   travelDate: "travelDate",
   travellers: "travellers",
-  message: "message",
 };
 
 const CONTACT_STEP_FIELDS: readonly EnquiryFormField[] = [
@@ -88,12 +86,11 @@ const phoneMaxLength = (countryCode: string) => (countryCode === INDIA_COUNTRY_C
 const hasContactStepError = (errors: FieldErrors<EnquiryFormField>) =>
   CONTACT_STEP_FIELDS.some((field) => Boolean(errors[field]));
 
-const toValidationValues = (
-  contact: ContactValues,
-  countryCode: string,
-  travellers: TravellerCounts,
-  message: string,
-) => ({ ...contact, countryCode, travellers: String(countTravellers(travellers)), message });
+const toValidationValues = (contact: ContactValues, countryCode: string, travellers: TravellerCounts) => ({
+  ...contact,
+  countryCode,
+  travellers: String(countTravellers(travellers)),
+});
 
 const toLeadContact = (data: EnquiryFormData): EnquiryLeadContact => ({
   customerName: data.name,
@@ -208,7 +205,7 @@ export default function PackageBookingSidebar({ pkg }: PackageBookingSidebarProp
 
   const revalidateContact = (nextContact: ContactValues, code: string, travellers: TravellerCounts) => {
     if (!hasAttemptedContact) return;
-    const result = validateForm(enquiryFormSchema, toValidationValues(nextContact, code, travellers, ""));
+    const result = validateForm(enquiryFormSchema, toValidationValues(nextContact, code, travellers));
     setEnquiryErrors(result.success ? {} : result.errors);
   };
 
@@ -280,7 +277,7 @@ export default function PackageBookingSidebar({ pkg }: PackageBookingSidebarProp
     setSubmitError("");
     const result = validateForm(
       enquiryFormSchema,
-      toValidationValues(contact, countryCode, preferences.travellers, ""),
+      toValidationValues(contact, countryCode, preferences.travellers),
     );
     if (!result.success) {
       setEnquiryErrors(result.errors);
@@ -320,7 +317,7 @@ export default function PackageBookingSidebar({ pkg }: PackageBookingSidebarProp
     setSubmitError("");
     const result = validateForm(
       enquiryFormSchema,
-      toValidationValues(contact, countryCode, preferences.travellers, buildPreferencesMessage(preferences)),
+      toValidationValues(contact, countryCode, preferences.travellers),
     );
     if (!result.success) {
       setHasAttemptedContact(true);
@@ -339,7 +336,10 @@ export default function PackageBookingSidebar({ pkg }: PackageBookingSidebarProp
       await updateEnquiry(lead.reference, {
         followUpToken: lead.followUpToken,
         travellers: result.data.travellers,
-        message: result.data.message,
+        ...preferences.travellers,
+        durationPreference: preferences.duration,
+        travelMode: preferences.travelMode,
+        itineraryStyle: preferences.itineraryStyle,
       });
 
       setSubmittedEnquiry({
@@ -387,7 +387,7 @@ export default function PackageBookingSidebar({ pkg }: PackageBookingSidebarProp
       return (
         <BookingDurationStep
           selected={preferences.duration}
-          suggested={suggestedDurationLabel(pkg.days)}
+          suggested={suggestedDuration(pkg.days)}
           onSelect={(duration) => setPreferences((prev) => ({ ...prev, duration }))}
         />
       );

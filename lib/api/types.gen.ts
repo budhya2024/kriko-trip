@@ -10341,6 +10341,16 @@ export interface paths {
                         phone?: string;
                         travelDate?: string | null;
                         travellers?: number;
+                        adults?: number;
+                        children?: number;
+                        infants?: number;
+                        seniors?: number;
+                        /** @enum {string} */
+                        durationPreference?: "3_4_days" | "5_6_days" | "7_8_days" | "8_10_days";
+                        /** @enum {string} */
+                        travelMode?: "flights" | "train";
+                        /** @enum {string} */
+                        itineraryStyle?: "relaxed" | "easy" | "balanced" | "packed";
                         message?: string | null;
                     };
                 };
@@ -10526,6 +10536,8 @@ export interface paths {
                                 travellerCount: number;
                                 adults: number | null;
                                 children: number | null;
+                                infants: number | null;
+                                seniors: number | null;
                                 /** @enum {string} */
                                 status: "Confirmed" | "Completed" | "Cancelled" | "Pending" | "In Progress" | "New";
                                 /** @enum {string} */
@@ -10629,6 +10641,8 @@ export interface paths {
                                 travellerCount: number;
                                 adults: number | null;
                                 children: number | null;
+                                infants: number | null;
+                                seniors: number | null;
                                 /** @enum {string} */
                                 status: "Confirmed" | "Completed" | "Cancelled" | "Pending" | "In Progress" | "New";
                                 /** @enum {string} */
@@ -11013,6 +11027,11 @@ export interface paths {
                                 pagePath: string | null;
                                 adults: number | null;
                                 children: number | null;
+                                infants: number | null;
+                                seniors: number | null;
+                                durationPreference: ("3_4_days" | "5_6_days" | "7_8_days" | "8_10_days") | null;
+                                travelMode: ("flights" | "train") | null;
+                                itineraryStyle: ("relaxed" | "easy" | "balanced" | "packed") | null;
                                 returnDate: string | null;
                                 originCity: string | null;
                                 budgetPaise: number | null;
@@ -11160,6 +11179,11 @@ export interface paths {
                                 pagePath: string | null;
                                 adults: number | null;
                                 children: number | null;
+                                infants: number | null;
+                                seniors: number | null;
+                                durationPreference: ("3_4_days" | "5_6_days" | "7_8_days" | "8_10_days") | null;
+                                travelMode: ("flights" | "train") | null;
+                                itineraryStyle: ("relaxed" | "easy" | "balanced" | "packed") | null;
                                 returnDate: string | null;
                                 originCity: string | null;
                                 budgetPaise: number | null;
@@ -11281,6 +11305,11 @@ export interface paths {
                                 pagePath: string | null;
                                 adults: number | null;
                                 children: number | null;
+                                infants: number | null;
+                                seniors: number | null;
+                                durationPreference: ("3_4_days" | "5_6_days" | "7_8_days" | "8_10_days") | null;
+                                travelMode: ("flights" | "train") | null;
+                                itineraryStyle: ("relaxed" | "easy" | "balanced" | "packed") | null;
                                 returnDate: string | null;
                                 originCity: string | null;
                                 budgetPaise: number | null;
@@ -15483,6 +15512,11 @@ export interface paths {
                                         travellers: number;
                                         adults: number | null;
                                         children: number | null;
+                                        infants: number | null;
+                                        seniors: number | null;
+                                        durationPreference: ("3_4_days" | "5_6_days" | "7_8_days" | "8_10_days") | null;
+                                        travelMode: ("flights" | "train") | null;
+                                        itineraryStyle: ("relaxed" | "easy" | "balanced" | "packed") | null;
                                         budgetPaise: number | null;
                                         vendorPayoutPaise: number | null;
                                         message: string | null;
@@ -15516,6 +15550,11 @@ export interface paths {
                                         travellers: number;
                                         adults: number | null;
                                         children: number | null;
+                                        infants: number | null;
+                                        seniors: number | null;
+                                        durationPreference: ("3_4_days" | "5_6_days" | "7_8_days" | "8_10_days") | null;
+                                        travelMode: ("flights" | "train") | null;
+                                        itineraryStyle: ("relaxed" | "easy" | "balanced" | "packed") | null;
                                         budgetPaise: number | null;
                                         vendorPayoutPaise: number | null;
                                         message: string | null;
@@ -15549,6 +15588,11 @@ export interface paths {
                                         travellers: number;
                                         adults: number | null;
                                         children: number | null;
+                                        infants: number | null;
+                                        seniors: number | null;
+                                        durationPreference: ("3_4_days" | "5_6_days" | "7_8_days" | "8_10_days") | null;
+                                        travelMode: ("flights" | "train") | null;
+                                        itineraryStyle: ("relaxed" | "easy" | "balanced" | "packed") | null;
                                         budgetPaise: number | null;
                                         vendorPayoutPaise: number | null;
                                         message: string | null;
@@ -15582,6 +15626,11 @@ export interface paths {
                                         travellers: number;
                                         adults: number | null;
                                         children: number | null;
+                                        infants: number | null;
+                                        seniors: number | null;
+                                        durationPreference: ("3_4_days" | "5_6_days" | "7_8_days" | "8_10_days") | null;
+                                        travelMode: ("flights" | "train") | null;
+                                        itineraryStyle: ("relaxed" | "easy" | "balanced" | "packed") | null;
                                         budgetPaise: number | null;
                                         vendorPayoutPaise: number | null;
                                         message: string | null;
@@ -15614,6 +15663,8 @@ export interface paths {
                                     travellers: number;
                                     adults: number | null;
                                     children: number | null;
+                                    infants: number | null;
+                                    seniors: number | null;
                                     bookingValuePaise: number | null;
                                     payoutPaidPaise: number;
                                     /** @enum {string} */
@@ -15726,6 +15777,11 @@ export interface paths {
                                 travellers: number;
                                 adults: number | null;
                                 children: number | null;
+                                infants: number | null;
+                                seniors: number | null;
+                                durationPreference: ("3_4_days" | "5_6_days" | "7_8_days" | "8_10_days") | null;
+                                travelMode: ("flights" | "train") | null;
+                                itineraryStyle: ("relaxed" | "easy" | "balanced" | "packed") | null;
                                 budgetPaise: number | null;
                                 vendorPayoutPaise: number | null;
                                 message: string | null;
@@ -15836,6 +15892,11 @@ export interface paths {
                                 travellers: number;
                                 adults: number | null;
                                 children: number | null;
+                                infants: number | null;
+                                seniors: number | null;
+                                durationPreference: ("3_4_days" | "5_6_days" | "7_8_days" | "8_10_days") | null;
+                                travelMode: ("flights" | "train") | null;
+                                itineraryStyle: ("relaxed" | "easy" | "balanced" | "packed") | null;
                                 budgetPaise: number | null;
                                 vendorPayoutPaise: number | null;
                                 message: string | null;
@@ -16076,6 +16137,11 @@ export interface paths {
                                 travellers: number;
                                 adults: number | null;
                                 children: number | null;
+                                infants: number | null;
+                                seniors: number | null;
+                                durationPreference: ("3_4_days" | "5_6_days" | "7_8_days" | "8_10_days") | null;
+                                travelMode: ("flights" | "train") | null;
+                                itineraryStyle: ("relaxed" | "easy" | "balanced" | "packed") | null;
                                 budgetPaise: number | null;
                                 vendorPayoutPaise: number | null;
                                 message: string | null;
@@ -16227,6 +16293,8 @@ export interface paths {
                                 travellers: number;
                                 adults: number | null;
                                 children: number | null;
+                                infants: number | null;
+                                seniors: number | null;
                                 bookingValuePaise: number | null;
                                 payoutPaidPaise: number;
                                 /** @enum {string} */
@@ -16366,6 +16434,8 @@ export interface paths {
                                 travellers: number;
                                 adults: number | null;
                                 children: number | null;
+                                infants: number | null;
+                                seniors: number | null;
                                 bookingValuePaise: number | null;
                                 payoutPaidPaise: number;
                                 /** @enum {string} */
@@ -16478,6 +16548,8 @@ export interface paths {
                                 travellers: number;
                                 adults: number | null;
                                 children: number | null;
+                                infants: number | null;
+                                seniors: number | null;
                                 bookingValuePaise: number | null;
                                 payoutPaidPaise: number;
                                 /** @enum {string} */
@@ -16613,6 +16685,8 @@ export interface paths {
                                 travellers: number;
                                 adults: number | null;
                                 children: number | null;
+                                infants: number | null;
+                                seniors: number | null;
                                 bookingValuePaise: number | null;
                                 payoutPaidPaise: number;
                                 /** @enum {string} */
@@ -16758,6 +16832,8 @@ export interface paths {
                                 travellers: number;
                                 adults: number | null;
                                 children: number | null;
+                                infants: number | null;
+                                seniors: number | null;
                                 bookingValuePaise: number | null;
                                 payoutPaidPaise: number;
                                 /** @enum {string} */

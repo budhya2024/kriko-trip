@@ -2,7 +2,7 @@ import React from "react";
 import { RotateCcw } from "lucide-react";
 import { MdVerifiedUser } from "react-icons/md";
 import type { SubmittedEnquiry } from "../types";
-import { itineraryStyleTitle, travelModeLabel } from "./booking-wizard-options";
+import { durationLabel, itineraryStyleTitle, travelModeLabel } from "./booking-wizard-options";
 
 interface EnquirySuccessCardProps {
   enquiry: SubmittedEnquiry;
@@ -21,7 +21,7 @@ export default function EnquirySuccessCard({ enquiry, countryCode, onReset }: En
       value: `${enquiry.travellers} ${enquiry.travellers === 1 ? "Guest" : "Guests"}`,
       mono: false,
     },
-    { label: "Duration", value: enquiry.preferences.duration, mono: false },
+    { label: "Duration", value: durationLabel(enquiry.preferences.duration), mono: false },
     { label: "Travel Mode", value: travelModeLabel(enquiry.preferences.travelMode), mono: false },
     { label: "Itinerary Style", value: itineraryStyleTitle(enquiry.preferences.itineraryStyle), mono: false },
   ];
