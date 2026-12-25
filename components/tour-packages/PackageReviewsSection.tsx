@@ -35,7 +35,6 @@ interface PackageReviewsSectionProps {
   packageSlug?: string;
 }
 
-const MIN_REVIEW_LENGTH = 10;
 const REVIEWS_PAGE_SIZE = 10;
 const COLLAPSED_REVIEW_COUNT = 3;
 
@@ -68,8 +67,6 @@ export default function PackageReviewsSection({
   const [isWritingReview, setIsWritingReview] = useState(false);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [reviewRating, setReviewRating] = useState(5);
-  const [reviewTitle, setReviewTitle] = useState("");
-  const [reviewTripType, setReviewTripType] = useState<"couple" | "family" | "friends" | "solo">("family");
   const [reviewComment, setReviewComment] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -172,7 +169,7 @@ export default function PackageReviewsSection({
 
   const handleReviewSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!packageSlug || !isLoggedIn || !user || reviewComment.trim().length < MIN_REVIEW_LENGTH) return;
+    if (!packageSlug || !isLoggedIn || !user || !reviewComment.trim()) return;
 
     setIsSubmitting(true);
     setSubmitError(null);
@@ -181,14 +178,11 @@ export default function PackageReviewsSection({
       const result = await submitReview(packageSlug, {
         rating: reviewRating,
         comment: reviewComment.trim(),
-        title: reviewTitle.trim() || null,
-        tripType: reviewTripType,
         authorLocation: user.location || null,
       });
 
       setIsWritingReview(false);
       setReviewComment("");
-      setReviewTitle("");
       setReviewRating(5);
       setHasAlreadyReviewed(true);
 
@@ -293,7 +287,7 @@ export default function PackageReviewsSection({
             onClick={() => setIsWritingReview(false)}
           />
 
-          <div className="relative w-full max-w-[480px] bg-white rounded-xl border border-gray-200 overflow-hidden z-10 max-h-[92vh] flex flex-col shadow-xl animate-in fade-in duration-150">
+          <div className="relative w-full max-w-[440px] bg-white rounded-xl border border-gray-200 overflow-hidden z-10 max-h-[92vh] flex flex-col shadow-xl animate-in fade-in duration-150">
             <div className="px-5 py-4 flex items-center justify-between border-b border-gray-100 bg-[#F8FAFC]">
               <div className="min-w-0 pr-3">
                 <h3
@@ -397,60 +391,17 @@ export default function PackageReviewsSection({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-gray-700 mb-1">
-                    Trip Type
+                  <label className="block text-xs font-medium text-gray-700 mb-1.5">
+                    Your Review <span className="text-red-500">*</span>
                   </label>
-                  <select
-                    value={reviewTripType}
-                    onChange={(e) => setReviewTripType(e.target.value as "couple" | "family" | "friends" | "solo")}
-                    className="w-full px-3 py-2 rounded-sm border border-gray-300 bg-white text-xs sm:text-sm text-gray-800 outline-none focus:border-[#1877F2]"
-                  >
-                    <option value="family">Family Trip</option>
-                    <option value="couple">Couple Trip</option>
-                    <option value="friends">Friends Trip</option>
-                    <option value="solo">Solo Trip</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-medium text-gray-700 mb-1">
-                    Headline / Title (optional)
-                  </label>
-                  <input
-                    type="text"
-                    maxLength={200}
-                    placeholder="e.g. Memorable family vacation with great hospitality"
-                    value={reviewTitle}
-                    onChange={(e) => setReviewTitle(e.target.value)}
-                    className="w-full px-3 py-2 rounded-sm border border-gray-300 bg-white text-xs sm:text-sm text-gray-800 outline-none focus:border-[#1877F2]"
-                  />
-                </div>
-
-                <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <label className="text-xs font-medium text-gray-700">
-                      Your Review <span className="text-red-500">*</span>
-                    </label>
-                    <span className="text-[11px] text-gray-400">
-                      {reviewComment.length}/2000
-                    </span>
-                  </div>
                   <textarea
                     rows={4}
                     required
-                    minLength={MIN_REVIEW_LENGTH}
-                    maxLength={2000}
-                    placeholder="Tell other travelers about your tour experience, accommodation, transport, and memorable moments..."
+                    placeholder="Tell other travelers about your trip experience, hotels, transfers, and highlights..."
                     value={reviewComment}
                     onChange={(e) => setReviewComment(e.target.value)}
-                    aria-describedby="review-comment-hint"
                     className="w-full px-3 py-2.5 rounded-sm border border-gray-300 focus:border-[#1877F2] bg-white text-xs sm:text-sm text-gray-800 outline-none resize-none"
                   />
-                  {reviewComment.trim().length < MIN_REVIEW_LENGTH && (
-                    <p id="review-comment-hint" className="mt-1 text-[11px] text-gray-500">
-                      Write at least {MIN_REVIEW_LENGTH} characters ({reviewComment.trim().length}/{MIN_REVIEW_LENGTH}).
-                    </p>
-                  )}
                 </div>
 
                 <div className="pt-2 flex items-center justify-end gap-2.5 border-t border-gray-100">
@@ -463,7 +414,7 @@ export default function PackageReviewsSection({
                   </button>
                   <button
                     type="submit"
-                    disabled={isSubmitting || reviewComment.trim().length < MIN_REVIEW_LENGTH}
+                    disabled={isSubmitting}
                     className="inline-flex items-center gap-1.5 px-5 py-2 rounded-sm bg-[#1877F2] hover:bg-[#00285C] disabled:opacity-50 text-white text-xs sm:text-sm font-medium shadow-2xs transition-colors cursor-pointer"
                   >
                     <Send className="w-3.5 h-3.5" />
@@ -635,24 +586,6 @@ export default function PackageReviewsSection({
                     {review.comment}
                   </p>
                 </div>
-
-                {review.adminReply && (
-                  <div className="rounded-lg bg-blue-50/60 border border-blue-100 p-3 text-xs space-y-1">
-                    <div className="flex items-center justify-between text-gray-600 font-semibold text-[11px]">
-                      <span className="text-[#00285C] flex items-center gap-1">
-                        <span>Response from KrikoTrip</span>
-                      </span>
-                      {review.adminRepliedAt && (
-                        <span className="text-gray-400 font-normal">
-                          {formatDate(review.adminRepliedAt)}
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-gray-700 leading-relaxed">
-                      {review.adminReply}
-                    </p>
-                  </div>
-                )}
 
                 <div className="pt-2 border-t border-gray-100 flex items-center justify-between text-xs">
                   <button
