@@ -377,7 +377,7 @@ export default function PackageItinerarySection({
                           {dayItem.meals && (
                             <DayDetailRow icon={MealsIcon} label="Meals" value={dayItem.meals} />
                           )}
-                          {stay && <DayDetailRow icon={StayIcon} label="Accommodation" value={stay} />}
+                          {stay && <DayDetailRow icon={StayIcon} label="Accomodation" value={stay} />}
                         </div>
 
                         {photos.length > 0 && <DayPhotoStrip photos={photos} title={dayItem.title} />}
@@ -433,7 +433,7 @@ export default function PackageItinerarySection({
 
       {faqs.length > 0 && (
         <div className="mt-10">
-          <h2 className={SECTION_HEADING_CLASS}>Frequently Asked Questions</h2>
+          <h2 className={SECTION_HEADING_CLASS}>Frequently Asked &amp; Question</h2>
           <PackageFaqList faqs={faqs} />
         </div>
       )}

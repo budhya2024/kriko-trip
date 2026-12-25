@@ -5,23 +5,17 @@ import type { PricingDisplay } from "@/lib/pricing-display";
 
 interface MobileBookingBarProps {
   pricing: PricingDisplay;
-  extraSavingsPaise: number;
-  finalPricePaise: number;
   isHidden: boolean;
   onBookNow: () => void;
 }
 
 export default function MobileBookingBar({
   pricing,
-  extraSavingsPaise,
-  finalPricePaise,
   isHidden,
   onBookNow,
 }: MobileBookingBarProps) {
-  const hasExtraSavings = extraSavingsPaise > 0;
-  const displayPricePaise = hasExtraSavings ? finalPricePaise : pricing.pricePaise;
   const showOriginal =
-    pricing.originalPricePaise !== null && pricing.originalPricePaise > displayPricePaise;
+    pricing.originalPricePaise !== null && pricing.originalPricePaise > pricing.pricePaise;
 
   return (
     <aside
@@ -41,27 +35,20 @@ export default function MobileBookingBar({
         </div>
         <div className="flex items-baseline gap-1">
           <span className="text-lg font-semibold text-gray-900 leading-tight">
-            {formatInr(displayPricePaise)}
+            {formatInr(pricing.pricePaise)}
           </span>
           <span className="text-[11px] text-gray-400 font-normal">
-            {hasExtraSavings ? "total" : "/ person"}
+            / person
           </span>
         </div>
-        {hasExtraSavings ? (
-          <div className="mt-1">
-            <span className="badge-shine relative overflow-hidden inline-flex items-center gap-1 px-2.5 py-0.5 bg-gradient-to-r from-emerald-600 to-teal-600 text-white text-[10px] font-medium shadow-2xs rounded-md">
-              <Tag className="w-2.5 h-2.5 stroke-[2.2]" />
-              <span>Save {formatInr(pricing.savePaise + extraSavingsPaise)}</span>
-            </span>
-          </div>
-        ) : pricing.hasDiscount ? (
+        {pricing.hasDiscount && (
           <div className="mt-1">
             <span className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-gradient-to-r from-[#F59E0B] to-[#F97316] text-white text-[10px] font-medium rounded-md">
               <Tag className="w-2.5 h-2.5 stroke-[2.2]" />
               <span>Save {pricing.saveFormatted}</span>
             </span>
           </div>
-        ) : null}
+        )}
       </div>
 
       <button

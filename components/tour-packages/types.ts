@@ -75,12 +75,6 @@ export interface TourPackage {
 
 export type SortOption = 'popular' | 'price-low' | 'price-high' | 'duration' | 'newest'
 
-export interface AppliedCoupon {
-  code: string
-  discountPaise: number
-  discountText: string
-}
-
 export type TravellerGroupId = 'adults' | 'children' | 'infants' | 'seniors'
 
 export type TravellerCounts = Record<TravellerGroupId, number>

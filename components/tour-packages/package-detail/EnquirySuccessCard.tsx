@@ -62,7 +62,7 @@ export default function EnquirySuccessCard({ enquiry, countryCode, onReset }: En
           <strong>
             {countryCode} {enquiry.phone}
           </strong>{" "}
-          shortly.
+          within 15 minutes.
         </p>
       </div>
 

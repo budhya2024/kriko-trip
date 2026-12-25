@@ -4,17 +4,14 @@ import React, { useEffect, useRef, useState } from "react";
 import { ArrowRight, ChevronLeft, Send, XCircle } from "lucide-react";
 import { MdVerifiedUser } from "react-icons/md";
 import { useAuth } from "@/components/shared/AuthContext";
-import { useSiteSettings } from "@/components/shared/SettingsContext";
-import { submitEnquiry, validateCoupon } from "@/lib/api/enquiries";
+import { submitEnquiry } from "@/lib/api/enquiries";
 import { toUserMessage } from "@/lib/api/errors";
 import { newIdempotencyKey } from "@/lib/idempotency";
 import { toPaise } from "@/lib/format";
-import { estimateLoyaltyRedemption } from "@/lib/loyalty-estimate";
 import { getPricingDisplay } from "@/lib/pricing-display";
 import { enquiryFormSchema, type EnquiryFormField } from "@/lib/validation/forms";
 import { apiFieldErrors, validateForm, type FieldErrors } from "@/lib/validation/field-errors";
 import type {
-  AppliedCoupon,
   SubmittedEnquiry,
   TourPackage,
   TravellerCounts,
@@ -22,10 +19,7 @@ import type {
   TripPreferences,
 } from "../types";
 import BookingContactStep, { type ContactTextField, type ContactValues } from "./BookingContactStep";
-import BookingCouponField from "./BookingCouponField";
-import BookingLoyaltyField from "./BookingLoyaltyField";
 import { BookingDurationStep, BookingItineraryStep, BookingTravellersStep } from "./BookingPreferenceSteps";
-import BookingPriceBreakdown from "./BookingPriceBreakdown";
 import BookingPriceCard from "./BookingPriceCard";
 import EnquirySuccessCard from "./EnquirySuccessCard";
 import MobileBookingBar from "./MobileBookingBar";
@@ -89,7 +83,6 @@ const scrollToElement = (el: HTMLElement) => {
 };
 
 export default function PackageBookingSidebar({ pkg }: PackageBookingSidebarProps) {
-  const settings = useSiteSettings();
   const { user, isLoggedIn, refreshMe } = useAuth();
 
   const [countryCode, setCountryCode] = useState(INDIA_COUNTRY_CODE);
@@ -101,12 +94,6 @@ export default function PackageBookingSidebar({ pkg }: PackageBookingSidebarProp
   const [isSubmittingQuote, setIsSubmittingQuote] = useState(false);
   const [submittedEnquiry, setSubmittedEnquiry] = useState<SubmittedEnquiry | null>(null);
   const [submitError, setSubmitError] = useState("");
-
-  const [applyLoyalty, setApplyLoyalty] = useState(false);
-  const [couponInput, setCouponInput] = useState("");
-  const [couponError, setCouponError] = useState("");
-  const [isValidatingCoupon, setIsValidatingCoupon] = useState(false);
-  const [appliedCoupon, setAppliedCoupon] = useState<AppliedCoupon | null>(null);
 
   const bookingFormRef = useRef<HTMLDivElement>(null);
   const [isFormInView, setIsFormInView] = useState(false);
@@ -129,21 +116,6 @@ export default function PackageBookingSidebar({ pkg }: PackageBookingSidebarProp
     pkg.nights && pkg.days ? `${pkg.nights} Nights / ${pkg.days} Days` : pkg.duration;
 
   const travellersCount = countTravellers(preferences.travellers);
-  const estimatePaise = unitPricePaise * travellersCount;
-  const availableLoyaltyPoints = isLoggedIn && user ? user.loyaltyPoints : 0;
-  const pointValuePaise = settings.loyaltyDisplay?.pointValuePaise ?? 100;
-  const couponDiscountPaise = appliedCoupon ? Math.min(estimatePaise, appliedCoupon.discountPaise) : 0;
-  const loyaltyEstimate = estimateLoyaltyRedemption({
-    availablePoints: availableLoyaltyPoints,
-    estimatePaise,
-    couponDiscountPaise,
-    pointValuePaise,
-    redeemMaxPercentOfOrder: settings.loyaltyDisplay?.redeemMaxPercentOfOrder ?? 100,
-  });
-  const loyaltyDiscountPaise = applyLoyalty ? loyaltyEstimate.discountPaise : 0;
-  const totalSavingsPaise = couponDiscountPaise + loyaltyDiscountPaise;
-  const finalPricePaise = Math.max(0, estimatePaise - totalSavingsPaise);
-  const publicCoupons = settings.publicCoupons ?? [];
 
   const scrollToBookingForm = () => {
     const el = bookingFormRef.current;
@@ -178,44 +150,6 @@ export default function PackageBookingSidebar({ pkg }: PackageBookingSidebarProp
     return () => clearTimeout(timer);
   }, []);
 
-  const handleApplyCoupon = async (codeToApply?: string, travellers = travellersCount) => {
-    const raw = (codeToApply || couponInput).trim().toUpperCase();
-    if (!raw) {
-      setCouponError("Please enter a valid coupon code");
-      return;
-    }
-
-    setIsValidatingCoupon(true);
-    setCouponError("");
-
-    try {
-      const res = await validateCoupon({
-        code: raw,
-        packageSlug: pkg.slug,
-        travellers,
-      });
-
-      setAppliedCoupon({
-        code: res.code,
-        discountPaise: res.discountPaise,
-        discountText: res.discountType === "percent" ? "PERCENT OFF" : "FLAT OFF",
-      });
-      setCouponError("");
-      setCouponInput("");
-    } catch (err: unknown) {
-      setCouponError(toUserMessage(err));
-      setAppliedCoupon(null);
-    } finally {
-      setIsValidatingCoupon(false);
-    }
-  };
-
-  const handleRemoveCoupon = () => {
-    setAppliedCoupon(null);
-    setCouponError("");
-    setCouponInput("");
-  };
-
   const revalidateContact = (nextContact: ContactValues, code: string, travellers: TravellerCounts) => {
     if (!hasAttemptedContact) return;
     const result = validateForm(enquiryFormSchema, toValidationValues(nextContact, code, travellers, ""));
@@ -225,10 +159,6 @@ export default function PackageBookingSidebar({ pkg }: PackageBookingSidebarProp
   const updateTravellers = (travellers: TravellerCounts) => {
     setPreferences((prev) => ({ ...prev, travellers }));
     revalidateContact(contact, countryCode, travellers);
-    const nextCount = countTravellers(travellers);
-    if (appliedCoupon && nextCount > 0 && nextCount !== travellersCount) {
-      void handleApplyCoupon(appliedCoupon.code, nextCount);
-    }
   };
 
   const updateContactField = (field: ContactTextField, value: string) => {
@@ -312,8 +242,7 @@ export default function PackageBookingSidebar({ pkg }: PackageBookingSidebarProp
           phone: result.data.phone,
           message: result.data.message,
           pagePath: window.location.pathname,
-          couponCode: appliedCoupon?.code || null,
-          redeemLoyaltyPoints: applyLoyalty,
+          redeemLoyaltyPoints: false,
         },
         newIdempotencyKey(),
       );
@@ -328,8 +257,6 @@ export default function PackageBookingSidebar({ pkg }: PackageBookingSidebarProp
         phone: result.data.phone,
         preferences,
       });
-      setApplyLoyalty(false);
-      setAppliedCoupon(null);
     } catch (err: unknown) {
       const fieldErrors = apiFieldErrors(err, ENQUIRY_API_FIELDS);
       setEnquiryErrors(fieldErrors);
@@ -386,55 +313,15 @@ export default function PackageBookingSidebar({ pkg }: PackageBookingSidebarProp
         selected={preferences.itineraryStyle}
         onSelect={(itineraryStyle) => setPreferences((prev) => ({ ...prev, itineraryStyle }))}
       >
-        <div className="pt-2 space-y-3">
-          <BookingCouponField
-            appliedCoupon={appliedCoupon}
-            couponInput={couponInput}
-            couponError={couponError}
-            couponDiscountPaise={couponDiscountPaise}
-            isValidating={isValidatingCoupon}
-            publicCoupons={publicCoupons}
-            onChangeInput={(value) => {
-              setCouponInput(value);
-              setCouponError("");
-            }}
-            onApply={(code) => void handleApplyCoupon(code)}
-            onRemove={handleRemoveCoupon}
-          />
-
-          <BookingLoyaltyField
-            isSignedIn={Boolean(isLoggedIn && user)}
-            isApplied={applyLoyalty}
-            availablePoints={availableLoyaltyPoints}
-            pointValuePaise={pointValuePaise}
-            pointsUsed={loyaltyEstimate.pointsUsed}
-            discountPaise={loyaltyDiscountPaise}
-            onApply={() => setApplyLoyalty(true)}
-            onRemove={() => setApplyLoyalty(false)}
-          />
-
-          {totalSavingsPaise > 0 && (
-            <BookingPriceBreakdown
-              travellersCount={travellersCount}
-              estimatePaise={estimatePaise}
-              couponCode={appliedCoupon?.code ?? null}
-              couponDiscountPaise={couponDiscountPaise}
-              loyaltyPointsUsed={loyaltyEstimate.pointsUsed}
-              loyaltyDiscountPaise={loyaltyDiscountPaise}
-              finalPricePaise={finalPricePaise}
-            />
-          )}
-
-          {submitError && (
-            <div
-              role="alert"
-              className="p-2.5 bg-red-50 border border-red-200 rounded-lg text-xs text-red-700 flex items-center gap-2"
-            >
-              <XCircle className="w-4 h-4 shrink-0 text-red-600" />
-              <span>{submitError}</span>
-            </div>
-          )}
-        </div>
+        {submitError && (
+          <div
+            role="alert"
+            className="mt-3 p-2.5 bg-red-50 border border-red-200 rounded-lg text-xs text-red-700 flex items-center gap-2"
+          >
+            <XCircle className="w-4 h-4 shrink-0 text-red-600" />
+            <span>{submitError}</span>
+          </div>
+        )}
       </BookingItineraryStep>
     );
   };
@@ -543,8 +430,6 @@ export default function PackageBookingSidebar({ pkg }: PackageBookingSidebarProp
 
       <MobileBookingBar
         pricing={pricing}
-        extraSavingsPaise={totalSavingsPaise}
-        finalPricePaise={finalPricePaise}
         isHidden={isFormInView}
         onBookNow={scrollToBookingForm}
       />

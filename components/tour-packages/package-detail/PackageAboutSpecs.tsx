@@ -36,7 +36,7 @@ const describeAccommodation = (pkg: TourPackage): string | undefined => {
 const buildSpecItems = (pkg: TourPackage): SpecItem[] => {
   const facts = pkg.tripFacts;
   const candidates: SpecCandidate[] = [
-    { label: "Accommodation", value: describeAccommodation(pkg), icon: Building },
+    { label: "Accomodation", value: describeAccommodation(pkg), icon: Building },
     { label: "Meals", value: facts?.meals || summarizeItineraryMeals(pkg.itinerary ?? []), icon: Utensils },
     { label: "Transportation", value: facts?.transport, icon: Car },
     { label: "Group Size", value: facts?.groupSize, icon: Users },
