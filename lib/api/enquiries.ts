@@ -32,8 +32,8 @@ export async function submitCallbackRequest(
   return apiSend<SubmitCallbackResult>('/callback-requests', 'POST', input, idempotencyHeaders(idempotencyKey))
 }
 
-export async function fetchMyBookings(): Promise<CustomerBooking[]> {
-  return apiGet<CustomerBooking[]>('/me/bookings?limit=50')
+export async function fetchMyBookings(signal?: AbortSignal): Promise<CustomerBooking[]> {
+  return apiGet<CustomerBooking[]>('/me/bookings?limit=50', { signal })
 }
 
 export async function downloadMyBookingVoucher(reference: string): Promise<void> {

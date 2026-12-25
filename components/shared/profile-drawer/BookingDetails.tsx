@@ -25,13 +25,14 @@ import {
   BOOKING_FALLBACK_IMAGE,
   TO_BE_CONFIRMED,
   baseFareRupees,
+  bookingStatusBadgeClass,
   formatRupees,
   formatTravelDates,
   formatTravellers,
   formatTripDuration,
-  isConfirmed,
   isVoucherReady,
   paymentStatusLabel,
+  showsBookingStatusTick,
 } from "./booking-display";
 
 const VOUCHER_ERROR_MESSAGE = "We couldn't download your voucher. Please try again.";
@@ -107,13 +108,9 @@ export default function BookingDetails({ booking, onBack }: BookingDetailsProps)
           <span className="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-black/60 backdrop-blur-xs text-white">
             #{booking.bookingId}
           </span>
-          <span
-            className={cn(
-              "px-2 py-0.5 rounded-md text-[10px] font-bold",
-              isConfirmed(booking) ? "bg-emerald-500 text-white" : "bg-blue-600 text-white",
-            )}
-          >
-            ✓ {booking.status}
+          <span className={cn("px-2 py-0.5 rounded-md text-[10px] font-bold", bookingStatusBadgeClass(booking, "solid"))}>
+            {showsBookingStatusTick(booking) && "✓ "}
+            {booking.status}
           </span>
         </div>
 

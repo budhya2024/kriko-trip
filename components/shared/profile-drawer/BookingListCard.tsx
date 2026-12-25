@@ -2,7 +2,7 @@ import Image from "next/image";
 import { Calendar, ChevronRight, MapPin } from "lucide-react";
 import type { CustomerBooking } from "@/lib/api/contracts";
 import { cn } from "@/lib/utils";
-import { BOOKING_FALLBACK_IMAGE, formatRupees, formatTravelDates, isConfirmed } from "./booking-display";
+import { BOOKING_FALLBACK_IMAGE, bookingStatusBadgeClass, formatRupees, formatTravelDates } from "./booking-display";
 
 interface BookingListCardProps {
   booking: CustomerBooking;
@@ -30,10 +30,7 @@ export default function BookingListCard({ booking, onSelect }: BookingListCardPr
           <div className="flex items-center justify-between gap-1">
             <span className="text-[10px] font-mono text-gray-400">#{booking.bookingId}</span>
             <span
-              className={cn(
-                "px-2 py-0.5 rounded-md text-[10px] font-semibold",
-                isConfirmed(booking) ? "bg-emerald-50 text-emerald-700" : "bg-blue-50 text-blue-700",
-              )}
+              className={cn("px-2 py-0.5 rounded-md text-[10px] font-semibold", bookingStatusBadgeClass(booking, "soft"))}
             >
               {booking.status}
             </span>

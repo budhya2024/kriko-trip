@@ -5110,6 +5110,7 @@ export interface paths {
                                 reviewConfig: {
                                     autoApproveVerified: boolean;
                                 };
+                                vendorCancelCutoffDays: number;
                                 updatedByUserId: string | null;
                                 createdAt: string;
                                 updatedAt: string;
@@ -5199,6 +5200,7 @@ export interface paths {
                         reviewConfig?: {
                             autoApproveVerified: boolean;
                         };
+                        vendorCancelCutoffDays?: number;
                     };
                 };
             };
@@ -5241,6 +5243,7 @@ export interface paths {
                                 reviewConfig: {
                                     autoApproveVerified: boolean;
                                 };
+                                vendorCancelCutoffDays: number;
                                 updatedByUserId: string | null;
                                 createdAt: string;
                                 updatedAt: string;
@@ -10539,7 +10542,7 @@ export interface paths {
                                 infants: number | null;
                                 seniors: number | null;
                                 /** @enum {string} */
-                                status: "Confirmed" | "Completed" | "Cancelled" | "Pending" | "In Progress" | "New";
+                                status: "Pending" | "Confirmed" | "Completed" | "Cancelled";
                                 /** @enum {string} */
                                 rawStatus: "new" | "pending" | "in_progress" | "confirmed" | "completed" | "cancelled";
                                 amount: number;
@@ -10644,7 +10647,7 @@ export interface paths {
                                 infants: number | null;
                                 seniors: number | null;
                                 /** @enum {string} */
-                                status: "Confirmed" | "Completed" | "Cancelled" | "Pending" | "In Progress" | "New";
+                                status: "Pending" | "Confirmed" | "Completed" | "Cancelled";
                                 /** @enum {string} */
                                 rawStatus: "new" | "pending" | "in_progress" | "confirmed" | "completed" | "cancelled";
                                 amount: number;
@@ -10890,7 +10893,10 @@ export interface paths {
                                 mealPlan: string | null;
                                 pickupPoint: string | null;
                                 assignedVendorId: string | null;
-                                vendorLeadStatus: string;
+                                assignedVendorName: string | null;
+                                /** @enum {string} */
+                                vendorLeadStatus: "unassigned" | "sent_to_vendor" | "accepted" | "declined";
+                                openOfferCount: number;
                                 confirmedAt: string | null;
                                 completedAt: string | null;
                                 cancelledAt: string | null;
@@ -11016,7 +11022,10 @@ export interface paths {
                                 mealPlan: string | null;
                                 pickupPoint: string | null;
                                 assignedVendorId: string | null;
-                                vendorLeadStatus: string;
+                                assignedVendorName: string | null;
+                                /** @enum {string} */
+                                vendorLeadStatus: "unassigned" | "sent_to_vendor" | "accepted" | "declined";
+                                openOfferCount: number;
                                 confirmedAt: string | null;
                                 completedAt: string | null;
                                 cancelledAt: string | null;
@@ -11045,6 +11054,16 @@ export interface paths {
                                 cancelReason: string | null;
                                 inclusionsSnapshot: string[] | null;
                                 allowedTransitions: ("new" | "pending" | "in_progress" | "confirmed" | "completed" | "cancelled")[];
+                                vendorOffers: {
+                                    /** Format: uuid */
+                                    vendorId: string;
+                                    vendorName: string;
+                                    /** @enum {string} */
+                                    status: "open" | "declined" | "accepted" | "closed" | "cancelled" | "removed";
+                                    note: string | null;
+                                    sentAt: string;
+                                    respondedAt: string | null;
+                                }[];
                                 couponRedemption: {
                                     code: string;
                                     discountPaise: number;
@@ -11085,6 +11104,98 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/enquiries/{id}/vendor-broadcast": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Open the lead to every eligible vendor of its destination, except vendors who cancelled it */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Offers opened; sentCount 0 leaves the lead unassigned */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** @enum {string} */
+                                vendorLeadStatus: "unassigned" | "sent_to_vendor" | "accepted" | "declined";
+                                sentCount: number;
+                            };
+                        };
+                    };
+                };
+                /** @description The lead has no destination */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Enquiry not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description The lead is closed or already owned by a vendor */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -11168,7 +11279,10 @@ export interface paths {
                                 mealPlan: string | null;
                                 pickupPoint: string | null;
                                 assignedVendorId: string | null;
-                                vendorLeadStatus: string;
+                                assignedVendorName: string | null;
+                                /** @enum {string} */
+                                vendorLeadStatus: "unassigned" | "sent_to_vendor" | "accepted" | "declined";
+                                openOfferCount: number;
                                 confirmedAt: string | null;
                                 completedAt: string | null;
                                 cancelledAt: string | null;
@@ -11197,6 +11311,16 @@ export interface paths {
                                 cancelReason: string | null;
                                 inclusionsSnapshot: string[] | null;
                                 allowedTransitions: ("new" | "pending" | "in_progress" | "confirmed" | "completed" | "cancelled")[];
+                                vendorOffers: {
+                                    /** Format: uuid */
+                                    vendorId: string;
+                                    vendorName: string;
+                                    /** @enum {string} */
+                                    status: "open" | "declined" | "accepted" | "closed" | "cancelled" | "removed";
+                                    note: string | null;
+                                    sentAt: string;
+                                    respondedAt: string | null;
+                                }[];
                                 couponRedemption: {
                                     code: string;
                                     discountPaise: number;
@@ -11294,7 +11418,10 @@ export interface paths {
                                 mealPlan: string | null;
                                 pickupPoint: string | null;
                                 assignedVendorId: string | null;
-                                vendorLeadStatus: string;
+                                assignedVendorName: string | null;
+                                /** @enum {string} */
+                                vendorLeadStatus: "unassigned" | "sent_to_vendor" | "accepted" | "declined";
+                                openOfferCount: number;
                                 confirmedAt: string | null;
                                 completedAt: string | null;
                                 cancelledAt: string | null;
@@ -11323,6 +11450,16 @@ export interface paths {
                                 cancelReason: string | null;
                                 inclusionsSnapshot: string[] | null;
                                 allowedTransitions: ("new" | "pending" | "in_progress" | "confirmed" | "completed" | "cancelled")[];
+                                vendorOffers: {
+                                    /** Format: uuid */
+                                    vendorId: string;
+                                    vendorName: string;
+                                    /** @enum {string} */
+                                    status: "open" | "declined" | "accepted" | "closed" | "cancelled" | "removed";
+                                    note: string | null;
+                                    sentAt: string;
+                                    respondedAt: string | null;
+                                }[];
                                 couponRedemption: {
                                     code: string;
                                     discountPaise: number;
@@ -12581,8 +12718,8 @@ export interface paths {
                          * @enum {string}
                          */
                         portalRole: "vendor_admin" | "vendor_manager" | "staff";
-                        /** @default [] */
-                        destinationIds: string[];
+                        /** Format: uuid */
+                        destinationId: string;
                         notes?: string | null;
                         gstNumber?: string | null;
                         maxActiveBookings?: number | null;
@@ -13507,7 +13644,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Update assigned vendor destination territories */
+        /** Set the single destination a vendor covers */
         put: {
             parameters: {
                 query?: never;
@@ -13520,7 +13657,8 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
-                        destinationIds: string[];
+                        /** Format: uuid */
+                        destinationId: string;
                     };
                 };
             };
@@ -13870,7 +14008,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Assign or reassign an enquiry to a vendor */
+        /** Give a lead to a vendor at once (no acceptance needed), reassign it, or remove the partner with vendorId null */
         put: {
             parameters: {
                 query?: never;
@@ -13896,62 +14034,45 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            /** Format: uuid */
-                            id: string;
-                            assignedVendorId: string | null;
-                            vendorLeadStatus: string;
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                assignedVendorId: string | null;
+                                /** @enum {string} */
+                                vendorLeadStatus: "unassigned" | "sent_to_vendor" | "accepted" | "declined";
+                            };
                         };
                     };
                 };
-            };
-        };
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/admin/enquiries/{id}/vendor-response": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Record vendor lead response (on behalf of vendor or direct) */
-        put: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        /** @enum {string} */
-                        decision: "accepted" | "declined";
-                        note?: string | null;
-                    };
-                };
-            };
-            responses: {
-                /** @description Vendor lead response recorded */
-                200: {
+                /** @description Vendor is not active or the enquiry is closed */
+                400: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
                         "application/json": {
-                            /** Format: uuid */
-                            id: string;
-                            status: string;
-                            vendorLeadStatus: string;
-                            vendorRespondedAt: string | null;
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Enquiry or vendor not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
                         };
                     };
                 };
@@ -15498,8 +15619,8 @@ export interface paths {
                                         id: string;
                                         reference: string;
                                         /** @enum {string} */
-                                        status: "new" | "accepted" | "rejected" | "converted";
-                                        customerName: string;
+                                        status: "new" | "accepted" | "converted" | "rejected" | "taken" | "closed" | "cancelled" | "reassigned";
+                                        customerName: string | null;
                                         customerEmail: string | null;
                                         customerPhone: string | null;
                                         phoneCountryCode: string | null;
@@ -15529,6 +15650,10 @@ export interface paths {
                                         responseDeadline: string | null;
                                         respondedAt: string | null;
                                         rejectionReason: string | null;
+                                        cancelReason: string | null;
+                                        canCancel: boolean;
+                                        cancelUntil: string | null;
+                                        cancelBlockedReason: string | null;
                                         createdAt: string;
                                     }[];
                                     new: {
@@ -15536,8 +15661,8 @@ export interface paths {
                                         id: string;
                                         reference: string;
                                         /** @enum {string} */
-                                        status: "new" | "accepted" | "rejected" | "converted";
-                                        customerName: string;
+                                        status: "new" | "accepted" | "converted" | "rejected" | "taken" | "closed" | "cancelled" | "reassigned";
+                                        customerName: string | null;
                                         customerEmail: string | null;
                                         customerPhone: string | null;
                                         phoneCountryCode: string | null;
@@ -15567,6 +15692,10 @@ export interface paths {
                                         responseDeadline: string | null;
                                         respondedAt: string | null;
                                         rejectionReason: string | null;
+                                        cancelReason: string | null;
+                                        canCancel: boolean;
+                                        cancelUntil: string | null;
+                                        cancelBlockedReason: string | null;
                                         createdAt: string;
                                     }[];
                                     accepted: {
@@ -15574,8 +15703,8 @@ export interface paths {
                                         id: string;
                                         reference: string;
                                         /** @enum {string} */
-                                        status: "new" | "accepted" | "rejected" | "converted";
-                                        customerName: string;
+                                        status: "new" | "accepted" | "converted" | "rejected" | "taken" | "closed" | "cancelled" | "reassigned";
+                                        customerName: string | null;
                                         customerEmail: string | null;
                                         customerPhone: string | null;
                                         phoneCountryCode: string | null;
@@ -15605,6 +15734,10 @@ export interface paths {
                                         responseDeadline: string | null;
                                         respondedAt: string | null;
                                         rejectionReason: string | null;
+                                        cancelReason: string | null;
+                                        canCancel: boolean;
+                                        cancelUntil: string | null;
+                                        cancelBlockedReason: string | null;
                                         createdAt: string;
                                     }[];
                                     rejected: {
@@ -15612,8 +15745,8 @@ export interface paths {
                                         id: string;
                                         reference: string;
                                         /** @enum {string} */
-                                        status: "new" | "accepted" | "rejected" | "converted";
-                                        customerName: string;
+                                        status: "new" | "accepted" | "converted" | "rejected" | "taken" | "closed" | "cancelled" | "reassigned";
+                                        customerName: string | null;
                                         customerEmail: string | null;
                                         customerPhone: string | null;
                                         phoneCountryCode: string | null;
@@ -15643,6 +15776,10 @@ export interface paths {
                                         responseDeadline: string | null;
                                         respondedAt: string | null;
                                         rejectionReason: string | null;
+                                        cancelReason: string | null;
+                                        canCancel: boolean;
+                                        cancelUntil: string | null;
+                                        cancelBlockedReason: string | null;
                                         createdAt: string;
                                     }[];
                                 };
@@ -15736,13 +15873,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List leads assigned to this vendor */
+        /** List leads offered to this vendor; contact details are null until this vendor owns the lead */
         get: {
             parameters: {
                 query: {
                     page: number;
                     limit: number;
-                    status?: "new" | "accepted" | "rejected" | "converted";
+                    status?: "new" | "accepted" | "converted" | "rejected" | "taken" | "closed" | "cancelled" | "reassigned";
                     q?: string;
                 };
                 header?: never;
@@ -15763,8 +15900,8 @@ export interface paths {
                                 id: string;
                                 reference: string;
                                 /** @enum {string} */
-                                status: "new" | "accepted" | "rejected" | "converted";
-                                customerName: string;
+                                status: "new" | "accepted" | "converted" | "rejected" | "taken" | "closed" | "cancelled" | "reassigned";
+                                customerName: string | null;
                                 customerEmail: string | null;
                                 customerPhone: string | null;
                                 phoneCountryCode: string | null;
@@ -15794,6 +15931,10 @@ export interface paths {
                                 responseDeadline: string | null;
                                 respondedAt: string | null;
                                 rejectionReason: string | null;
+                                cancelReason: string | null;
+                                canCancel: boolean;
+                                cancelUntil: string | null;
+                                cancelBlockedReason: string | null;
                                 createdAt: string;
                             }[];
                             meta: {
@@ -15878,8 +16019,8 @@ export interface paths {
                                 id: string;
                                 reference: string;
                                 /** @enum {string} */
-                                status: "new" | "accepted" | "rejected" | "converted";
-                                customerName: string;
+                                status: "new" | "accepted" | "converted" | "rejected" | "taken" | "closed" | "cancelled" | "reassigned";
+                                customerName: string | null;
                                 customerEmail: string | null;
                                 customerPhone: string | null;
                                 phoneCountryCode: string | null;
@@ -15909,6 +16050,10 @@ export interface paths {
                                 responseDeadline: string | null;
                                 respondedAt: string | null;
                                 rejectionReason: string | null;
+                                cancelReason: string | null;
+                                canCancel: boolean;
+                                cancelUntil: string | null;
+                                cancelBlockedReason: string | null;
                                 createdAt: string;
                                 notes: {
                                     /** Format: uuid */
@@ -15990,7 +16135,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Add a vendor note to a lead */
+        /** Add a vendor note to a lead this vendor owns */
         post: {
             parameters: {
                 query?: never;
@@ -16075,6 +16220,22 @@ export interface paths {
                         };
                     };
                 };
+                /** @description Not allowed in the current state */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
             };
         };
         delete?: never;
@@ -16091,7 +16252,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Accept or decline a new lead (vendor_admin, vendor_manager); a note of 5+ characters is required to decline */
+        /** Accept or decline an open lead (vendor_admin, vendor_manager); the first partner to accept owns it, and a note of 5+ characters is required to decline */
         put: {
             parameters: {
                 query?: never;
@@ -16123,8 +16284,8 @@ export interface paths {
                                 id: string;
                                 reference: string;
                                 /** @enum {string} */
-                                status: "new" | "accepted" | "rejected" | "converted";
-                                customerName: string;
+                                status: "new" | "accepted" | "converted" | "rejected" | "taken" | "closed" | "cancelled" | "reassigned";
+                                customerName: string | null;
                                 customerEmail: string | null;
                                 customerPhone: string | null;
                                 phoneCountryCode: string | null;
@@ -16154,6 +16315,10 @@ export interface paths {
                                 responseDeadline: string | null;
                                 respondedAt: string | null;
                                 rejectionReason: string | null;
+                                cancelReason: string | null;
+                                canCancel: boolean;
+                                cancelUntil: string | null;
+                                cancelBlockedReason: string | null;
                                 createdAt: string;
                                 notes: {
                                     /** Format: uuid */
@@ -16235,6 +16400,166 @@ export interface paths {
             };
         };
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/vendor/leads/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel a trip this vendor owns, before the cancellation cut-off (vendor_admin, vendor_manager); the lead reopens to other destination vendors */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Updated lead */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                reference: string;
+                                /** @enum {string} */
+                                status: "new" | "accepted" | "converted" | "rejected" | "taken" | "closed" | "cancelled" | "reassigned";
+                                customerName: string | null;
+                                customerEmail: string | null;
+                                customerPhone: string | null;
+                                phoneCountryCode: string | null;
+                                originCity: string | null;
+                                destination: string | null;
+                                packageTitle: string | null;
+                                packageCategory: string | null;
+                                travelDate: string | null;
+                                returnDate: string | null;
+                                travellers: number;
+                                adults: number | null;
+                                children: number | null;
+                                infants: number | null;
+                                seniors: number | null;
+                                durationPreference: ("3_4_days" | "5_6_days" | "7_8_days" | "8_10_days") | null;
+                                travelMode: ("flights" | "train") | null;
+                                itineraryStyle: ("relaxed" | "easy" | "balanced" | "packed") | null;
+                                budgetPaise: number | null;
+                                vendorPayoutPaise: number | null;
+                                message: string | null;
+                                hotelCategory: string | null;
+                                mealPlan: string | null;
+                                pickupPoint: string | null;
+                                /** @enum {string} */
+                                source: "website" | "callback" | "phone" | "other";
+                                assignedAt: string | null;
+                                responseDeadline: string | null;
+                                respondedAt: string | null;
+                                rejectionReason: string | null;
+                                cancelReason: string | null;
+                                canCancel: boolean;
+                                cancelUntil: string | null;
+                                cancelBlockedReason: string | null;
+                                createdAt: string;
+                                notes: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    authorName: string;
+                                    /** @enum {string} */
+                                    role: "operations" | "vendor";
+                                    body: string;
+                                    createdAt: string;
+                                }[];
+                            };
+                        };
+                    };
+                };
+                /** @description Not signed in */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Role or membership does not allow this */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Not found for this vendor */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Not allowed in the current state */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;

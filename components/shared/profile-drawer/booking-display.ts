@@ -34,6 +34,20 @@ const dayMonthYearFormatter = new Intl.DateTimeFormat("en-IN", {
 
 const VOUCHER_READY_STATUSES: ReadonlySet<CustomerBooking["rawStatus"]> = new Set(["confirmed", "completed"]);
 
+const TICKED_BOOKING_STATUSES: ReadonlySet<CustomerBooking["status"]> = new Set(["Confirmed", "Completed"]);
+
+type BookingStatusBadgeVariant = "soft" | "solid";
+
+const BOOKING_STATUS_BADGE_CLASSES: Record<
+  CustomerBooking["status"],
+  Record<BookingStatusBadgeVariant, string>
+> = {
+  Pending: { soft: "bg-amber-50 text-amber-700", solid: "bg-amber-500 text-white" },
+  Confirmed: { soft: "bg-emerald-50 text-emerald-700", solid: "bg-emerald-500 text-white" },
+  Completed: { soft: "bg-blue-50 text-blue-700", solid: "bg-blue-600 text-white" },
+  Cancelled: { soft: "bg-red-50 text-red-700", solid: "bg-red-600 text-white" },
+};
+
 export const formatRupees = (rupees: number): string => formatInr(toPaise(rupees));
 
 const parseTravelDate = (value: string | null): Date | null =>
@@ -75,7 +89,11 @@ export const paymentStatusLabel = (booking: CustomerBooking): string => {
 
 export const isVoucherReady = (booking: CustomerBooking): boolean => VOUCHER_READY_STATUSES.has(booking.rawStatus);
 
-export const isConfirmed = (booking: CustomerBooking): boolean => booking.status === "Confirmed";
+export const bookingStatusBadgeClass = (booking: CustomerBooking, variant: BookingStatusBadgeVariant): string =>
+  BOOKING_STATUS_BADGE_CLASSES[booking.status][variant];
+
+export const showsBookingStatusTick = (booking: CustomerBooking): boolean =>
+  TICKED_BOOKING_STATUSES.has(booking.status);
 
 export const baseFareRupees = (booking: CustomerBooking): number =>
   booking.amount + (booking.loyaltyRedeemed?.discountAmount ?? 0);

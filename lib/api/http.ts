@@ -92,6 +92,11 @@ const prepareHeaders = (options: RequestInit | undefined, body: unknown): Header
 
 const isAuthPath = (path: string): boolean => path.startsWith('/auth/')
 
+const withRequestTimeout = (callerSignal: AbortSignal | null | undefined): AbortSignal => {
+  const timeoutSignal = AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+  return callerSignal ? AbortSignal.any([callerSignal, timeoutSignal]) : timeoutSignal
+}
+
 const request = async (
   path: string,
   method: HttpMethod,
@@ -110,7 +115,7 @@ const request = async (
       headers,
       body: serializeBody(body),
       ...(useSessionCookies ? { credentials: 'include' as const } : {}),
-      signal: options?.signal ?? AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      signal: withRequestTimeout(options?.signal),
     })
 
   const response = await send()
