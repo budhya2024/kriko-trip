@@ -90,6 +90,13 @@ const prepareHeaders = (options: RequestInit | undefined, body: unknown): Header
   return headers
 }
 
+const applyServerRequestHeaders = async (headers: Headers): Promise<void> => {
+  if (process.env.NEXT_RUNTIME === 'nodejs') {
+    const { applyInternalRequestHeader } = await import('./server/internal-request')
+    applyInternalRequestHeader(headers)
+  }
+}
+
 const isAuthPath = (path: string): boolean => path.startsWith('/auth/')
 
 const withRequestTimeout = (callerSignal: AbortSignal | null | undefined): AbortSignal => {
@@ -106,6 +113,7 @@ const request = async (
 ): Promise<Response> => {
   const targetUrl = buildApiUrl(path)
   const headers = prepareHeaders(options, body)
+  await applyServerRequestHeaders(headers)
   const useSessionCookies = authenticate && isBrowser()
 
   const send = () =>

@@ -4,6 +4,7 @@ import Link from "next/link"
 import { ArrowUpRight } from "lucide-react"
 import { getGalleryItems } from "@/lib/api/server/gallery"
 import { getSettings } from "@/lib/api/server/settings"
+import { withFallback } from "@/lib/api/server/fallback"
 
 import gallery1 from "@/public/assets/images/gallery-img1-3-2.webp"
 import gallery2 from "@/public/assets/images/gallery-img2-3-2.webp"
@@ -13,7 +14,10 @@ import gallery5 from "@/public/assets/images/gallery-img5-3-2.webp"
 import gallery6 from "@/public/assets/images/gallery-img6-3-2.webp"
 
 export default async function GallerySection() {
-  const [items, settings] = await Promise.all([getGalleryItems(6), getSettings()])
+  const [items, settings] = await Promise.all([
+    withFallback(getGalleryItems(6), []),
+    getSettings(),
+  ])
   const toursStat = settings.homeStats.find((stat) => stat.id === "tours") ?? settings.homeStats[0]
   const toursStatValue = toursStat?.value || toursStat?.number
 

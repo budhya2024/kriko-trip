@@ -9,22 +9,16 @@ interface GalleryPage {
   totalPages: number
 }
 
-const emptyGalleryPage: GalleryPage = { items: [], totalPages: 1 }
-
 async function getGalleryPage(page: number, limit: number): Promise<GalleryPage> {
   'use cache'
   cacheLife('hours')
   cacheTag('gallery')
 
   const params = new URLSearchParams({ page: String(page), limit: String(limit) })
-  try {
-    const response = await apiGetEnvelope<GalleryItem[]>(`/gallery?${params.toString()}`)
-    return {
-      items: Array.isArray(response.data) ? response.data : [],
-      totalPages: response.meta?.totalPages ?? 1,
-    }
-  } catch {
-    return emptyGalleryPage
+  const response = await apiGetEnvelope<GalleryItem[]>(`/gallery?${params.toString()}`)
+  return {
+    items: Array.isArray(response.data) ? response.data : [],
+    totalPages: response.meta?.totalPages ?? 1,
   }
 }
 

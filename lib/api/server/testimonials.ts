@@ -9,10 +9,6 @@ export async function getTestimonials(): Promise<Testimonial[]> {
   cacheLife('hours')
   cacheTag('testimonials')
 
-  try {
-    const data = await apiGet<Testimonial[]>(`/testimonials?limit=${TESTIMONIAL_LIMIT}`)
-    return Array.isArray(data) ? data : []
-  } catch {
-    return []
-  }
+  const data = await apiGet<Testimonial[]>(`/testimonials?limit=${TESTIMONIAL_LIMIT}`)
+  return Array.isArray(data) ? data : []
 }

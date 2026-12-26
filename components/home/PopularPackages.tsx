@@ -1,10 +1,11 @@
 import React from "react";
 import { getFeaturedPackages } from "@/lib/api/server/packages";
+import { withFallback } from "@/lib/api/server/fallback";
 import { toTourPackage } from "@/lib/tour-package";
 import HomePackagesSlider from "./HomePackagesSlider";
 
 export default async function PopularPackages() {
-  const packages = await getFeaturedPackages();
+  const packages = await withFallback(getFeaturedPackages(), []);
 
   if (packages.length === 0) {
     return null;

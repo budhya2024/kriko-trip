@@ -20,6 +20,10 @@ export type TravelTheme =
 export type PackageListItem =
   paths['/packages']['get']['responses'][200]['content']['application/json']['data'][number]
 
+export type PackageTravelType = NonNullable<
+  paths['/packages']['get']['parameters']['query']['travelType']
+>
+
 export type PackageListResponse =
   paths['/packages']['get']['responses'][200]['content']['application/json']
 

@@ -8,10 +8,6 @@ export async function getTravelThemes(): Promise<TravelTheme[]> {
   cacheLife('hours')
   cacheTag('themes')
 
-  try {
-    const themes = await apiGet<TravelTheme[]>('/themes')
-    return themes.filter(hasPublishedTours)
-  } catch {
-    return []
-  }
+  const themes = await apiGet<TravelTheme[]>('/themes')
+  return themes.filter(hasPublishedTours)
 }

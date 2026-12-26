@@ -7,10 +7,6 @@ export async function getTrendingVideos(): Promise<TrendingVideo[]> {
   cacheLife('hours')
   cacheTag('videos')
 
-  try {
-    const data = await apiGet<TrendingVideo[]>('/videos')
-    return Array.isArray(data) ? data : []
-  } catch {
-    return []
-  }
+  const data = await apiGet<TrendingVideo[]>('/videos')
+  return Array.isArray(data) ? data : []
 }

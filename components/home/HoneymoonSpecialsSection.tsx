@@ -2,6 +2,7 @@ import React from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { getPackages } from "@/lib/api/server/packages";
+import { withFallback } from "@/lib/api/server/fallback";
 import { themeHref } from "@/lib/navigation";
 import { toTourPackage } from "@/lib/tour-package";
 import HomePackagesSlider from "./HomePackagesSlider";
@@ -10,10 +11,13 @@ const HONEYMOON_THEME_SLUG = "honeymoon";
 const HONEYMOON_PACKAGE_LIMIT = 8;
 
 export default async function HoneymoonSpecialsSection() {
-  const { data: packages } = await getPackages({
-    theme: HONEYMOON_THEME_SLUG,
-    limit: HONEYMOON_PACKAGE_LIMIT,
-  });
+  const packages = await withFallback(
+    getPackages({
+      theme: HONEYMOON_THEME_SLUG,
+      limit: HONEYMOON_PACKAGE_LIMIT,
+    }).then(({ data }) => data),
+    [],
+  );
 
   if (packages.length === 0) {
     return null;

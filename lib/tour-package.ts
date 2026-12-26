@@ -1,9 +1,23 @@
-import type { PackageListItem } from './api/contracts'
+import type { PackageListItem, PackageTravelType } from './api/contracts'
 import type { ItineraryDay, TourPackage } from '@/components/tour-packages/types'
 import { formatDuration, fromPaise } from './format'
 
 const FALLBACK_PACKAGE_IMAGE =
   'https://images.unsplash.com/photo-1544644181-1484b3fdfc62?auto=format&fit=crop&w=1200&q=80'
+
+const TRAVEL_TYPE_VALUES = [
+  'couple',
+  'family',
+  'honeymoon',
+  'leisure',
+  'adventure',
+  'group',
+] as const satisfies readonly PackageTravelType[]
+
+export const toPackageTravelType = (value: string | undefined): PackageTravelType | undefined => {
+  const normalized = value?.trim().toLowerCase()
+  return TRAVEL_TYPE_VALUES.find((type) => type === normalized)
+}
 
 const MEAL_NAMES = ['Breakfast', 'Lunch', 'Dinner'] as const
 const DAY_PHOTO_LIMIT = 5

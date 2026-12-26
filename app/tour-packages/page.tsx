@@ -10,7 +10,8 @@ import { getPackages, type GetPackagesFilters } from "@/lib/api/server/packages"
 import { getAllDestinations } from "@/lib/api/server/destinations";
 import { getTravelThemes } from "@/lib/api/server/themes";
 import { toPaise } from "@/lib/format";
-import { toTourPackage } from "@/lib/tour-package";
+import { toPackageTravelType, toTourPackage } from "@/lib/tour-package";
+import { withFallback } from "@/lib/api/server/fallback";
 import type { SortOption } from "@/components/tour-packages/types";
 
 export const metadata = {
@@ -62,7 +63,7 @@ async function TourPackagesLoader({
     q: rawQ,
     destination: rawDest,
     theme: rawTheme,
-    travelType: rawType,
+    travelType: toPackageTravelType(rawType),
     minPrice,
     maxPrice,
     sort: rawSort,
@@ -72,8 +73,8 @@ async function TourPackagesLoader({
 
   const [packagesResult, destinationsList, themesList] = await Promise.all([
     getPackages(filters),
-    getAllDestinations(),
-    getTravelThemes(),
+    withFallback(getAllDestinations(), []),
+    withFallback(getTravelThemes(), []),
   ]);
 
   const mappedPackages = packagesResult.data.map(toTourPackage);

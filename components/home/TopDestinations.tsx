@@ -2,13 +2,14 @@ import React from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { getFeaturedDestinations } from "@/lib/api/server/destinations";
+import { withFallback } from "@/lib/api/server/fallback";
 import { destinationHref, formatTourCount } from "@/lib/navigation";
 
 const DEFAULT_DESTINATION_IMAGE =
   "https://images.unsplash.com/photo-1544644181-1484b3fdfc62?auto=format&fit=crop&w=600&q=80";
 
 export default async function TopDestinations() {
-  const destinations = await getFeaturedDestinations();
+  const destinations = await withFallback(getFeaturedDestinations(), []);
 
   if (destinations.length === 0) {
     return null;

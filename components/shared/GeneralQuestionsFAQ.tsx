@@ -1,6 +1,7 @@
 import React from "react";
 import FaqAccordionList, { FaqDisplayItem } from "./FaqAccordionList";
 import { getFaqs } from "@/lib/api/server/faqs";
+import { withFallback } from "@/lib/api/server/fallback";
 import type { FaqScope } from "@/lib/api/contracts";
 
 
@@ -11,7 +12,7 @@ interface GeneralQuestionsFAQProps {
 export default async function GeneralQuestionsFAQ({
   scope = "general",
 }: GeneralQuestionsFAQProps) {
-  const cmsFaqs = await getFaqs(scope);
+  const cmsFaqs = await withFallback(getFaqs(scope), []);
 
   const displayItems: FaqDisplayItem[] = cmsFaqs.map((f) => ({
     id: f.id,

@@ -2,11 +2,12 @@ import React from "react";
 import HeroSearchForm from "./HeroSearchForm";
 import { getAllDestinations } from "@/lib/api/server/destinations";
 import { getTravelThemes } from "@/lib/api/server/themes";
+import { withFallback } from "@/lib/api/server/fallback";
 
 export default async function HeroSection() {
   const [destinations, themes] = await Promise.all([
-    getAllDestinations(),
-    getTravelThemes(),
+    withFallback(getAllDestinations(), []),
+    withFallback(getTravelThemes(), []),
   ]);
 
   return (

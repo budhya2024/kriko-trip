@@ -1,6 +1,7 @@
 import React from "react";
 import { getPackages } from "@/lib/api/server/packages";
 import { getTrendingVideos } from "@/lib/api/server/videos";
+import { withFallback } from "@/lib/api/server/fallback";
 import type { PackageListItem, TrendingVideo } from "@/lib/api/contracts";
 import { getPricingDisplay } from "@/lib/pricing-display";
 import { destinationHref } from "@/lib/navigation";
@@ -36,9 +37,9 @@ function toTrendingDealReel(video: TrendingVideo, packages: PackageListItem[]): 
 }
 
 export default async function TrendingDeals() {
-  const [videos, { data: packages }] = await Promise.all([
-    getTrendingVideos(),
-    getPackages({ limit: PACKAGE_SAMPLE_LIMIT }),
+  const [videos, packages] = await Promise.all([
+    withFallback(getTrendingVideos(), []),
+    withFallback(getPackages({ limit: PACKAGE_SAMPLE_LIMIT }).then(({ data }) => data), []),
   ]);
   const reels = videos
     .map((video) => toTrendingDealReel(video, packages))

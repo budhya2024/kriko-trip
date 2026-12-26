@@ -5,21 +5,15 @@ import type {
   BlogDetailResponse,
   BlogListItem,
 } from '../contracts'
+import { nullWhenNotFound } from './fallback'
 
 export async function getBlogCategories(): Promise<BlogCategory[]> {
   'use cache'
   cacheLife('hours')
   cacheTag('blogs')
 
-  try {
-    const data = await apiGet<BlogCategory[]>('/blogs/categories')
-    if (Array.isArray(data)) {
-      return data
-    }
-    return []
-  } catch {
-    return []
-  }
+  const data = await apiGet<BlogCategory[]>('/blogs/categories')
+  return Array.isArray(data) ? data : []
 }
 
 const BLOG_PAGE_SIZE = 50
@@ -61,19 +55,11 @@ export async function getBlogs(options?: {
   const queryString = params.toString()
   const path = queryString ? `/blogs?${queryString}` : '/blogs'
 
-  try {
-    const response = await apiGetEnvelope<BlogListItem[]>(path)
-    return {
-      items: response.data || [],
-      total: response.meta?.total || 0,
-      totalPages: response.meta?.totalPages || 1,
-    }
-  } catch {
-    return {
-      items: [],
-      total: 0,
-      totalPages: 1,
-    }
+  const response = await apiGetEnvelope<BlogListItem[]>(path)
+  return {
+    items: response.data || [],
+    total: response.meta?.total || 0,
+    totalPages: response.meta?.totalPages || 1,
   }
 }
 
@@ -83,15 +69,10 @@ export async function getBlogBySlug(slug: string): Promise<BlogDetailResponse | 
   cacheTag('blogs')
   cacheTag(`blog:${slug}`)
 
-  try {
-    const result = await apiGetRaw<BlogDetailResponse>(`/blogs/${encodeURIComponent(slug)}`)
-    if (result && result.data) {
-      return result
-    }
-    return null
-  } catch {
-    return null
-  }
+  const result = await nullWhenNotFound(
+    apiGetRaw<BlogDetailResponse>(`/blogs/${encodeURIComponent(slug)}`)
+  )
+  return result?.data ? result : null
 }
 
 export async function getBlogSlugs(): Promise<string[]> {

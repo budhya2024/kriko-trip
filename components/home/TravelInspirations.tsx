@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Calendar } from "lucide-react";
 import { getBlogs } from "@/lib/api/server/blogs";
+import { withFallback } from "@/lib/api/server/fallback";
 
 interface DisplayPost {
   slug: string;
@@ -15,8 +16,11 @@ interface DisplayPost {
 }
 
 export default async function TravelInspirations() {
-  const result = await getBlogs({ page: 1, limit: 2 });
-  const posts: DisplayPost[] = result.items.slice(0, 2).map((item) => ({
+  const items = await withFallback(
+    getBlogs({ page: 1, limit: 2 }).then((result) => result.items),
+    [],
+  );
+  const posts: DisplayPost[] = items.slice(0, 2).map((item) => ({
     slug: item.slug,
     title: item.title,
     excerpt: item.excerpt,

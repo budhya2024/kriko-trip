@@ -21,6 +21,9 @@ export class ApiError extends Error {
   }
 }
 
+export const isNotFoundError = (error: unknown): boolean =>
+  error instanceof ApiError && error.statusCode === 404
+
 export const toUserMessage = (error: unknown): string => {
   if (error instanceof ApiError) {
     switch (error.code) {

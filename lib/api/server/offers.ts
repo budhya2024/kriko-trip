@@ -7,13 +7,6 @@ export async function getOffers(): Promise<OfferItem[]> {
   cacheLife('hours')
   cacheTag('offers')
 
-  try {
-    const data = await apiGet<OfferItem[]>('/offers')
-    if (Array.isArray(data)) {
-      return data
-    }
-    return []
-  } catch {
-    return []
-  }
+  const data = await apiGet<OfferItem[]>('/offers')
+  return Array.isArray(data) ? data : []
 }

@@ -9,6 +9,7 @@ import {
   getRelatedPackages,
 } from "@/lib/api/server/packages";
 import { toTourPackage } from "@/lib/tour-package";
+import { withFallback } from "@/lib/api/server/fallback";
 import type { TourPackage } from "@/components/tour-packages/types";
 import type { PackageDetail } from "@/lib/api/contracts";
 
@@ -129,7 +130,7 @@ async function PackageDetailsContent({
   const { slug } = await params;
   const [detail, relatedItems] = await Promise.all([
     getPackage(slug),
-    getRelatedPackages(slug),
+    withFallback(getRelatedPackages(slug), []),
   ]);
 
   if (!detail) {

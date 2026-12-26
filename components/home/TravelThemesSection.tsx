@@ -2,13 +2,14 @@ import React from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { getTravelThemes } from "@/lib/api/server/themes";
+import { withFallback } from "@/lib/api/server/fallback";
 
 const DEFAULT_THEME_IMAGE =
   "https://images.unsplash.com/photo-1508009603885-50cf7c579365?auto=format&fit=crop&w=1400&q=80";
 const THEME_TILE_COUNT = 5;
 
 export default async function TravelThemesSection() {
-  const themes = (await getTravelThemes()).slice(0, THEME_TILE_COUNT);
+  const themes = (await withFallback(getTravelThemes(), [])).slice(0, THEME_TILE_COUNT);
 
   if (themes.length === 0) {
     return null;

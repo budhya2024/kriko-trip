@@ -8,6 +8,7 @@ import { SiteNavigationProvider } from "@/components/shared/SiteNavigationContex
 import { getSettings } from "@/lib/api/server/settings";
 import { getAllDestinations } from "@/lib/api/server/destinations";
 import { getTravelThemes } from "@/lib/api/server/themes";
+import { withFallback } from "@/lib/api/server/fallback";
 import { toNavDestination, toNavTheme } from "@/lib/navigation";
 import RequestCallbackWidget from "@/components/shared/RequestCallbackWidget";
 import TravelAssistantWidget from "@/components/shared/TravelAssistantWidget";
@@ -31,8 +32,8 @@ export default async function RootLayout({
 }>) {
   const [settings, destinations, themes] = await Promise.all([
     getSettings(),
-    getAllDestinations(),
-    getTravelThemes(),
+    withFallback(getAllDestinations(), []),
+    withFallback(getTravelThemes(), []),
   ]);
   const navigation = {
     destinations: destinations.map(toNavDestination),

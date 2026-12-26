@@ -25,6 +25,7 @@ import {
   getBlogSlugs,
 } from '@/lib/api/server/blogs'
 import { getSettings } from '@/lib/api/server/settings'
+import { withFallback } from '@/lib/api/server/fallback'
 import { env } from '@/lib/env'
 import { articleShareLinks, configuredSocialLinks } from '@/lib/social'
 
@@ -63,7 +64,7 @@ async function BlogDetailsContent({ params }: BlogDetailsPageProps) {
   const { slug } = await params
   const [blogRes, categories, settings] = await Promise.all([
     getBlogBySlug(slug),
-    getBlogCategories(),
+    withFallback(getBlogCategories(), []),
     getSettings(),
   ])
 

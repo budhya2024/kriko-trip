@@ -1,6 +1,7 @@
 import { cacheLife, cacheTag } from 'next/cache'
 import { apiGet, apiGetEnvelope, type PaginatedMeta } from '../http'
 import type { PackageListItem, PackageDetail } from '../contracts'
+import { nullWhenNotFound } from './fallback'
 
 export interface GetPackagesFilters {
   q?: string
@@ -78,27 +79,15 @@ export async function getPackages(
   const queryString = queryParams.toString()
   const path = queryString ? `/packages?${queryString}` : '/packages'
 
-  try {
-    const res = await apiGetEnvelope<PackageListItem[]>(path)
-    return {
-      data: res.data || [],
-      meta: res.meta || {
-        page: filters.page || 1,
-        limit: filters.limit || 12,
-        total: res.data ? res.data.length : 0,
-        totalPages: 1,
-      },
-    }
-  } catch {
-    return {
-      data: [],
-      meta: {
-        page: filters.page || 1,
-        limit: filters.limit || 12,
-        total: 0,
-        totalPages: 0,
-      },
-    }
+  const res = await apiGetEnvelope<PackageListItem[]>(path)
+  return {
+    data: res.data || [],
+    meta: res.meta || {
+      page: filters.page || 1,
+      limit: filters.limit || 12,
+      total: res.data ? res.data.length : 0,
+      totalPages: 1,
+    },
   }
 }
 
@@ -107,11 +96,7 @@ export async function getPackage(slug: string): Promise<PackageDetail | null> {
   cacheLife('hours')
   cacheTag('packages', `package:${slug}`)
 
-  try {
-    return await apiGet<PackageDetail>(`/packages/${encodeURIComponent(slug)}`)
-  } catch {
-    return null
-  }
+  return nullWhenNotFound(apiGet<PackageDetail>(`/packages/${encodeURIComponent(slug)}`))
 }
 
 export async function getRelatedPackages(slug: string): Promise<PackageListItem[]> {
@@ -119,13 +104,10 @@ export async function getRelatedPackages(slug: string): Promise<PackageListItem[
   cacheLife('hours')
   cacheTag('packages', `package:${slug}`)
 
-  try {
-    return await apiGet<PackageListItem[]>(
-      `/packages/${encodeURIComponent(slug)}/related`
-    )
-  } catch {
-    return []
-  }
+  const related = await nullWhenNotFound(
+    apiGet<PackageListItem[]>(`/packages/${encodeURIComponent(slug)}/related`)
+  )
+  return related ?? []
 }
 
 export async function getPackageSlugs(): Promise<string[]> {
@@ -133,15 +115,11 @@ export async function getPackageSlugs(): Promise<string[]> {
   cacheLife('hours')
   cacheTag('packages')
 
-  try {
-    const raw = await apiGet<Array<string | { slug: string }>>('/packages/slugs')
-    if (Array.isArray(raw)) {
-      return raw.map((item) => (typeof item === 'string' ? item : item.slug)).filter(Boolean)
-    }
-    return []
-  } catch {
-    return []
+  const raw = await apiGet<Array<string | { slug: string }>>('/packages/slugs')
+  if (Array.isArray(raw)) {
+    return raw.map((item) => (typeof item === 'string' ? item : item.slug)).filter(Boolean)
   }
+  return []
 }
 
 export async function getFeaturedPackages(): Promise<PackageListItem[]> {
@@ -149,9 +127,5 @@ export async function getFeaturedPackages(): Promise<PackageListItem[]> {
   cacheLife('hours')
   cacheTag('packages')
 
-  try {
-    return await apiGet<PackageListItem[]>('/packages?featured=true&limit=6')
-  } catch {
-    return []
-  }
+  return apiGet<PackageListItem[]>('/packages?featured=true&limit=6')
 }

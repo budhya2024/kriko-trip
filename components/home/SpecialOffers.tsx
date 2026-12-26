@@ -1,11 +1,12 @@
 import React from "react";
 import SpecialOffersSlider, { OfferSlideItem } from "./SpecialOffersSlider";
 import { getOffers } from "@/lib/api/server/offers";
+import { withFallback } from "@/lib/api/server/fallback";
 
 import defaultOfferImage from "@/public/assets/images/home1-offer-img2-4-2.webp";
 
 export default async function SpecialOffers() {
-  const cmsOffers = await getOffers();
+  const cmsOffers = await withFallback(getOffers(), []);
 
   const offers: OfferSlideItem[] = cmsOffers.map((o) => ({
     id: o.id,
