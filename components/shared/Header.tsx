@@ -27,6 +27,7 @@ import { useSiteSettings } from "./SettingsContext";
 import { useSiteNavigation } from "./SiteNavigationContext";
 import { destinationHref, groupDestinationsByZone, themeHref } from "@/lib/navigation";
 import { apiGet } from "@/lib/api/http";
+import { rememberOfferClick } from "@/lib/offer-attribution";
 import type { OfferItem, SiteSettings } from "@/lib/api/contracts";
 
 function WhatsAppIcon({ className, fill = "currentColor" }: { className?: string; fill?: string }) {
@@ -139,6 +140,7 @@ function MobileAnnouncementBar({ offers, activeIndex }: AnnouncementBarProps) {
             <Link
               key={offer.id}
               href={offer.linkUrl}
+              onClick={() => rememberOfferClick(offer.id)}
               className="h-8 flex items-center justify-center gap-2 text-[11px] sm:text-xs font-normal tracking-wide text-center"
             >
               {offer.badgeLabel && (
@@ -168,6 +170,7 @@ function DesktopAnnouncementBar({ offers, activeIndex }: AnnouncementBarProps) {
           <Link
             key={offer.id}
             href={offer.linkUrl}
+            onClick={() => rememberOfferClick(offer.id)}
             className="group h-10 w-full px-3 flex items-center justify-between gap-2.5"
           >
             {offer.badgeLabel && (

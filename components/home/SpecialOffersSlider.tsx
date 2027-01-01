@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { useIsClient } from "@/lib/use-is-client";
+import { rememberOfferClick } from "@/lib/offer-attribution";
 import Image, { StaticImageData } from "next/image";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Pagination, Autoplay } from "swiper/modules";
@@ -11,7 +12,7 @@ import "swiper/css";
 import "swiper/css/pagination";
 
 export interface OfferSlideItem {
-  id: string | number;
+  id: string;
   image: string | StaticImageData;
   title: string;
   href: string;
@@ -63,6 +64,7 @@ export default function SpecialOffersSlider({ offers }: SpecialOffersSliderProps
             <SwiperSlide key={offer.id}>
               <Link
                 href={offer.href}
+                onClick={() => rememberOfferClick(offer.id)}
                 className="group block rounded-xl overflow-hidden transition-all duration-300 relative focus:outline-none"
               >
                 <div className="relative w-full aspect-[648/343] overflow-hidden bg-gray-100 image-shine rounded-xl">

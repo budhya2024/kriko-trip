@@ -31,6 +31,7 @@ import FieldError from "./FieldError";
 import { useAuth } from "./AuthContext";
 import { useScrollLock } from "./useScrollLock";
 import { submitCallbackRequest } from "@/lib/api/enquiries";
+import { readRememberedOfferId } from "@/lib/offer-attribution";
 import { newIdempotencyKey } from "@/lib/idempotency";
 import { toUserMessage } from "@/lib/api/errors";
 import { callbackFormSchema, type CallbackFormField } from "@/lib/validation/forms";
@@ -455,6 +456,7 @@ export default function RequestCallbackWidget() {
           phone: contact.phone,
           pagePath: pathname,
           packageSlug,
+          offerId: readRememberedOfferId(),
           travelDate: formData.travelDate || null,
           travellers: formData.guests,
           ...(adults + children === formData.guests ? { adults, children } : {}),

@@ -5,6 +5,7 @@ import { ArrowRight, ChevronLeft, Send } from "lucide-react";
 import { MdVerifiedUser } from "react-icons/md";
 import { useAuth } from "@/components/shared/AuthContext";
 import { submitEnquiry, updateEnquiry } from "@/lib/api/enquiries";
+import { readRememberedOfferId } from "@/lib/offer-attribution";
 import { ApiError, toUserMessage } from "@/lib/api/errors";
 import { newIdempotencyKey } from "@/lib/idempotency";
 import { toPaise } from "@/lib/format";
@@ -263,6 +264,7 @@ export default function PackageBookingSidebar({ pkg }: PackageBookingSidebarProp
         packageSlug: pkg.slug,
         ...leadContact,
         pagePath: window.location.pathname,
+        offerId: readRememberedOfferId(),
         redeemLoyaltyPoints: false,
       },
       newIdempotencyKey(),
