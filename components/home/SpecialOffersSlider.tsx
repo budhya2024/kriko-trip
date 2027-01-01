@@ -13,6 +13,7 @@ import "swiper/css/pagination";
 export interface OfferSlideItem {
   id: string | number;
   image: string | StaticImageData;
+  title: string;
   href: string;
 }
 
@@ -67,7 +68,7 @@ export default function SpecialOffersSlider({ offers }: SpecialOffersSliderProps
                 <div className="relative w-full aspect-[648/343] overflow-hidden bg-gray-100 image-shine rounded-xl">
                   <Image
                     src={offer.image}
-                    alt="Special travel offer"
+                    alt={offer.title}
                     fill
                     className="object-cover transition-transform duration-500 ease-out group-hover:scale-105"
                     sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
@@ -88,7 +89,7 @@ export default function SpecialOffersSlider({ offers }: SpecialOffersSliderProps
               <div className="relative w-full aspect-[648/343]">
                 <Image
                   src={offer.image}
-                  alt="Special travel offer"
+                  alt={offer.title}
                   fill
                   className="object-cover"
                   sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"

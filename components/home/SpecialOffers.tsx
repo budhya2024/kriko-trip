@@ -10,6 +10,7 @@ export default async function SpecialOffers() {
 
   const offers: OfferSlideItem[] = cmsOffers.map((o) => ({
     id: o.id,
+    title: o.title,
     href: o.linkUrl || "/tour-packages",
     image: o.photoUrl || defaultOfferImage,
   }));
