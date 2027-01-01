@@ -13,8 +13,6 @@ import {
   Plus,
   Minus,
   Menu,
-  Sparkles,
-  ArrowRight,
 } from "lucide-react";
 import AuthModal from "./AuthModal";
 import BodyPortal from "./BodyPortal";
@@ -26,8 +24,7 @@ import { useAuth } from "./AuthContext";
 import { useSiteSettings } from "./SettingsContext";
 import { useSiteNavigation } from "./SiteNavigationContext";
 import { destinationHref, groupDestinationsByZone, themeHref } from "@/lib/navigation";
-import { apiGet } from "@/lib/api/http";
-import type { OfferItem, SiteSettings } from "@/lib/api/contracts";
+import type { SiteSettings } from "@/lib/api/contracts";
 
 function WhatsAppIcon({ className, fill = "currentColor" }: { className?: string; fill?: string }) {
   return (
@@ -37,7 +34,6 @@ function WhatsAppIcon({ className, fill = "currentColor" }: { className?: string
   );
 }
 
-const ANNOUNCEMENT_INTERVAL_MS = 3500;
 
 const navItems = [
   {
@@ -87,11 +83,6 @@ interface HeaderContentProps extends HeaderProps {
   pathname: string | null;
 }
 
-interface AnnouncementBarProps {
-  offers: OfferItem[];
-  activeIndex: number;
-}
-
 const isRouteActive = (pathname: string | null, href: string): boolean => {
   if (pathname === null || href.startsWith("/#")) {
     return false;
@@ -101,94 +92,6 @@ const isRouteActive = (pathname: string | null, href: string): boolean => {
   }
   return pathname === href || pathname.startsWith(`${href}/`);
 };
-
-function useAnnouncementOffers() {
-  const [offers, setOffers] = useState<OfferItem[]>([]);
-  const [activeIndex, setActiveIndex] = useState(0);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    apiGet<OfferItem[]>("/offers", { signal: controller.signal })
-      .then(setOffers)
-      .catch(() => {});
-    return () => controller.abort();
-  }, []);
-
-  useEffect(() => {
-    if (offers.length < 2) return;
-    const timer = setInterval(() => {
-      setActiveIndex((prev) => (prev + 1) % offers.length);
-    }, ANNOUNCEMENT_INTERVAL_MS);
-    return () => clearInterval(timer);
-  }, [offers.length]);
-
-  return { offers, activeIndex: offers.length > 0 ? activeIndex % offers.length : 0 };
-}
-
-function MobileAnnouncementBar({ offers, activeIndex }: AnnouncementBarProps) {
-  if (offers.length === 0) return null;
-
-  return (
-    <div className="lg:hidden w-full bg-[#00285C] text-white px-3">
-      <div className="h-8 overflow-hidden relative">
-        <div
-          className="h-full transition-transform duration-500 ease-out"
-          style={{ transform: `translateY(-${activeIndex * 100}%)` }}
-        >
-          {offers.map((offer) => (
-            <Link
-              key={offer.id}
-              href={offer.linkUrl}
-              className="h-8 flex items-center justify-center gap-2 text-[11px] sm:text-xs font-normal tracking-wide text-center"
-            >
-              {offer.badgeLabel && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-gradient-to-r from-[#F59E0B] to-[#EA580C] text-white text-[10px] font-medium shrink-0">
-                  <Sparkles className="w-2.5 h-2.5" />
-                  <span>{offer.badgeLabel}</span>
-                </span>
-              )}
-              <span className="truncate text-white/95">{offer.title}</span>
-              <ArrowRight className="w-3 h-3 text-sky-300 shrink-0" />
-            </Link>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function DesktopAnnouncementBar({ offers, activeIndex }: AnnouncementBarProps) {
-  return (
-    <div className="w-full h-10 bg-[#f4f5f7] hover:bg-[#eceef2] rounded-full overflow-hidden transition-colors">
-      <div
-        className="h-full transition-transform duration-500 ease-out"
-        style={{ transform: `translateY(-${activeIndex * 100}%)` }}
-      >
-        {offers.map((offer) => (
-          <Link
-            key={offer.id}
-            href={offer.linkUrl}
-            className="group h-10 w-full px-3 flex items-center justify-between gap-2.5"
-          >
-            {offer.badgeLabel && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-[#F59E0B] to-[#EA580C] text-white text-[11px] font-medium shrink-0">
-                <Sparkles className="w-3 h-3" />
-                <span>{offer.badgeLabel}</span>
-              </span>
-            )}
-            <span className="text-[13px] font-medium text-gray-700 group-hover:text-[#00285C] truncate">
-              {offer.title}
-            </span>
-            <span className="inline-flex items-center gap-1 text-xs font-medium text-[#1877F2] shrink-0 pr-1">
-              <span>Explore</span>
-              <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
-            </span>
-          </Link>
-        ))}
-      </div>
-    </div>
-  );
-}
 
 function DesktopSearchBar({ onOpen }: { onOpen: () => void }) {
   return (
@@ -266,7 +169,6 @@ function HeaderContent({ settings, pathname }: HeaderContentProps) {
   const { destinations, themes } = useSiteNavigation();
   const destinationGroups = groupDestinationsByZone(destinations);
   const [openMobileZone, setOpenMobileZone] = useState<string | null>(null);
-  const { offers, activeIndex } = useAnnouncementOffers();
   const closeMobileDrawer = () => setIsMobileDrawerOpen(false);
   const themeLinks = themes.map((theme) => ({ label: theme.name, href: themeHref(theme.slug) }));
 
@@ -315,7 +217,6 @@ function HeaderContent({ settings, pathname }: HeaderContentProps) {
   return (
     <>
       <header className="w-full bg-white relative z-50 shadow-[0_2px_15px_-3px_rgba(0,0,0,0.07)] print:hidden">
-        <MobileAnnouncementBar offers={offers} activeIndex={activeIndex} />
 
         <div className="container">
           <div className="flex items-center justify-between h-20 gap-3">
@@ -330,11 +231,7 @@ function HeaderContent({ settings, pathname }: HeaderContentProps) {
             </Link>
 
             <div className="hidden lg:flex flex-1 max-w-xl mx-4 lg:mx-8 justify-center">
-              {offers.length > 0 ? (
-                <DesktopAnnouncementBar offers={offers} activeIndex={activeIndex} />
-              ) : (
-                <DesktopSearchBar onOpen={() => setIsSearchModalOpen(true)} />
-              )}
+              <DesktopSearchBar onOpen={() => setIsSearchModalOpen(true)} />
             </div>
 
             <div className="hidden lg:flex items-center gap-4 shrink-0">
